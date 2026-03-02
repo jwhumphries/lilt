@@ -4,6 +4,8 @@ package main
 import (
 	"context"
 	"dagger/lilt/internal/dagger"
+
+	"golang.org/x/sync/errgroup"
 )
 
 // Lilt is the Dagger CI module for the Lilt project.
@@ -79,4 +81,28 @@ func (m *Lilt) BuildClient(ctx context.Context, source *dagger.Directory) *dagge
 	return m.frontendContainer(source).
 		WithExec([]string{"bun", "run", "build"}).
 		Directory("/app/dist")
+}
+
+// Check runs all lint and test tasks in parallel.
+func (m *Lilt) Check(ctx context.Context, source *dagger.Directory) error {
+	g, ctx := errgroup.WithContext(ctx)
+
+	g.Go(func() error {
+		_, err := m.TestApi(ctx, source)
+		return err
+	})
+	g.Go(func() error {
+		_, err := m.LintApi(ctx, source)
+		return err
+	})
+	g.Go(func() error {
+		_, err := m.TestClient(ctx, source)
+		return err
+	})
+	g.Go(func() error {
+		_, err := m.LintClient(ctx, source)
+		return err
+	})
+
+	return g.Wait()
 }

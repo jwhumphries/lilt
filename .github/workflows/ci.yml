@@ -10,65 +10,26 @@ env:
   DAGGER_NO_NAG: '1'
 
 jobs:
-  test-api:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Test Rails API
+      - name: Check
         uses: dagger/dagger-for-github@v7
         with:
           version: 'latest'
           verb: call
           module: .dagger
-          args: test-api --source=.
+          args: check --source=.
 
-  lint-api:
+  build:
     runs-on: ubuntu-latest
+    needs: [check]
     steps:
       - uses: actions/checkout@v4
 
-      - name: Lint Rails API
-        uses: dagger/dagger-for-github@v7
-        with:
-          version: 'latest'
-          verb: call
-          module: .dagger
-          args: lint-api --source=.
-
-  test-client:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Test React client
-        uses: dagger/dagger-for-github@v7
-        with:
-          version: 'latest'
-          verb: call
-          module: .dagger
-          args: test-client --source=.
-
-  lint-client:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Lint React client
-        uses: dagger/dagger-for-github@v7
-        with:
-          version: 'latest'
-          verb: call
-          module: .dagger
-          args: lint-client --source=.
-
-  build-client:
-    runs-on: ubuntu-latest
-    needs: [test-client, lint-client]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Build React client
+      - name: Build
         uses: dagger/dagger-for-github@v7
         with:
           version: 'latest'

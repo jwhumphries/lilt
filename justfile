@@ -28,5 +28,6 @@ lint: lint-api lint-client
 build-client:
     dagger call build-client --source . export --path ./client/dist
 
-# Run all checks
-check: lint test
+# Run all checks (lint + test) in parallel via Dagger
+check:
+    dagger call check --source .
