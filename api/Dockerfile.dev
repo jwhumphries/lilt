@@ -11,5 +11,9 @@ RUN gem install bundler && bundle install
 COPY bin/dev-entrypoint /usr/local/bin/dev-entrypoint
 RUN chmod +x /usr/local/bin/dev-entrypoint
 
+RUN addgroup -g 1000 -S rails && adduser -u 1000 -S rails -G rails
+RUN chown -R 1000:1000 /app /usr/local/bin/dev-entrypoint
+USER 1000:1000
+
 ENTRYPOINT ["dev-entrypoint"]
 CMD ["bundle", "exec", "rails", "server", "-b", "0.0.0.0", "-p", "3000"]

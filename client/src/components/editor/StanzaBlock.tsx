@@ -36,17 +36,15 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
     try {
       if (stanza.lines.length === 1) {
         // Last line in stanza — remove the whole stanza, then start a new one.
-        removeStanza(stanza.id);
         await deleteStanza(documentId, stanza.id);
+        removeStanza(stanza.id);
       } else {
-        removeLine(stanza.id, lineId);
         await deleteLine(documentId, stanza.id, lineId);
+        removeLine(stanza.id, lineId);
       }
       await onNewStanza();
     } catch {
-      // If delete fails, don't create a new stanza — the optimistic removal
-      // already fired, but the user can reload to resync. A future improvement
-      // would be to roll back the optimistic update here.
+      // Delete failed — local state was not mutated, so the UI remains consistent.
     }
   };
 

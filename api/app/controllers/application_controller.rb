@@ -6,7 +6,10 @@ class ApplicationController < ActionController::API
   private
 
   def authenticate_request!
-    token = request.headers['Authorization']&.split&.last
+    auth_header = request.headers['Authorization'].to_s
+    return render_unauthorized unless auth_header.match?(/\ABearer /i)
+
+    token = auth_header.split(' ', 2).last
     return render_unauthorized unless token
 
     decoded = JsonWebToken.decode(token)

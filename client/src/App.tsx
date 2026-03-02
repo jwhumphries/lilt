@@ -19,10 +19,13 @@ export default function App() {
   // isHydrating stays true until this resolves so ProtectedRoute doesn't
   // immediately redirect to /login before we know the auth state.
   useEffect(() => {
-    refreshToken()
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('refresh timeout')), 5000),
+    );
+    Promise.race([refreshToken(), timeout])
       .then(({token, user}) => setAuth(token, user))
       .catch(() => {
-        /* no valid refresh cookie — user is logged out */
+        /* no valid refresh cookie or timeout — user is logged out */
       })
       .finally(() => setHydrating(false));
   }, [setAuth, setHydrating]);

@@ -19,39 +19,67 @@ client.interceptors.request.use(config => {
 const refreshClient = axios.create({baseURL: '/api/v1', withCredentials: true});
 
 let isRefreshing = false;
+type PendingResolver = (token: string) => void;
+type PendingRejecter = (error: unknown) => void;
+const pendingRequests: Array<{resolve: PendingResolver; reject: PendingRejecter}> =
+  [];
+
+const flushPending = (token: string) => {
+  pendingRequests.splice(0).forEach(({resolve}) => resolve(token));
+};
+
+const rejectPending = (error: unknown) => {
+  pendingRequests.splice(0).forEach(({reject}) => reject(error));
+};
 
 client.interceptors.response.use(
   response => response,
   async error => {
     const originalRequest = error.config;
 
-    if (
-      error.response?.status === 401 &&
-      !originalRequest._retry &&
-      !isRefreshing
-    ) {
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        const {data} = await refreshClient.post<{token: string; user: User}>(
-          '/auth/refresh',
-        );
-        const {token, user} = data;
-        useAuthStore.getState().setAuth(token, user);
-        originalRequest.headers.Authorization = `Bearer ${token}`;
-        isRefreshing = false;
-        return client(originalRequest);
-      } catch {
-        // Refresh failed — clear in-memory auth. ProtectedRoute will redirect
-        // to /login on the next render cycle.
-        useAuthStore.getState().clearAuth();
-        isRefreshing = false;
-        return Promise.reject(error);
-      }
+    if (error.response?.status !== 401) {
+      return Promise.reject(error);
     }
 
-    return Promise.reject(error);
+    // If a refresh is already in-flight, queue this request to retry after it
+    // resolves instead of immediately rejecting.
+    if (isRefreshing) {
+      return new Promise((resolve, reject) => {
+        pendingRequests.push({
+          resolve: (token: string) => {
+            originalRequest.headers.Authorization = `Bearer ${token}`;
+            resolve(client(originalRequest));
+          },
+          reject,
+        });
+      });
+    }
+
+    if (originalRequest._retry) {
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+    isRefreshing = true;
+
+    try {
+      const {data} = await refreshClient.post<{token: string; user: User}>(
+        '/auth/refresh',
+      );
+      const {token, user} = data;
+      useAuthStore.getState().setAuth(token, user);
+      originalRequest.headers.Authorization = `Bearer ${token}`;
+      flushPending(token);
+      isRefreshing = false;
+      return client(originalRequest);
+    } catch (refreshError) {
+      // Refresh failed — clear in-memory auth. ProtectedRoute will redirect
+      // to /login on the next render cycle.
+      useAuthStore.getState().clearAuth();
+      rejectPending(refreshError);
+      isRefreshing = false;
+      return Promise.reject(error);
+    }
   },
 );
 

@@ -51,7 +51,7 @@ RSpec.describe 'Analyze API', type: :request do
            as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(DatamuseService).to have_received(:phonetics).at_most(100).times
+      expect(DatamuseService).to have_received(:phonetics).exactly(100).times
     end
 
     it 'returns 401 without a token' do

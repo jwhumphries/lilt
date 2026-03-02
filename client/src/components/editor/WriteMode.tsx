@@ -19,14 +19,16 @@ export default function WriteMode() {
 
   if (document.stanzas.length === 0) {
     return (
-      <div
+      <button
+        type="button"
         onClick={() => void handleNewStanza()}
-        className="cursor-text min-h-64 flex items-start pt-2"
+        aria-label="Start writing — create first stanza"
+        className="cursor-text min-h-64 flex items-start pt-2 w-full text-left bg-transparent border-none p-0"
       >
         <span className="text-gray-300 text-base select-none">
           Start writing…
         </span>
-      </div>
+      </button>
     );
   }
 

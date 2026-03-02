@@ -26,17 +26,25 @@ class User < ApplicationRecord
     record.password = Devise.friendly_token[0, 20]
     record.display_name = auth.info.name.presence || auth.info.nickname.presence || 'User'
     base = email.split('@').first.downcase.gsub(/[^a-z0-9_]/, '_').first(20)
-    record.username = unique_username(base)
-    record.save!
+    retries = 0
+    begin
+      record.username = unique_username(base)
+      record.save!
+    rescue ActiveRecord::RecordNotUnique
+      raise if (retries += 1) > 5
+
+      retry
+    end
   end
 
   private_class_method def self.unique_username(base)
-    candidate = base.presence || 'user'
+    root = base.presence || 'user'
+    candidate = root
     counter = 2
     loop do
       return candidate unless exists?(username: candidate)
 
-      candidate = "#{base}_#{counter}"
+      candidate = "#{root}_#{counter}"
       counter += 1
     end
   end

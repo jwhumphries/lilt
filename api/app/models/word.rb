@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Word < ApplicationRecord
-  validates :word, presence: true, uniqueness: true
+  validates :word, presence: true, uniqueness: {case_sensitive: false}
 
-  before_save { self.word = word&.downcase&.strip }
+  before_validation { self.word = word&.downcase&.strip }
 end

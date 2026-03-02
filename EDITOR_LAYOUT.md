@@ -6,7 +6,7 @@ A single horizontal bar spanning the full width, divided into three sections:
 
 - **Left**: A small "← Documents" back link, followed by the document title in slightly heavier text (truncated with ellipsis if long)
 - **Center**: A segmented pill control with three equal-width buttons — **Write**, **Reorder**, **Analyze**. The active button has a raised appearance against the pill background; inactive buttons are flat.
-- **Right**: A small status label (roughly one-eighth of the bar width, right-aligned). Shows "Saving…", "Saved", or "Save failed" depending on state. Hidden when idle.
+- **Right**: A small status label (roughly one-eighth of the bar width, right-aligned). Shows "Saving…", "Saved", or "Save failed" depending on state. The status container must always occupy its reserved width (one-eighth of the bar) even when idle — render an invisible placeholder element so that the rest of the right section does not reflow.
 
 ---
 
@@ -25,7 +25,7 @@ Lines of text grouped into stanzas, with a large vertical gap between stanza gro
 A loose vertical group containing:
 - An optional stanza title in small all-caps text above the lines
 - Lines stacked tightly
-- A **"Remove stanza"** button hidden until the stanza is hovered, at which point it appears at the top-right corner of the group
+- A **"Remove stanza"** button hidden until the stanza is hovered, at which point it appears at the top-right corner of the group. Must be keyboard-focusable with a visible focus ring and operable with Enter/Space. On touch devices it must be reachable via a persistent context-action visible when the stanza has focus.
 
 ### Line
 
@@ -37,7 +37,7 @@ A small `+ Add stanza` text link below all stanzas.
 
 ### Empty document state
 
-When the document has no stanzas: a tall clickable region occupying most of the content area height, with a faint placeholder label at the top-left. Clicking anywhere in it creates the first stanza and focuses the cursor.
+When the document has no stanzas: a tall focusable region (rendered as a `<button>`) occupying most of the content area height, with a faint placeholder label at the top-left. Activating it (click, Enter, or Space) creates the first stanza and focuses the cursor. Must have a visible focus ring and a touch-friendly hit target.
 
 ---
 
@@ -45,9 +45,17 @@ When the document has no stanzas: a tall clickable region occupying most of the 
 
 Same stanza and line grouping as Write mode, but each stanza and each line becomes a draggable block with a **drag handle** on the left edge. Lines can be reordered within a stanza or moved between stanzas.
 
+**Keyboard reorder**: Each draggable item must also expose move-up / move-down controls operable via keyboard (focused with Tab, activated with Enter/Space) so drag is not the only path. Screen readers should announce the item's current position after a move.
+
+**Touch reorder**: Handles must activate on long-press (or an explicit reorder-mode toggle) and provide clear visual affordance.
+
 ---
 
 ## Analyze mode
+
+### Word analysis cap
+
+The Document Analyze API enforces a **100-word server-side cap**. The frontend must truncate input to the first 100 words before submitting. When truncation occurs, append a note — e.g., *"Input truncated to 100 words"* — near the toggle bar / "Analyzing…" label so the user knows their document was trimmed. The "Analyzing…" label and toggle controls should appear and behave normally; the truncation note is additional inline text displayed alongside them.
 
 ### Toggle bar
 

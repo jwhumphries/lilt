@@ -6,9 +6,8 @@ module Api
       WORDS_LIMIT = 100
 
       def words
-        raw = Array(params[:words]).map { |w| w.to_s.strip.downcase }.reject(&:empty?).uniq
-        requested = raw.first(WORDS_LIMIT)
-        render json: { words: WordCacheService.fetch(requested) }
+        words = Array(params[:words]).first(WORDS_LIMIT).map { |w| w.to_s.strip.downcase }.reject(&:empty?).uniq
+        render json: { words: WordCacheService.fetch(words) }
       end
 
       def rhymes

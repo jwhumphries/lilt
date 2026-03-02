@@ -42,8 +42,8 @@
           <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">The woods are lovely, dark and deep
           </p>
           <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">I wandered lonely as a cloud</p>
-          <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">Do not go gentle into that good
-            night</p>
+          <!-- Public domain: Walt Whitman, "Song of Myself" (1855) -->
+          <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">I sing the body electric</p>
           <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">Hope is the thing with feathers</p>
           <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">Shall I compare thee to a summer’s
             day?</p>
@@ -61,7 +61,8 @@
             modern poet.</p>
         </div>
         <div class="relative z-10 flex gap-4 text-slate-500 text-sm">
-          <span>© 2023 Lilt Inc.</span>
+          <span id="footer-year">© Lilt Inc.</span>
+          <script>document.getElementById('footer-year').textContent = '© ' + new Date().getFullYear() + ' Lilt Inc.';</script>
           <a class="hover:text-slate-800 transition-colors" href="#">Privacy</a>
           <a class="hover:text-slate-800 transition-colors" href="#">Terms</a>
         </div>
@@ -87,7 +88,7 @@
                 </div>
                 <input
                   class="form-input block w-full pl-10 pr-3 py-3 rounded-lg border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                  placeholder="poet@example.com" type="email" />
+                  placeholder="poet@example.com" type="email" name="email" />
               </div>
             </label>
             <label class="flex flex-col gap-2">
@@ -100,17 +101,22 @@
                   <span class="material-symbols-outlined text-[20px]">lock</span>
                 </div>
                 <input
+                  id="password-input"
                   class="form-input block w-full pl-10 pr-10 py-3 rounded-lg border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                  placeholder="••••••••" type="password" />
-                <div
-                  class="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-slate-400 hover:text-slate-600">
+                  placeholder="••••••••" type="password" name="password" />
+                <button
+                  type="button"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                  onclick="var i=document.getElementById('password-input'),show=i.type==='password';i.type=show?'text':'password';this.setAttribute('aria-pressed',show);this.setAttribute('aria-label',show?'Hide password':'Show password');this.querySelector('span').textContent=show?'visibility':'visibility_off';"
+                  class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded">
                   <span class="material-symbols-outlined text-[20px]">visibility_off</span>
-                </div>
+                </button>
               </div>
             </label>
             <button
               class="mt-2 w-full flex items-center justify-center rounded-lg bg-gradient-to-r from-teal-500 to-indigo-600 py-3 px-4 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 hover:from-teal-600 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all transform active:scale-[0.98]"
-              type="button">
+              type="submit">
               Sign In
             </button>
           </form>

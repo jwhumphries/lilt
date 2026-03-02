@@ -46,8 +46,17 @@ module Api
       def move
         line = find_authorized_line(params[:id])
         target_stanza = @document.stanzas.find(params[:stanza_id])
-        line.update!(stanza: target_stanza,
-                     position: target_stanza.lines.maximum(:position).to_i + 1)
+        target_stanza.with_lock do
+          new_position = if params[:after_line_id].present?
+                          anchor = target_stanza.lines.find(params[:after_line_id])
+                          target_stanza.lines.where('position > ?', anchor.position)
+                                       .update_all('position = position + 1')
+                          anchor.position + 1
+                        else
+                          target_stanza.lines.maximum(:position).to_i + 1
+                        end
+          line.update!(stanza: target_stanza, position: new_position)
+        end
         render json: { line: LineBlueprint.render_as_hash(line) }
       rescue ActiveRecord::RecordNotFound
         render json: { error: 'Not found' }, status: :not_found
@@ -78,7 +87,7 @@ module Api
       end
 
       def find_authorized_line(id)
-        Line.joins(stanza: :document).find_by!(id: id, documents: { user_id: current_user.id })
+        Line.joins(:stanza).where(stanzas: { document_id: @document.id }, id: id).first!
       end
     end
   end

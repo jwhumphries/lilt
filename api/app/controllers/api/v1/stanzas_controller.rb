@@ -34,6 +34,12 @@ module Api
           return render json: { error: 'ids must be an array' }, status: :unprocessable_content
         end
 
+        expected = @document.stanzas.pluck(:id).to_set
+        unless ids.length == expected.size && ids.map(&:to_i).to_set == expected
+          return render json: { error: 'ids must contain exactly the document stanza IDs' },
+                        status: :unprocessable_content
+        end
+
         ActiveRecord::Base.transaction do
           ids.each_with_index do |id, index|
             @document.stanzas.find(id).update!(position: index + 1)

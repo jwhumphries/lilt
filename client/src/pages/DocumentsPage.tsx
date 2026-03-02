@@ -141,6 +141,7 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
       <button
         onClick={handleDelete}
         onMouseLeave={() => setConfirming(false)}
+        onBlur={() => setConfirming(false)}
         className={`text-xs px-2 py-1 rounded ${
           confirming
             ? 'bg-red-100 text-red-600 font-medium'

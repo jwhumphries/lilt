@@ -13,5 +13,5 @@ unless user.persisted?
     password_confirmation: 'password123'
   )
   user.save!
-  Rails.logger.debug 'Created seed user: test@test.com / password123'
+  Rails.logger.debug 'Created seed user: test@test.com'
 end

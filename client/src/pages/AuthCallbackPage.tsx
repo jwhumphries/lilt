@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect, useRef} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {exchangeOAuthCode} from '../api/auth';
 import {useAuthStore} from '../store/authStore';
@@ -6,8 +6,12 @@ import {useAuthStore} from '../store/authStore';
 export default function AuthCallbackPage() {
   const setAuth = useAuthStore(s => s.setAuth);
   const navigate = useNavigate();
+  const hasRun = useRef(false);
 
   useEffect(() => {
+    if (hasRun.current) return;
+    hasRun.current = true;
+
     const code = new URLSearchParams(window.location.search).get('code');
     if (!code) {
       void navigate('/login?error=oauth_failed');
