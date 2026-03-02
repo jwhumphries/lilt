@@ -3,6 +3,7 @@ import {useEditorStore} from '../../store/editorStore';
 import {useAnalyzeStore} from '../../store/analyzeStore';
 import {analyzeWords} from '../../api/analyze';
 import type {WordPhonetics} from '../../api/analyze';
+import type {DocumentFull} from '../../api/documents';
 import OverlayPanel from './OverlayPanel';
 import AnalyzeLine from './AnalyzeLine';
 
@@ -29,7 +30,7 @@ function getRhymeKey(phonemes: string): string {
 }
 
 function computeRhymeScheme(
-  stanzas: ReturnType<typeof useEditorStore.getState>['document']['stanzas'],
+  stanzas: DocumentFull['stanzas'],
   phonetics: Record<string, WordPhonetics>,
 ): {scheme: Record<number, string>; colors: Record<string, string>} {
   const lineEndings: Array<{lineId: number; word: string}> = [];
