@@ -4,6 +4,7 @@ import {fetchDocument} from '../api/documents';
 import {useEditorStore} from '../store/editorStore';
 import ModeBar from '../components/editor/ModeBar';
 import WriteMode from '../components/editor/WriteMode';
+import ReorderMode from '../components/editor/ReorderMode';
 
 export default function EditorPage() {
   const {id} = useParams<{id: string}>();
@@ -30,6 +31,7 @@ export default function EditorPage() {
       <ModeBar />
       <main className="max-w-3xl mx-auto px-6 py-8">
         {mode === 'write' && <WriteMode />}
+        {mode === 'reorder' && <ReorderMode />}
       </main>
     </div>
   );
