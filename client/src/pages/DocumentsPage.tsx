@@ -13,7 +13,7 @@ export default function DocumentsPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    listDocuments()
+    void listDocuments()
       .then(r => setDocuments(r.documents))
       .finally(() => setLoading(false));
   }, []);
@@ -22,7 +22,7 @@ export default function DocumentsPage() {
     setCreating(true);
     try {
       const {document} = await createDocument('Untitled');
-      navigate(`/documents/${document.id}`);
+      void navigate(`/documents/${document.id}`);
     } finally {
       setCreating(false);
     }
@@ -35,7 +35,7 @@ export default function DocumentsPage() {
 
   const handleLogout = () => {
     clearAuth();
-    navigate('/login');
+    void navigate('/login');
   };
 
   return (
@@ -43,7 +43,9 @@ export default function DocumentsPage() {
       <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
         <h1 className="text-xl font-semibold">Lilt</h1>
         <div className="flex items-center gap-4">
-          <span className="text-sm text-gray-500">{user?.display_name ?? user?.username}</span>
+          <span className="text-sm text-gray-500">
+            {user?.display_name ?? user?.username}
+          </span>
           <button
             onClick={handleLogout}
             className="text-sm text-gray-500 hover:text-gray-700"
@@ -121,8 +123,8 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
         <p className="font-medium text-sm">{doc.title}</p>
         <p className="text-xs text-gray-400 mt-0.5">
           {doc.line_count} {doc.line_count === 1 ? 'line' : 'lines'} ·{' '}
-          {doc.word_count} {doc.word_count === 1 ? 'word' : 'words'} ·{' '}
-          updated {new Date(doc.updated_at).toLocaleDateString()}
+          {doc.word_count} {doc.word_count === 1 ? 'word' : 'words'} · updated{' '}
+          {new Date(doc.updated_at).toLocaleDateString()}
         </p>
       </div>
       <button

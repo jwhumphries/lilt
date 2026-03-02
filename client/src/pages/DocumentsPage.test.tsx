@@ -47,7 +47,9 @@ test('renders document list after loading', async () => {
 test('shows empty state when no documents', async () => {
   vi.mocked(docsApi.listDocuments).mockResolvedValue({documents: []});
   renderPage();
-  await waitFor(() => expect(screen.getByText(/no documents yet/i)).toBeInTheDocument());
+  await waitFor(() =>
+    expect(screen.getByText(/no documents yet/i)).toBeInTheDocument(),
+  );
 });
 
 test('navigates to editor on create', async () => {
@@ -66,5 +68,7 @@ test('removes document from list on delete confirmation', async () => {
   await waitFor(() => screen.getByText('My Poem'));
   await userEvent.click(screen.getByRole('button', {name: /^delete$/i}));
   await userEvent.click(screen.getByRole('button', {name: /confirm delete/i}));
-  await waitFor(() => expect(screen.queryByText('My Poem')).not.toBeInTheDocument());
+  await waitFor(() =>
+    expect(screen.queryByText('My Poem')).not.toBeInTheDocument(),
+  );
 });

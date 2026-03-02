@@ -11,7 +11,8 @@ export const signup = (data: {
   password: string;
   username: string;
   display_name: string;
-}): Promise<AuthResponse> => client.post('/auth/signup', data).then(r => r.data);
+}): Promise<AuthResponse> =>
+  client.post('/auth/signup', data).then(r => r.data);
 
 export const login = (data: {
   email: string;

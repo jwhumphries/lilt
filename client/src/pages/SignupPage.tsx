@@ -25,9 +25,11 @@ export default function SignupPage() {
         display_name: displayName,
       });
       setAuth(token, user);
-      navigate('/documents');
+      void navigate('/documents');
     } catch {
-      setError('Could not create account. Please check your details and try again.');
+      setError(
+        'Could not create account. Please check your details and try again.',
+      );
     } finally {
       setLoading(false);
     }
@@ -35,7 +37,10 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-lg shadow-sm w-full max-w-sm">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white p-8 rounded-lg shadow-sm w-full max-w-sm"
+      >
         <h1 className="text-2xl font-semibold mb-6">Create your account</h1>
         {error && (
           <p role="alert" className="text-red-600 text-sm mb-4">
@@ -43,7 +48,10 @@ export default function SignupPage() {
           </p>
         )}
         <div className="mb-4">
-          <label htmlFor="display-name" className="block text-sm font-medium mb-1">
+          <label
+            htmlFor="display-name"
+            className="block text-sm font-medium mb-1"
+          >
             Display name
           </label>
           <input

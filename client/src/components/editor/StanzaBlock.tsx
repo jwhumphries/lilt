@@ -1,0 +1,70 @@
+import {useRef} from 'react';
+import type {DocumentFull} from '../../api/documents';
+import LineEditor from './LineEditor';
+import {createLine, deleteStanza} from '../../api/editor';
+import {useEditorStore} from '../../store/editorStore';
+
+type Stanza = DocumentFull['stanzas'][0];
+
+interface Props {
+  stanza: Stanza;
+  documentId: number;
+}
+
+export default function StanzaBlock({stanza, documentId}: Props) {
+  const {addLine, removeStanza} = useEditorStore();
+  const lineRefs = useRef<Map<number, HTMLTextAreaElement>>(new Map());
+
+  const focusLine = (lineId: number) => {
+    lineRefs.current.get(lineId)?.focus();
+  };
+
+  const handleEnter = async (afterLineId: number) => {
+    const {line} = await createLine(documentId, stanza.id);
+    addLine(stanza.id, line, afterLineId);
+    setTimeout(() => focusLine(line.id), 0);
+  };
+
+  const handleDeleteLine = (lineId: number) => {
+    const idx = stanza.lines.findIndex(l => l.id === lineId);
+    const prev = stanza.lines[idx - 1];
+    if (prev) setTimeout(() => focusLine(prev.id), 0);
+  };
+
+  const handleDeleteStanza = async () => {
+    await deleteStanza(documentId, stanza.id);
+    removeStanza(stanza.id);
+  };
+
+  return (
+    <div className="group relative">
+      {stanza.title && (
+        <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">
+          {stanza.title}
+        </p>
+      )}
+      <div className="space-y-0.5">
+        {stanza.lines.map(line => (
+          <LineEditor
+            key={line.id}
+            line={line}
+            stanzaId={stanza.id}
+            documentId={documentId}
+            ref={el => {
+              if (el) lineRefs.current.set(line.id, el);
+              else lineRefs.current.delete(line.id);
+            }}
+            onEnter={() => handleEnter(line.id)}
+            onDeleteLine={() => handleDeleteLine(line.id)}
+          />
+        ))}
+      </div>
+      <button
+        onClick={handleDeleteStanza}
+        className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 text-xs text-gray-300 hover:text-red-400 transition-opacity"
+      >
+        Remove stanza
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,36 @@
+import {useEffect} from 'react';
+import {useParams, useNavigate} from 'react-router-dom';
+import {fetchDocument} from '../api/documents';
+import {useEditorStore} from '../store/editorStore';
+import ModeBar from '../components/editor/ModeBar';
+import WriteMode from '../components/editor/WriteMode';
+
+export default function EditorPage() {
+  const {id} = useParams<{id: string}>();
+  const navigate = useNavigate();
+  const {document, mode, setDocument} = useEditorStore();
+
+  useEffect(() => {
+    if (!id) return;
+    fetchDocument(Number(id))
+      .then(r => setDocument(r.document))
+      .catch(() => void navigate('/documents'));
+  }, [id, setDocument, navigate]);
+
+  if (!document) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <p className="text-gray-400 text-sm">Loading…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <ModeBar />
+      <main className="max-w-3xl mx-auto px-6 py-8">
+        {mode === 'write' && <WriteMode />}
+      </main>
+    </div>
+  );
+}

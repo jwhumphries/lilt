@@ -33,12 +33,16 @@ export const listDocuments = (): Promise<{documents: DocumentSummary[]}> =>
 export const fetchDocument = (id: number): Promise<{document: DocumentFull}> =>
   client.get(`/documents/${id}`).then(r => r.data);
 
-export const createDocument = (title: string): Promise<{document: DocumentSummary}> =>
+export const createDocument = (
+  title: string,
+): Promise<{document: DocumentSummary}> =>
   client.post('/documents', {title}).then(r => r.data);
 
 export const updateDocument = (
   id: number,
-  data: Partial<Pick<DocumentSummary, 'title' | 'description' | 'rhyme_scheme'>>,
+  data: Partial<
+    Pick<DocumentSummary, 'title' | 'description' | 'rhyme_scheme'>
+  >,
 ): Promise<{document: DocumentSummary}> =>
   client.patch(`/documents/${id}`, data).then(r => r.data);
 

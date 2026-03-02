@@ -18,7 +18,7 @@ export default function LoginPage() {
     try {
       const {token, user} = await login({email, password});
       setAuth(token, user);
-      navigate('/documents');
+      void navigate('/documents');
     } catch {
       setError('Invalid email or password');
     } finally {
@@ -28,7 +28,10 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-lg shadow-sm w-full max-w-sm">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white p-8 rounded-lg shadow-sm w-full max-w-sm"
+      >
         <h1 className="text-2xl font-semibold mb-6">Sign in to Lilt</h1>
         {error && (
           <p role="alert" className="text-red-600 text-sm mb-4">

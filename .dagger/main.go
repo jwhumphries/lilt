@@ -51,6 +51,13 @@ func (m *Lilt) LintApi(ctx context.Context, source *dagger.Directory) (string, e
 		Stdout(ctx)
 }
 
+// FixApi runs RuboCop with --autocorrect on the Rails API and returns the fixed source.
+func (m *Lilt) FixApi(source *dagger.Directory) *dagger.Directory {
+	return m.rubyContainer(source).
+		WithExec([]string{"sh", "-c", "bundle exec rubocop --autocorrect || true"}).
+		Directory("/app")
+}
+
 // frontendContainer returns the frontend image with the client source mounted and deps installed.
 func (m *Lilt) frontendContainer(source *dagger.Directory) *dagger.Container {
 	clientSrc := source.Directory("client")
@@ -74,6 +81,13 @@ func (m *Lilt) LintClient(ctx context.Context, source *dagger.Directory) (string
 	return m.frontendContainer(source).
 		WithExec([]string{"bun", "run", "lint"}).
 		Stdout(ctx)
+}
+
+// FixClient runs ESLint --fix on the React SPA and returns the fixed src directory.
+func (m *Lilt) FixClient(source *dagger.Directory) *dagger.Directory {
+	return m.frontendContainer(source).
+		WithExec([]string{"sh", "-c", "bun run lint -- --fix || true"}).
+		Directory("/app/src")
 }
 
 // BuildClient builds the React SPA for production and returns the dist directory.

@@ -2,6 +2,7 @@ import {Routes, Route, Navigate} from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import DocumentsPage from './pages/DocumentsPage';
+import EditorPage from './pages/EditorPage';
 import ProtectedRoute from './components/ProtectedRoute';
 
 export default function App() {
@@ -10,10 +11,18 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route
-        path="/documents/*"
+        path="/documents"
         element={
           <ProtectedRoute>
             <DocumentsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/documents/:id"
+        element={
+          <ProtectedRoute>
+            <EditorPage />
           </ProtectedRoute>
         }
       />

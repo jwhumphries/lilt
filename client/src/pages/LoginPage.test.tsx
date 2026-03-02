@@ -29,7 +29,9 @@ test('shows error message on failed login', async () => {
   await userEvent.click(screen.getByRole('button', {name: /sign in/i}));
 
   await waitFor(() =>
-    expect(screen.getByRole('alert')).toHaveTextContent(/invalid email or password/i),
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /invalid email or password/i,
+    ),
   );
 });
 
@@ -45,6 +47,9 @@ test('calls login with form values on submit', async () => {
   await userEvent.click(screen.getByRole('button', {name: /sign in/i}));
 
   await waitFor(() =>
-    expect(authApi.login).toHaveBeenCalledWith({email: 'a@b.com', password: 'password123'}),
+    expect(authApi.login).toHaveBeenCalledWith({
+      email: 'a@b.com',
+      password: 'password123',
+    }),
   );
 });
