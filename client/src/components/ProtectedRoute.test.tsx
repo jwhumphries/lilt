@@ -1,0 +1,33 @@
+import {render, screen} from '@testing-library/react';
+import {MemoryRouter, Routes, Route} from 'react-router-dom';
+import ProtectedRoute from './ProtectedRoute';
+import {useAuthStore} from '../store/authStore';
+
+const renderWithRoute = (token: string | null) => {
+  useAuthStore.setState({token, user: null});
+  return render(
+    <MemoryRouter initialEntries={['/protected']}>
+      <Routes>
+        <Route
+          path="/protected"
+          element={
+            <ProtectedRoute>
+              <div>secret content</div>
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/login" element={<div>login page</div>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+};
+
+test('renders children when authenticated', () => {
+  renderWithRoute('valid-token');
+  expect(screen.getByText('secret content')).toBeInTheDocument();
+});
+
+test('redirects to /login when unauthenticated', () => {
+  renderWithRoute(null);
+  expect(screen.getByText('login page')).toBeInTheDocument();
+});
