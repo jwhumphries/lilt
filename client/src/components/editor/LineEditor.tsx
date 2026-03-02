@@ -11,11 +11,12 @@ interface Props {
   stanzaId: number;
   documentId: number;
   onEnter: () => void;
+  onEnterEmpty?: () => void;
   onDeleteLine: () => void;
 }
 
 const LineEditor = forwardRef<HTMLTextAreaElement, Props>(
-  ({line, stanzaId, documentId, onEnter, onDeleteLine}, ref) => {
+  ({line, stanzaId, documentId, onEnter, onEnterEmpty, onDeleteLine}, ref) => {
     const {updateLineContent, removeLine, setSaveStatus} = useEditorStore();
     const internalRef = useRef<HTMLTextAreaElement>(null);
 
@@ -67,7 +68,11 @@ const LineEditor = forwardRef<HTMLTextAreaElement, Props>(
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        onEnter();
+        if (line.content.trim() === '' && onEnterEmpty) {
+          onEnterEmpty();
+        } else {
+          onEnter();
+        }
       } else if (e.key === 'Backspace' && line.content === '') {
         e.preventDefault();
         onDeleteLine();

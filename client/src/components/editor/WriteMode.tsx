@@ -6,16 +6,25 @@ export default function WriteMode() {
   const {document, addStanza} = useEditorStore();
   if (!document) return null;
 
-  const handleAddStanza = async () => {
+  const handleNewStanza = async () => {
     const {stanza} = await createStanza(document.id);
     const {line} = await createLine(document.id, stanza.id);
     addStanza({...stanza, lines: [line]});
+    setTimeout(() => {
+      const textareas = window.document.querySelectorAll<HTMLTextAreaElement>('textarea');
+      textareas[textareas.length - 1]?.focus();
+    }, 0);
   };
 
   return (
     <div className="space-y-8">
       {document.stanzas.map(stanza => (
-        <StanzaBlock key={stanza.id} stanza={stanza} documentId={document.id} />
+        <StanzaBlock
+          key={stanza.id}
+          stanza={stanza}
+          documentId={document.id}
+          onNewStanza={handleNewStanza}
+        />
       ))}
       <button
         onClick={handleAddStanza}
