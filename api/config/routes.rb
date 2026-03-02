@@ -21,6 +21,10 @@ Rails.application.routes.draw do
       # Tags
       resources :tags, only: %i[index create update destroy]
 
+      # Analysis
+      get 'analyze/words',  to: 'analyze#words'
+      get 'analyze/rhymes', to: 'analyze#rhymes'
+
       # Documents (with nested stanzas, lines, tags)
       resources :documents do
         resources :tags, only: %i[create destroy], controller: 'document_tags'

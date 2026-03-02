@@ -20,7 +20,7 @@ func (m *Lilt) rubyContainer(source *dagger.Directory) *dagger.Container {
 		WithDirectory("/app", apiSrc).
 		WithWorkdir("/app").
 		WithExec([]string{"sh", "-c",
-			"apk add --no-cache build-base postgresql-dev tzdata && gem install bundler && bundle install",
+			"apk add --no-cache build-base postgresql-dev tzdata yaml-dev && gem install bundler && bundle install",
 		})
 }
 
