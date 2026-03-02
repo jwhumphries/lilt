@@ -1,11 +1,24 @@
 Rails.application.routes.draw do
-  devise_for :users
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
+  devise_for :users,
+             controllers: { omniauth_callbacks: 'api/v1/auth' },
+             skip: %i[sessions registrations passwords confirmations unlocks]
 
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
-  get "up" => "rails/health#show", as: :rails_health_check
+  get 'up' => 'rails/health#show', as: :rails_health_check
 
-  # Defines the root path route ("/")
-  # root "posts#index"
+  namespace :api do
+    namespace :v1 do
+      # Auth
+      post   'auth/signup',  to: 'auth#signup'
+      post   'auth/login',   to: 'auth#login'
+      delete 'auth/logout',  to: 'auth#logout'
+
+      # Users
+      get    'users/me',          to: 'users#me'
+      patch  'users/me',          to: 'users#update'
+      patch  'users/me/password', to: 'users#update_password'
+      delete 'users/me',          to: 'users#destroy'
+
+      # Documents, Stanzas, Lines, Tags (added in upcoming steps)
+    end
+  end
 end
