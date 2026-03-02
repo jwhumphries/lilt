@@ -1,0 +1,82 @@
+// Lilt CI pipeline — runs tests, linting, and builds for the Rails API and React SPA.
+package main
+
+import (
+	"context"
+	"dagger/lilt/internal/dagger"
+)
+
+// Lilt is the Dagger CI module for the Lilt project.
+type Lilt struct{}
+
+// rubyContainer returns a Ruby Alpine container with the API source mounted and gems installed.
+func (m *Lilt) rubyContainer(source *dagger.Directory) *dagger.Container {
+	apiSrc := source.Directory("api")
+	return dag.Container().
+		From("ruby:4.0-alpine").
+		WithMountedCache("/usr/local/bundle", dag.CacheVolume("lilt-bundle")).
+		WithDirectory("/app", apiSrc).
+		WithWorkdir("/app").
+		WithExec([]string{"sh", "-c",
+			"apk add --no-cache build-base postgresql-dev tzdata && gem install bundler && bundle install",
+		})
+}
+
+// TestApi runs the RSpec test suite for the Rails API.
+func (m *Lilt) TestApi(ctx context.Context, source *dagger.Directory) (string, error) {
+	pg := dag.Container().
+		From("postgres:17-alpine").
+		WithEnvVariable("POSTGRES_PASSWORD", "postgres").
+		WithEnvVariable("POSTGRES_USER", "postgres").
+		AsService()
+
+	return m.rubyContainer(source).
+		WithEnvVariable("RAILS_ENV", "test").
+		WithEnvVariable("DB_HOST", "postgres").
+		WithEnvVariable("DB_USER", "postgres").
+		WithEnvVariable("DB_PASSWORD", "postgres").
+		WithServiceBinding("postgres", pg).
+		WithExec([]string{"sh", "-c",
+			"bundle exec rails db:create db:schema:load && bundle exec rspec",
+		}).
+		Stdout(ctx)
+}
+
+// LintApi runs RuboCop on the Rails API.
+func (m *Lilt) LintApi(ctx context.Context, source *dagger.Directory) (string, error) {
+	return m.rubyContainer(source).
+		WithExec([]string{"bundle", "exec", "rubocop"}).
+		Stdout(ctx)
+}
+
+// frontendContainer returns the frontend image with the client source mounted and deps installed.
+func (m *Lilt) frontendContainer(source *dagger.Directory) *dagger.Container {
+	clientSrc := source.Directory("client")
+	return dag.Container().
+		From("ghcr.io/jwhumphries/frontend:latest").
+		WithMountedCache("/root/.bun/install/cache", dag.CacheVolume("lilt-bun")).
+		WithDirectory("/app", clientSrc).
+		WithWorkdir("/app").
+		WithExec([]string{"bun", "install"})
+}
+
+// TestClient runs Vitest for the React SPA.
+func (m *Lilt) TestClient(ctx context.Context, source *dagger.Directory) (string, error) {
+	return m.frontendContainer(source).
+		WithExec([]string{"bun", "run", "test", "--run"}).
+		Stdout(ctx)
+}
+
+// LintClient runs ESLint on the React SPA.
+func (m *Lilt) LintClient(ctx context.Context, source *dagger.Directory) (string, error) {
+	return m.frontendContainer(source).
+		WithExec([]string{"bun", "run", "lint"}).
+		Stdout(ctx)
+}
+
+// BuildClient builds the React SPA for production and returns the dist directory.
+func (m *Lilt) BuildClient(ctx context.Context, source *dagger.Directory) *dagger.Directory {
+	return m.frontendContainer(source).
+		WithExec([]string{"bun", "run", "build"}).
+		Directory("/app/dist")
+}

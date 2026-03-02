@@ -1,0 +1,32 @@
+# List available commands
+default:
+    @just --list
+
+# Run Rails API tests
+test-api:
+    dagger call test-api --source .
+
+# Run React client tests
+test-client:
+    dagger call test-client --source .
+
+# Run all tests
+test: test-api test-client
+
+# Lint Rails API
+lint-api:
+    dagger call lint-api --source .
+
+# Lint React client
+lint-client:
+    dagger call lint-client --source .
+
+# Lint everything
+lint: lint-api lint-client
+
+# Build React client (exports to client/dist)
+build-client:
+    dagger call build-client --source . export --path ./client/dist
+
+# Run all checks
+check: lint test
