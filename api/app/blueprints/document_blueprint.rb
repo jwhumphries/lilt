@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class DocumentBlueprint < Blueprinter::Base
   identifier :id
   fields :title, :description, :rhyme_scheme, :created_at, :updated_at

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Api
   module V1
     class StanzasController < ApplicationController
@@ -28,6 +30,10 @@ module Api
 
       def reorder
         ids = params[:ids]
+        unless ids.is_a?(Array)
+          return render json: { error: 'ids must be an array' }, status: :unprocessable_content
+        end
+
         ActiveRecord::Base.transaction do
           ids.each_with_index do |id, index|
             @document.stanzas.find(id).update!(position: index + 1)
@@ -37,13 +43,15 @@ module Api
       end
 
       def duplicate
-        new_stanza = @stanza.dup
-        new_stanza.position = @document.stanzas.maximum(:position).to_i + 1
-        new_stanza.save!
-        @stanza.lines.order(:position).each do |line|
-          new_stanza.lines.create!(content: line.content, position: line.position)
+        ActiveRecord::Base.transaction do
+          new_stanza = @stanza.dup
+          new_stanza.position = @document.stanzas.maximum(:position).to_i + 1
+          new_stanza.save!
+          copy_lines(@stanza, new_stanza)
+          render json: { stanza: StanzaBlueprint.render_as_hash(new_stanza) }, status: :created
         end
-        render json: { stanza: StanzaBlueprint.render_as_hash(new_stanza) }, status: :created
+      rescue ActiveRecord::RecordInvalid => e
+        render json: { errors: e.record.errors.full_messages }, status: :unprocessable_content
       end
 
       private
@@ -62,6 +70,12 @@ module Api
 
       def stanza_params
         params.permit(:title, :position)
+      end
+
+      def copy_lines(source, target)
+        source.lines.order(:position).each do |line|
+          target.lines.create!(content: line.content, position: line.position)
+        end
       end
     end
   end

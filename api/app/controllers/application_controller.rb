@@ -1,10 +1,12 @@
+# frozen_string_literal: true
+
 class ApplicationController < ActionController::API
   before_action :authenticate_request!
 
   private
 
   def authenticate_request!
-    token = request.headers['Authorization']&.split(' ')&.last
+    token = request.headers['Authorization']&.split&.last
     return render_unauthorized unless token
 
     decoded = JsonWebToken.decode(token)
@@ -14,9 +16,7 @@ class ApplicationController < ActionController::API
     render_unauthorized unless @current_user
   end
 
-  def current_user
-    @current_user
-  end
+  attr_reader :current_user
 
   def render_unauthorized
     render json: { error: 'Unauthorized' }, status: :unauthorized

@@ -33,15 +33,21 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
   };
 
   const handleEnterEmpty = async (lineId: number) => {
-    if (stanza.lines.length === 1) {
-      // Last line — consume the stanza too
-      removeStanza(stanza.id);
-      void deleteStanza(documentId, stanza.id);
-    } else {
-      removeLine(stanza.id, lineId);
-      void deleteLine(documentId, stanza.id, lineId);
+    try {
+      if (stanza.lines.length === 1) {
+        // Last line in stanza — remove the whole stanza, then start a new one.
+        removeStanza(stanza.id);
+        await deleteStanza(documentId, stanza.id);
+      } else {
+        removeLine(stanza.id, lineId);
+        await deleteLine(documentId, stanza.id, lineId);
+      }
+      await onNewStanza();
+    } catch {
+      // If delete fails, don't create a new stanza — the optimistic removal
+      // already fired, but the user can reload to resync. A future improvement
+      // would be to roll back the optimistic update here.
     }
-    await onNewStanza();
   };
 
   const handleDeleteStanza = async () => {

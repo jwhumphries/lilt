@@ -1,5 +1,5 @@
 import axios from 'axios';
-import {useAuthStore} from '../store/authStore';
+import {useAuthStore, type User} from '../store/authStore';
 
 const client = axios.create({
   baseURL: '/api/v1',
@@ -13,5 +13,46 @@ client.interceptors.request.use(config => {
   }
   return config;
 });
+
+// Use a plain axios instance (no interceptors) to perform the token refresh,
+// avoiding infinite retry loops if the refresh endpoint itself returns 401.
+const refreshClient = axios.create({baseURL: '/api/v1', withCredentials: true});
+
+let isRefreshing = false;
+
+client.interceptors.response.use(
+  response => response,
+  async error => {
+    const originalRequest = error.config;
+
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !isRefreshing
+    ) {
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const {data} = await refreshClient.post<{token: string; user: User}>(
+          '/auth/refresh',
+        );
+        const {token, user} = data;
+        useAuthStore.getState().setAuth(token, user);
+        originalRequest.headers.Authorization = `Bearer ${token}`;
+        isRefreshing = false;
+        return client(originalRequest);
+      } catch {
+        // Refresh failed — clear in-memory auth. ProtectedRoute will redirect
+        // to /login on the next render cycle.
+        useAuthStore.getState().clearAuth();
+        isRefreshing = false;
+        return Promise.reject(error);
+      }
+    }
+
+    return Promise.reject(error);
+  },
+);
 
 export default client;

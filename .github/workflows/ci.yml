@@ -29,10 +29,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build
+      - name: Build client
         uses: dagger/dagger-for-github@v7
         with:
           version: 'latest'
           verb: call
           module: .dagger
           args: build-client --source=.
+
+      - name: Build API
+        uses: dagger/dagger-for-github@v7
+        with:
+          version: 'latest'
+          verb: call
+          module: .dagger
+          args: build-api --source=.

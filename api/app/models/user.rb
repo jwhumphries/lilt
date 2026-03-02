@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class User < ApplicationRecord
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable,
@@ -6,15 +8,36 @@ class User < ApplicationRecord
   has_many :documents, dependent: :destroy
   has_many :tags, dependent: :destroy
 
-  validates :username, presence: true, uniqueness: { case_sensitive: false },
-                       format: { with: /\A[a-z0-9_]+\z/, message: 'only allows lowercase letters, numbers, and underscores' }
+  validates :username,
+            presence: true,
+            uniqueness: { case_sensitive: false },
+            format: { with: /\A[a-z0-9_]+\z/,
+                      message: 'only allows lowercase letters, numbers, and underscores' }
 
   def self.from_omniauth(auth)
-    where(provider: auth.provider, uid: auth.uid).first_or_create do |user|
-      user.email = auth.info.email
-      user.password = Devise.friendly_token[0, 20]
-      user.display_name = auth.info.name
-      user.username = auth.info.email.split('@').first.downcase.gsub(/[^a-z0-9_]/, '_')
+    record = where(provider: auth.provider, uid: auth.uid).first_or_initialize
+    initialize_new_oauth_user(record, auth) unless record.persisted?
+    record
+  end
+
+  private_class_method def self.initialize_new_oauth_user(record, auth)
+    email = auth.info.email.presence || "#{auth.uid}@#{auth.provider}.oauth"
+    record.email = email
+    record.password = Devise.friendly_token[0, 20]
+    record.display_name = auth.info.name.presence || auth.info.nickname.presence || 'User'
+    base = email.split('@').first.downcase.gsub(/[^a-z0-9_]/, '_').first(20)
+    record.username = unique_username(base)
+    record.save!
+  end
+
+  private_class_method def self.unique_username(base)
+    candidate = base.presence || 'user'
+    counter = 2
+    loop do
+      return candidate unless exists?(username: candidate)
+
+      candidate = "#{base}_#{counter}"
+      counter += 1
     end
   end
 end

@@ -8,6 +8,7 @@ export default function DocumentsPage() {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const clearAuth = useAuthStore(s => s.clearAuth);
   const user = useAuthStore(s => s.user);
   const navigate = useNavigate();
@@ -20,17 +21,25 @@ export default function DocumentsPage() {
 
   const handleCreate = async () => {
     setCreating(true);
+    setError(null);
     try {
       const {document} = await createDocument('Untitled');
       void navigate(`/documents/${document.id}`);
+    } catch {
+      setError('Failed to create document. Please try again.');
     } finally {
       setCreating(false);
     }
   };
 
   const handleDelete = async (id: number) => {
-    await deleteDocument(id);
-    setDocuments(prev => prev.filter(d => d.id !== id));
+    setError(null);
+    try {
+      await deleteDocument(id);
+      setDocuments(prev => prev.filter(d => d.id !== id));
+    } catch {
+      setError('Failed to delete document. Please try again.');
+    }
   };
 
   const handleLogout = () => {
@@ -56,6 +65,8 @@ export default function DocumentsPage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-6 py-8">
+        {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-medium">Your documents</h2>
           <button
@@ -129,7 +140,7 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
       </div>
       <button
         onClick={handleDelete}
-        onBlur={() => setConfirming(false)}
+        onMouseLeave={() => setConfirming(false)}
         className={`text-xs px-2 py-1 rounded ${
           confirming
             ? 'bg-red-100 text-red-600 font-medium'

@@ -78,5 +78,7 @@ export const moveLine = (
   stanzaId: number,
 ): Promise<void> =>
   client
-    .patch(`/documents/${documentId}/lines/${lineId}/move`, {stanza_id: stanzaId})
+    .patch(`/documents/${documentId}/lines/${lineId}/move`, {
+      stanza_id: stanzaId,
+    })
     .then(() => undefined);

@@ -9,9 +9,7 @@ export interface WordPhonetics {
 export const analyzeWords = (
   words: string[],
 ): Promise<{words: Record<string, WordPhonetics>}> =>
-  client
-    .get('/analyze/words', {params: {words: words.join(',')}})
-    .then(r => r.data);
+  client.post('/analyze/words', {words}).then(r => r.data);
 
 export const getRhymes = (word: string): Promise<{rhymes: string[]}> =>
   client.get('/analyze/rhymes', {params: {word}}).then(r => r.data);

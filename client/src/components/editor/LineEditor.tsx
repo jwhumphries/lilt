@@ -42,7 +42,7 @@ const LineEditor = forwardRef<HTMLTextAreaElement, Props>(
 
     useEffect(() => {
       autoResize();
-    });
+    }, [line.content]);
 
     const saveToApi = useCallback(
       async (content: string) => {
@@ -84,6 +84,7 @@ const LineEditor = forwardRef<HTMLTextAreaElement, Props>(
     return (
       <textarea
         ref={setRef}
+        data-line-id={line.id}
         value={line.content}
         onChange={handleChange}
         onKeyDown={handleKeyDown}

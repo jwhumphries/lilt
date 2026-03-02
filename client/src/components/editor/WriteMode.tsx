@@ -11,8 +11,9 @@ export default function WriteMode() {
     const {line} = await createLine(document.id, stanza.id);
     addStanza({...stanza, lines: [line]});
     setTimeout(() => {
-      const textareas = window.document.querySelectorAll<HTMLTextAreaElement>('textarea');
-      textareas[textareas.length - 1]?.focus();
+      window.document
+        .querySelector<HTMLTextAreaElement>(`[data-line-id="${line.id}"]`)
+        ?.focus();
     }, 0);
   };
 

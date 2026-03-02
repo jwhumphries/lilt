@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'jwt'
 
 module JsonWebToken
@@ -11,7 +13,7 @@ module JsonWebToken
 
   def self.decode(token)
     decoded = JWT.decode(token, SECRET, true, algorithm: 'HS256')[0]
-    HashWithIndifferentAccess.new(decoded)
+    ActiveSupport::HashWithIndifferentAccess.new(decoded)
   rescue JWT::DecodeError
     nil
   end

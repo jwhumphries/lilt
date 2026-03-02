@@ -1,24 +1,27 @@
+# frozen_string_literal: true
+
 source 'https://rubygems.org'
 
 ruby '4.0.1'
 
-gem 'rails', '~> 8.1'
+gem 'bootsnap', require: false
 gem 'pg', '~> 1.1'
 gem 'puma', '>= 5.0'
+gem 'rails', '~> 8.1'
 gem 'tzinfo-data', platforms: %i[windows jruby]
-gem 'bootsnap', require: false
 
 # Auth
 gem 'devise'
-gem 'omniauth-google-oauth2'
-gem 'omniauth-github'
-gem 'omniauth-rails_csrf_protection'
 gem 'jwt'
+gem 'omniauth-github'
+gem 'omniauth-google-oauth2'
+gem 'omniauth-rails_csrf_protection'
 
 # API
-gem 'rack-cors'
 gem 'blueprinter'
 gem 'pagy'
+gem 'rack-attack'
+gem 'rack-cors'
 
 # Data
 gem 'acts_as_list'
@@ -27,12 +30,12 @@ gem 'acts_as_list'
 gem 'faraday'
 
 group :development, :test do
+  gem 'brakeman', require: false
   gem 'debug', platforms: %i[mri windows], require: 'debug/prelude'
-  gem 'rspec-rails', '~> 7.0'
   gem 'factory_bot_rails'
   gem 'faker'
+  gem 'rspec-rails', '~> 7.0'
   gem 'shoulda-matchers'
-  gem 'brakeman', require: false
 end
 
 group :development do

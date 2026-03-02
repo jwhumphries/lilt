@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class DatamuseService
   BASE_URL = 'https://api.datamuse.com/words'
 
@@ -7,7 +9,7 @@ class DatamuseService
     return nil if entries.empty?
 
     entry = entries.first
-    phonemes = entry['tags']&.find { |t| t.start_with?('pron:') }&.delete_prefix('pron:')
+    phonemes = entry['tags']&.detect { |t| t.start_with?('pron:') }&.delete_prefix('pron:')
     stress = phonemes&.scan(/[012]/)&.join(' ')
 
     { syllable_count: entry['numSyllables'], stress_pattern: stress, phonemes: phonemes }
@@ -17,7 +19,7 @@ class DatamuseService
 
   def self.rhymes(word)
     response = Faraday.get(BASE_URL, rel_rhy: word)
-    JSON.parse(response.body).map { |w| w['word'] }
+    JSON.parse(response.body).pluck('word')
   rescue StandardError
     []
   end

@@ -4,7 +4,7 @@ import ProtectedRoute from './ProtectedRoute';
 import {useAuthStore} from '../store/authStore';
 
 const renderWithRoute = (token: string | null) => {
-  useAuthStore.setState({token, user: null});
+  useAuthStore.setState({token, user: null, isHydrating: false});
   return render(
     <MemoryRouter initialEntries={['/protected']}>
       <Routes>
