@@ -21,8 +21,10 @@ const refreshClient = axios.create({baseURL: '/api/v1', withCredentials: true});
 let isRefreshing = false;
 type PendingResolver = (token: string) => void;
 type PendingRejecter = (error: unknown) => void;
-const pendingRequests: Array<{resolve: PendingResolver; reject: PendingRejecter}> =
-  [];
+const pendingRequests: Array<{
+  resolve: PendingResolver;
+  reject: PendingRejecter;
+}> = [];
 
 const flushPending = (token: string) => {
   pendingRequests.splice(0).forEach(({resolve}) => resolve(token));

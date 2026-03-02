@@ -90,7 +90,12 @@ export default function ReorderMode() {
           afterLineId,
         );
         try {
-          await moveLine(document.id, active.id as number, toStanzaId, afterLineId);
+          await moveLine(
+            document.id,
+            active.id as number,
+            toStanzaId,
+            afterLineId,
+          );
         } catch {
           // Restore the line to its original position in the original stanza.
           moveLineToStanza(

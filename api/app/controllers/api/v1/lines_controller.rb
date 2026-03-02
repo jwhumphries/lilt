@@ -47,15 +47,7 @@ module Api
         line = find_authorized_line(params[:id])
         target_stanza = @document.stanzas.find(params[:stanza_id])
         target_stanza.with_lock do
-          new_position = if params[:after_line_id].present?
-                          anchor = target_stanza.lines.find(params[:after_line_id])
-                          target_stanza.lines.where('position > ?', anchor.position)
-                                       .update_all('position = position + 1')
-                          anchor.position + 1
-                        else
-                          target_stanza.lines.maximum(:position).to_i + 1
-                        end
-          line.update!(stanza: target_stanza, position: new_position)
+          line.update!(stanza: target_stanza, position: new_position_in(target_stanza))
         end
         render json: { line: LineBlueprint.render_as_hash(line) }
       rescue ActiveRecord::RecordNotFound
@@ -88,6 +80,14 @@ module Api
 
       def find_authorized_line(id)
         Line.joins(:stanza).where(stanzas: { document_id: @document.id }, id: id).first!
+      end
+
+      def new_position_in(stanza)
+        return stanza.lines.maximum(:position).to_i + 1 if params[:after_line_id].blank?
+
+        anchor = stanza.lines.find(params[:after_line_id])
+        stanza.lines.where('position > ?', anchor.position).update_all('position = position + 1')
+        anchor.position + 1
       end
     end
   end

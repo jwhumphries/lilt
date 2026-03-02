@@ -35,7 +35,7 @@ module Api
         end
 
         expected = @document.stanzas.pluck(:id).to_set
-        unless ids.length == expected.size && ids.map(&:to_i).to_set == expected
+        unless ids.length == expected.size && ids.to_set(&:to_i) == expected
           return render json: { error: 'ids must contain exactly the document stanza IDs' },
                         status: :unprocessable_content
         end

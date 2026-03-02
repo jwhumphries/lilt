@@ -21,11 +21,7 @@ class User < ApplicationRecord
   end
 
   private_class_method def self.initialize_new_oauth_user(record, auth)
-    email = auth.info.email.presence || "#{auth.uid}@#{auth.provider}.oauth"
-    record.email = email
-    record.password = Devise.friendly_token[0, 20]
-    record.display_name = auth.info.name.presence || auth.info.nickname.presence || 'User'
-    base = email.split('@').first.downcase.gsub(/[^a-z0-9_]/, '_').first(20)
+    base = set_oauth_attributes(record, auth)
     retries = 0
     begin
       record.username = unique_username(base)
@@ -35,6 +31,14 @@ class User < ApplicationRecord
 
       retry
     end
+  end
+
+  private_class_method def self.set_oauth_attributes(record, auth)
+    email = auth.info.email.presence || "#{auth.uid}@#{auth.provider}.oauth"
+    record.email = email
+    record.password = Devise.friendly_token[0, 20]
+    record.display_name = auth.info.name.presence || auth.info.nickname.presence || 'User'
+    email.split('@').first.downcase.gsub(/[^a-z0-9_]/, '_').first(20)
   end
 
   private_class_method def self.unique_username(base)

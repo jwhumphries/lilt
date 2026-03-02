@@ -6,7 +6,8 @@ module Api
       WORDS_LIMIT = 100
 
       def words
-        words = Array(params[:words]).first(WORDS_LIMIT).map { |w| w.to_s.strip.downcase }.reject(&:empty?).uniq
+        raw = Array(params[:words]).first(WORDS_LIMIT)
+        words = raw.map { |w| w.to_s.strip.downcase }.reject(&:empty?).uniq
         render json: { words: WordCacheService.fetch(words) }
       end
 

@@ -63,7 +63,5 @@ RSpec.configure do |config|
   Kernel.srand config.seed
 
   # Use the documentation formatter for individual file runs.
-  if config.files_to_run.one?
-    config.default_formatter = 'doc'
-  end
+  config.default_formatter = 'doc' if config.files_to_run.one?
 end
