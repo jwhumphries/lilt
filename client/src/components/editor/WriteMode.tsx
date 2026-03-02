@@ -16,6 +16,19 @@ export default function WriteMode() {
     }, 0);
   };
 
+  if (document.stanzas.length === 0) {
+    return (
+      <div
+        onClick={() => void handleNewStanza()}
+        className="cursor-text min-h-64 flex items-start pt-2"
+      >
+        <span className="text-gray-300 text-base select-none">
+          Start writing…
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       {document.stanzas.map(stanza => (
@@ -27,7 +40,7 @@ export default function WriteMode() {
         />
       ))}
       <button
-        onClick={handleAddStanza}
+        onClick={() => void handleNewStanza()}
         className="text-sm text-gray-400 hover:text-indigo-600 transition-colors"
       >
         + Add stanza

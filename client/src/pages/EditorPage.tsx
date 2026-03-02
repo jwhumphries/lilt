@@ -14,6 +14,7 @@ export default function EditorPage() {
 
   useEffect(() => {
     if (!id) return;
+    setDocument(null);
     fetchDocument(Number(id))
       .then(r => setDocument(r.document))
       .catch(() => void navigate('/documents'));

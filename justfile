@@ -69,3 +69,7 @@ dev-migrate:
 # Rebuild images without cache
 dev-rebuild:
     docker compose build --no-cache
+
+# Seed the dev database (creates test@test.com / password123)
+dev-seed:
+    docker compose exec api bundle exec rails db:seed
