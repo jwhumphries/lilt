@@ -39,3 +39,33 @@ build-client:
 # Run all checks (lint + test) in parallel via Dagger
 check:
     dagger call check --source .
+
+# ── Local dev (Docker Compose) ──────────────────────────────────────────────
+
+# Build and start all dev services (foreground)
+dev:
+    docker compose up --build
+
+# Start all dev services in the background
+dev-up:
+    docker compose up --build -d
+
+# Stop all dev services
+dev-down:
+    docker compose down
+
+# Tail logs from all services (or pass a service name: just dev-logs api)
+dev-logs service="":
+    docker compose logs -f {{service}}
+
+# Open a Rails console
+dev-console:
+    docker compose exec api bundle exec rails console
+
+# Run pending Rails migrations
+dev-migrate:
+    docker compose exec api bundle exec rails db:migrate
+
+# Rebuild images without cache
+dev-rebuild:
+    docker compose build --no-cache

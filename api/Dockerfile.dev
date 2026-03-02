@@ -1,0 +1,15 @@
+FROM ruby:4.0-alpine
+
+RUN apk add --no-cache build-base postgresql-dev tzdata yaml-dev bash
+
+WORKDIR /app
+
+# Install gems as a separate layer so they're cached until Gemfile changes
+COPY Gemfile Gemfile.lock ./
+RUN gem install bundler && bundle install
+
+COPY bin/dev-entrypoint /usr/local/bin/dev-entrypoint
+RUN chmod +x /usr/local/bin/dev-entrypoint
+
+ENTRYPOINT ["dev-entrypoint"]
+CMD ["bundle", "exec", "rails", "server", "-b", "0.0.0.0", "-p", "3000"]

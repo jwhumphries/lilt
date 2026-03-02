@@ -1,0 +1,11 @@
+FROM oven/bun:latest
+
+WORKDIR /app
+
+# Install deps as a separate layer so they're cached until package.json changes
+COPY package.json bun.lock ./
+RUN bun install
+
+EXPOSE 5173
+
+CMD ["bun", "run", "dev", "--host"]
