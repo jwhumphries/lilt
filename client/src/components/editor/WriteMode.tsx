@@ -1,6 +1,6 @@
 import {useEditorStore} from '../../store/editorStore';
 import StanzaBlock from './StanzaBlock';
-import {createStanza} from '../../api/editor';
+import {createStanza, createLine} from '../../api/editor';
 
 export default function WriteMode() {
   const {document, addStanza} = useEditorStore();
@@ -8,7 +8,8 @@ export default function WriteMode() {
 
   const handleAddStanza = async () => {
     const {stanza} = await createStanza(document.id);
-    addStanza(stanza);
+    const {line} = await createLine(document.id, stanza.id);
+    addStanza({...stanza, lines: [line]});
   };
 
   return (
