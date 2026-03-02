@@ -83,14 +83,7 @@ export default function ReorderMode() {
           afterLineId,
         );
         try {
-          const targetStanza = document.stanzas.find(s => s.id === toStanzaId);
-          const position = targetStanza ? targetStanza.lines.length + 1 : 1;
-          await moveLine(
-            document.id,
-            active.id as number,
-            toStanzaId,
-            position,
-          );
+          await moveLine(document.id, active.id as number, toStanzaId);
         } catch {
           moveLineToStanza(active.id as number, toStanzaId, fromStanzaId);
         }

@@ -71,3 +71,12 @@ export const reorderStanzas = (
   client
     .patch(`/documents/${documentId}/stanzas/reorder`, {ids})
     .then(() => undefined);
+
+export const moveLine = (
+  documentId: number,
+  lineId: number,
+  stanzaId: number,
+): Promise<void> =>
+  client
+    .patch(`/documents/${documentId}/lines/${lineId}/move`, {stanza_id: stanzaId})
+    .then(() => undefined);

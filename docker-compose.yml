@@ -4,7 +4,6 @@ services:
     environment:
       POSTGRES_USER: lilt
       POSTGRES_PASSWORD: lilt
-      POSTGRES_DB: lilt_development
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
