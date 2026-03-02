@@ -18,7 +18,26 @@ Rails.application.routes.draw do
       patch  'users/me/password', to: 'users#update_password'
       delete 'users/me',          to: 'users#destroy'
 
-      # Documents, Stanzas, Lines, Tags (added in upcoming steps)
+      # Tags
+      resources :tags, only: %i[index create update destroy]
+
+      # Documents (with nested stanzas, lines, tags)
+      resources :documents do
+        resources :tags, only: %i[create destroy], controller: 'document_tags'
+
+        resources :stanzas, only: %i[create update destroy] do
+          collection { patch :reorder }
+          member     { post  :duplicate }
+
+          resources :lines, only: %i[create update destroy] do
+            collection { patch :reorder }
+          end
+        end
+
+        resources :lines, only: [] do
+          member { patch :move }
+        end
+      end
     end
   end
 end

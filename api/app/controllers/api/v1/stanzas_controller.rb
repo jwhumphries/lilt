@@ -1,0 +1,68 @@
+module Api
+  module V1
+    class StanzasController < ApplicationController
+      before_action :set_document
+      before_action :set_stanza, only: %i[update destroy duplicate]
+
+      def create
+        stanza = @document.stanzas.build(stanza_params)
+        if stanza.save
+          render json: { stanza: StanzaBlueprint.render_as_hash(stanza) }, status: :created
+        else
+          render json: { errors: stanza.errors.full_messages }, status: :unprocessable_content
+        end
+      end
+
+      def update
+        if @stanza.update(stanza_params)
+          render json: { stanza: StanzaBlueprint.render_as_hash(@stanza) }
+        else
+          render json: { errors: @stanza.errors.full_messages }, status: :unprocessable_content
+        end
+      end
+
+      def destroy
+        @stanza.destroy
+        render json: { message: 'Stanza deleted' }
+      end
+
+      def reorder
+        ids = params[:ids]
+        ActiveRecord::Base.transaction do
+          ids.each_with_index do |id, index|
+            @document.stanzas.find(id).update!(position: index + 1)
+          end
+        end
+        render json: { message: 'Reordered' }
+      end
+
+      def duplicate
+        new_stanza = @stanza.dup
+        new_stanza.position = @document.stanzas.maximum(:position).to_i + 1
+        new_stanza.save!
+        @stanza.lines.order(:position).each do |line|
+          new_stanza.lines.create!(content: line.content, position: line.position)
+        end
+        render json: { stanza: StanzaBlueprint.render_as_hash(new_stanza) }, status: :created
+      end
+
+      private
+
+      def set_document
+        @document = current_user.documents.find(params[:document_id])
+      rescue ActiveRecord::RecordNotFound
+        render json: { error: 'Not found' }, status: :not_found
+      end
+
+      def set_stanza
+        @stanza = @document.stanzas.find(params[:id])
+      rescue ActiveRecord::RecordNotFound
+        render json: { error: 'Not found' }, status: :not_found
+      end
+
+      def stanza_params
+        params.permit(:title, :position)
+      end
+    end
+  end
+end
