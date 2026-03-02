@@ -1,0 +1,24 @@
+# Rails
+api/tmp/
+api/log/
+api/storage/
+api/.env
+api/.env.*
+api/.env.local
+api/config/master.key
+api/config/credentials.yml.enc
+api/public/assets/
+
+# React
+client/node_modules/
+client/dist/
+client/.env
+client/.env.*
+client/.env.local
+
+# Dagger engine artifacts
+.dagger/.dagger/
+
+# OS
+.DS_Store
+Thumbs.db

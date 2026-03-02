@@ -1,0 +1,33 @@
+# RuboCop configuration
+# Based on the Ruby style guide in ruby/README.md.
+#
+# Most style guide rules are enforced by RuboCop's default enabled cops.
+# Only cops that require explicit configuration or differ from defaults
+# are listed here.
+
+require:
+  - rubocop-rails
+  - rubocop-rspec
+
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  TargetRubyVersion: 4.0
+
+# Style guide: keep lines under 100 characters (RuboCop default: 120)
+Layout/LineLength:
+  Max: 100
+
+# Style guide examples consistently use single-quoted strings
+Style/StringLiterals:
+  EnforcedStyle: single_quotes
+
+# Style guide: prefer map/detect/reduce over collect/find/inject
+# (disabled by default — must be explicitly enabled)
+Style/CollectionMethods:
+  Enabled: true
+  PreferredMethods:
+    collect: map
+    find: detect
+    find_all: select
+    inject: reduce
