@@ -50,7 +50,7 @@ module Api
       end
 
       def duplicate
-        new_stanza = ActiveRecord::Base.transaction do
+        new_stanza = @document.with_lock do
           s = @stanza.dup
           s.position = @document.stanzas.maximum(:position).to_i + 1
           s.save!

@@ -104,6 +104,7 @@ export default function AnalyzeMode() {
       });
     return () => {
       cancelled = true;
+      setLoading(false);
     };
   }, [document, setPhonetics, setRhymeScheme, setLoading]);
 
