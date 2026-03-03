@@ -29,7 +29,7 @@ export default function WriteMode() {
         aria-label="Start writing — create first stanza"
         className="cursor-text min-h-64 flex items-start pt-2 w-full text-left bg-transparent border-none p-0"
       >
-        <span className="text-text-muted text-base select-none">
+        <span className="select-none font-body text-lg text-text-muted/40">
           Start writing…
         </span>
       </button>
@@ -37,7 +37,7 @@ export default function WriteMode() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {document.stanzas.map(stanza => (
         <StanzaBlock
           key={stanza.id}
@@ -48,7 +48,7 @@ export default function WriteMode() {
       ))}
       <button
         onClick={() => void handleNewStanza()}
-        className="text-sm text-text-muted hover:text-primary transition-colors"
+        className="text-sm text-text-muted opacity-50 transition-colors hover:text-primary hover:opacity-100"
       >
         + Add stanza
       </button>

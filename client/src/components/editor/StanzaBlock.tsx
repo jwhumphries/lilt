@@ -63,7 +63,7 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
   return (
     <div className="group relative">
       {stanza.title && (
-        <p className="text-xs font-medium text-text-muted uppercase tracking-wide mb-2">
+        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-text-muted">
           {stanza.title}
         </p>
       )}
