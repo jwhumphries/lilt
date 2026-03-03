@@ -113,11 +113,11 @@ export default function AnalyzeMode() {
     <div>
       <OverlayPanel />
       {loading && <p className="mb-4 text-sm text-text-muted">Analyzing…</p>}
-      <div className="space-y-8">
+      <div className="space-y-10">
         {doc.stanzas.map(stanza => (
           <div key={stanza.id}>
             {stanza.title && (
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-text-muted">
+              <p className="mb-3 text-xs font-medium uppercase tracking-wide text-text-muted">
                 {stanza.title}
               </p>
             )}
