@@ -15,3 +15,7 @@ end
 Rack::Attack.throttle('auth/exchange', limit: 10, period: 60) do |req|
   req.ip if req.post? && req.path == '/api/v1/auth/exchange'
 end
+
+Rack::Attack.throttle('analyze/words', limit: 10, period: 60) do |req|
+  req.ip if req.post? && req.path == '/api/v1/analyze/words'
+end

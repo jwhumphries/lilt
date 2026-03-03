@@ -11,7 +11,7 @@ check:
 # Auto-fix lint issues for both api and client
 fix:
     dagger call fix-api --source . export --path ./api
-    dagger call fix-client --source . export --path ./client/src
+    dagger call fix-client --source . export --path ./client
 
 # Build production artifacts
 build:

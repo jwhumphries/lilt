@@ -11,9 +11,10 @@ type Stanza = DocumentFull['stanzas'][0];
 
 interface Props {
   stanza: Stanza;
+  index: number;
 }
 
-export default function SortableStanza({stanza}: Props) {
+export default function SortableStanza({stanza, index}: Props) {
   const {attributes, listeners, setNodeRef, transform, transition, isDragging} =
     useSortable({
       id: stanza.id,
@@ -41,7 +42,7 @@ export default function SortableStanza({stanza}: Props) {
           ⠿⠿
         </button>
         <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">
-          {stanza.title ?? `Stanza ${stanza.position}`}
+          {stanza.title ?? `Stanza ${index + 1}`}
         </span>
       </div>
 

@@ -1,4 +1,4 @@
-import {useRef} from 'react';
+import {useRef, useState} from 'react';
 import type {DocumentFull} from '../../api/documents';
 import LineEditor from './LineEditor';
 import {createLine, deleteLine, deleteStanza} from '../../api/editor';
@@ -15,6 +15,7 @@ interface Props {
 export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
   const {addLine, removeLine, removeStanza} = useEditorStore();
   const lineRefs = useRef<Map<number, HTMLTextAreaElement>>(new Map());
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const focusLine = (lineId: number) => {
     lineRefs.current.get(lineId)?.focus();
@@ -49,8 +50,13 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
   };
 
   const handleDeleteStanza = async () => {
-    await deleteStanza(documentId, stanza.id);
-    removeStanza(stanza.id);
+    try {
+      await deleteStanza(documentId, stanza.id);
+      removeStanza(stanza.id);
+    } catch {
+      setDeleteError('Failed to delete stanza');
+      setTimeout(() => setDeleteError(null), 3000);
+    }
   };
 
   return (
@@ -83,6 +89,9 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
       >
         Remove stanza
       </button>
+      {deleteError && (
+        <p className="mt-1 text-xs text-red-400">{deleteError}</p>
+      )}
     </div>
   );
 }

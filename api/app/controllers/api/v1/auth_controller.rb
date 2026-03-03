@@ -6,7 +6,7 @@ module Api
       include ActionController::Cookies
 
       skip_before_action :authenticate_request!,
-                         only: %i[signup login omniauth_callback refresh exchange]
+                         only: %i[signup login omniauth_callback refresh exchange logout]
 
       def signup
         user = User.new(signup_params)

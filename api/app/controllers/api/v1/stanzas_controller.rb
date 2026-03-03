@@ -40,22 +40,24 @@ module Api
                         status: :unprocessable_content
         end
 
+        stanza_map = @document.stanzas.index_by(&:id)
         ActiveRecord::Base.transaction do
           ids.each_with_index do |id, index|
-            @document.stanzas.find(id).update!(position: index + 1)
+            stanza_map[id.to_i].update!(position: index + 1)
           end
         end
         render json: { message: 'Reordered' }
       end
 
       def duplicate
-        ActiveRecord::Base.transaction do
-          new_stanza = @stanza.dup
-          new_stanza.position = @document.stanzas.maximum(:position).to_i + 1
-          new_stanza.save!
-          copy_lines(@stanza, new_stanza)
-          render json: { stanza: StanzaBlueprint.render_as_hash(new_stanza) }, status: :created
+        new_stanza = @document.with_lock do
+          s = @stanza.dup
+          s.position = @document.stanzas.maximum(:position).to_i + 1
+          s.save!
+          copy_lines(@stanza, s)
+          s
         end
+        render json: { stanza: StanzaBlueprint.render_as_hash(new_stanza) }, status: :created
       rescue ActiveRecord::RecordInvalid => e
         render json: { errors: e.record.errors.full_messages }, status: :unprocessable_content
       end

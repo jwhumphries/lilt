@@ -3,9 +3,8 @@
   "extends": [
     "github>jwhumphries/renovate-config"
   ],
-  "baseBranchPatterns": ["main"],
+  "baseBranches": ["main"],
   "ignorePaths": [".dagger/**"],
-  "minimumReleaseAge": null,
   "platformAutomerge": true,
   "packageRules": [
     {

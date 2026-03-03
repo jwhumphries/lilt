@@ -87,7 +87,7 @@ func (m *Lilt) LintClient(ctx context.Context, source *dagger.Directory) (string
 func (m *Lilt) FixClient(source *dagger.Directory) *dagger.Directory {
 	return m.frontendContainer(source).
 		WithExec([]string{"bun", "run", "lint", "--fix"}).
-		Directory("/app/src")
+		Directory("/app")
 }
 
 // BuildClient builds the React SPA for production and returns the dist directory.
