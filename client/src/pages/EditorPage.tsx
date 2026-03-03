@@ -30,14 +30,16 @@ export default function EditorPage() {
 
   if (!document) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-400 text-sm">Loading…</p>
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-[var(--color-text-muted)] text-sm">
+          Loading&hellip;
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       <ModeBar />
       <main className="max-w-3xl mx-auto px-6 py-8">
         {mode === 'write' && <WriteMode />}

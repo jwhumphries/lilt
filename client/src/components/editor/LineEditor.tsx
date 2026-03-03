@@ -89,7 +89,7 @@ const LineEditor = forwardRef<HTMLTextAreaElement, Props>(
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         rows={1}
-        className="w-full resize-none bg-transparent text-gray-800 text-base leading-relaxed focus:outline-none placeholder:text-gray-300"
+        className="w-full resize-none bg-transparent text-[var(--color-text)] text-base leading-relaxed focus:outline-none placeholder:text-[var(--color-text-muted)]/50"
         placeholder="…"
       />
     );

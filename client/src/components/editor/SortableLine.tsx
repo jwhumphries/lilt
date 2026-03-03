@@ -24,14 +24,18 @@ export default function SortableLine({line, stanzaId}: Props) {
         transition,
         opacity: isDragging ? 0.4 : 1,
       }}
-      className="flex items-center gap-2 bg-white border rounded-md px-3 py-2 cursor-grab active:cursor-grabbing select-none"
+      className="flex items-center gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md px-3 py-2 cursor-grab active:cursor-grabbing select-none"
       {...attributes}
       {...listeners}
     >
-      <span className="text-gray-300 text-xs select-none">⠿</span>
-      <span className="text-sm text-gray-700 flex-1">
+      <span className="text-[var(--color-text-muted)]/50 text-xs select-none">
+        ⠿
+      </span>
+      <span className="text-sm text-[var(--color-text)] flex-1">
         {line.content || (
-          <span className="text-gray-300 italic">empty line</span>
+          <span className="text-[var(--color-text-muted)]/50 italic">
+            empty line
+          </span>
         )}
       </span>
     </div>

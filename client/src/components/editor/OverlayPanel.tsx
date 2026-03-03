@@ -20,8 +20,8 @@ export default function OverlayPanel() {
           onClick={() => toggleOverlay(key)}
           className={`text-xs px-3 py-1 rounded-full border transition-colors ${
             overlays[key]
-              ? 'bg-indigo-600 text-white border-indigo-600'
-              : 'bg-white text-gray-500 border-gray-300 hover:border-indigo-400'
+              ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]'
+              : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[var(--color-primary)]'
           }`}
         >
           {label}

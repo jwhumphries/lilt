@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {signup} from '../api/auth';
 import {useAuthStore} from '../store/authStore';
+import AuthLayout from '../components/AuthLayout';
 
 export default function SignupPage() {
   const [email, setEmail] = useState('');
@@ -36,86 +37,97 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white p-8 rounded-lg shadow-sm w-full max-w-sm"
-      >
-        <h1 className="text-2xl font-semibold mb-6">Create your account</h1>
-        {error && (
-          <p role="alert" className="text-red-600 text-sm mb-4">
-            {error}
-          </p>
-        )}
-        <div className="mb-4">
-          <label
-            htmlFor="display-name"
-            className="block text-sm font-medium mb-1"
-          >
+    <AuthLayout>
+      <div className="mb-6">
+        <h2 className="font-display text-xl font-bold">Create your account</h2>
+        <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+          Start writing in seconds.
+        </p>
+      </div>
+
+      {error && (
+        <p role="alert" className="mb-4 text-sm text-[var(--color-danger)]">
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="signup-display-name" className="text-sm font-medium">
             Display name
           </label>
           <input
-            id="display-name"
+            id="signup-display-name"
             type="text"
             value={displayName}
             onChange={e => setDisplayName(e.target.value)}
-            className="w-full border rounded-md px-3 py-2 text-sm"
+            className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 text-sm placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
             required
           />
         </div>
-        <div className="mb-4">
-          <label htmlFor="username" className="block text-sm font-medium mb-1">
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="signup-username" className="text-sm font-medium">
             Username
           </label>
           <input
-            id="username"
+            id="signup-username"
             type="text"
             value={username}
             onChange={e => setUsername(e.target.value)}
-            className="w-full border rounded-md px-3 py-2 text-sm"
+            className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 text-sm placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
             required
           />
         </div>
-        <div className="mb-4">
-          <label htmlFor="email" className="block text-sm font-medium mb-1">
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="signup-email" className="text-sm font-medium">
             Email
           </label>
           <input
-            id="email"
+            id="signup-email"
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            className="w-full border rounded-md px-3 py-2 text-sm"
+            placeholder="poet@example.com"
+            className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 text-sm placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
             required
           />
         </div>
-        <div className="mb-6">
-          <label htmlFor="password" className="block text-sm font-medium mb-1">
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="signup-password" className="text-sm font-medium">
             Password
           </label>
           <input
-            id="password"
+            id="signup-password"
             type="password"
             value={password}
             onChange={e => setPassword(e.target.value)}
-            className="w-full border rounded-md px-3 py-2 text-sm"
+            placeholder="••••••••"
+            className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 text-sm placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
             required
           />
         </div>
+
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-indigo-600 text-white py-2 rounded-md text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
+          className="mt-1 rounded-lg bg-gradient-to-r from-[var(--color-accent)] to-[var(--color-primary)] px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-[var(--color-primary)]/15 transition-all hover:from-[var(--color-accent-hover)] hover:to-[var(--color-primary-hover)] active:scale-[0.98] disabled:opacity-50"
         >
-          {loading ? 'Creating account…' : 'Create account'}
+          {loading ? 'Creating account\u2026' : 'Create account'}
         </button>
-        <p className="text-center mt-4 text-sm text-gray-600">
-          Already have an account?{' '}
-          <Link to="/login" className="text-indigo-600 hover:underline">
-            Sign in
-          </Link>
-        </p>
       </form>
-    </div>
+
+      <p className="mt-6 text-center text-sm text-[var(--color-text-muted)]">
+        Already have an account?{' '}
+        <Link
+          to="/login"
+          className="font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)]"
+        >
+          Sign in
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }
