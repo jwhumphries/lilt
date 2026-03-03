@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'rails_helper'
 
 RSpec.describe 'Auth API', type: :request do
@@ -29,7 +31,7 @@ RSpec.describe 'Auth API', type: :request do
   end
 
   describe 'POST /api/v1/auth/login' do
-    let!(:user) { create(:user, email: 'test@example.com', password: 'password123') }
+    before { create(:user, email: 'test@example.com', password: 'password123') }
 
     it 'returns a JWT for valid credentials' do
       post '/api/v1/auth/login', params: { email: 'test@example.com', password: 'password123' }

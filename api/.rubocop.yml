@@ -5,7 +5,7 @@
 # Only cops that require explicit configuration or differ from defaults
 # are listed here.
 
-require:
+plugins:
   - rubocop-rails
   - rubocop-rspec
 
@@ -17,6 +17,13 @@ AllCops:
 # Style guide: keep lines under 100 characters (RuboCop default: 120)
 Layout/LineLength:
   Max: 100
+  # Generated Rails initializers, config, and db files contain long comment lines
+  Exclude:
+    - 'config/initializers/devise.rb'
+    - 'config/environments/production.rb'
+    - 'config/initializers/filter_parameter_logging.rb'
+    - 'db/migrate/*.rb'
+    - 'db/seeds.rb'
 
 # Style guide examples consistently use single-quoted strings
 Style/StringLiterals:
@@ -31,3 +38,69 @@ Style/CollectionMethods:
     find: detect
     find_all: select
     inject: reduce
+
+# Rails/RSpec classes don't need YARD-style module documentation
+Style/Documentation:
+  Enabled: false
+
+# Slightly relaxed limit for complex-but-readable service/model methods
+Metrics/AbcSize:
+  Max: 25
+
+# Raised from default 10; generated migrations and service methods need more room
+Metrics/MethodLength:
+  Max: 17
+  Exclude:
+    - 'db/migrate/*.rb'
+
+# Raised from default 7 for service methods with multiple guard clauses
+Metrics/CyclomaticComplexity:
+  Max: 9
+
+# Routes draw block is intentionally large
+Metrics/BlockLength:
+  Exclude:
+    - 'config/routes.rb'
+
+# has_many with an order scope (-> { order(...) }) is incompatible with inverse_of
+Rails/InverseOf:
+  Enabled: false
+
+# Inline validation messages are idiomatic for small apps without full i18n
+Rails/I18nLocaleTexts:
+  Enabled: false
+
+# False-positive: our private `upsert` helper calls update!/create! (uses validations)
+Rails/SkipsModelValidations:
+  Enabled: false
+
+# Request/integration specs naturally make several assertions per example
+RSpec/MultipleExpectations:
+  Enabled: false
+
+# Request specs often need more than the default 5-line limit
+RSpec/ExampleLength:
+  Max: 10
+
+# Complex request specs require more than the default 5 memoized helpers
+RSpec/MultipleMemoizedHelpers:
+  Max: 7
+
+# let! for side-effect setup (creating fixtures) is idiomatic in RSpec
+RSpec/LetSetup:
+  Enabled: false
+
+# Spy pattern (have_received) is a style preference, not a correctness requirement
+RSpec/MessageSpies:
+  Enabled: false
+
+# rails_helper.rb uses abort as a safety guard — intentional generated Rails pattern.
+# Rails/Exit's Include pattern (**/app/**/*.rb) also matches files under /app/ in the
+# Dagger container (where sources are mounted at /app), causing false positives.
+Rails/Exit:
+  Enabled: false
+
+# The uniqueness validation on Tag#name is backed by a case-insensitive expression index
+# (lower(name)), which this cop does not recognise as a unique index.
+Rails/UniqueValidationWithoutIndex:
+  Enabled: false

@@ -1,7 +1,7 @@
 import {useRef} from 'react';
 import type {DocumentFull} from '../../api/documents';
 import LineEditor from './LineEditor';
-import {createLine, deleteStanza} from '../../api/editor';
+import {createLine, deleteLine, deleteStanza} from '../../api/editor';
 import {useEditorStore} from '../../store/editorStore';
 
 type Stanza = DocumentFull['stanzas'][0];
@@ -9,10 +9,11 @@ type Stanza = DocumentFull['stanzas'][0];
 interface Props {
   stanza: Stanza;
   documentId: number;
+  onNewStanza: () => Promise<void>;
 }
 
-export default function StanzaBlock({stanza, documentId}: Props) {
-  const {addLine, removeStanza} = useEditorStore();
+export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
+  const {addLine, removeLine, removeStanza} = useEditorStore();
   const lineRefs = useRef<Map<number, HTMLTextAreaElement>>(new Map());
 
   const focusLine = (lineId: number) => {
@@ -29,6 +30,22 @@ export default function StanzaBlock({stanza, documentId}: Props) {
     const idx = stanza.lines.findIndex(l => l.id === lineId);
     const prev = stanza.lines[idx - 1];
     if (prev) setTimeout(() => focusLine(prev.id), 0);
+  };
+
+  const handleEnterEmpty = async (lineId: number) => {
+    try {
+      if (stanza.lines.length === 1) {
+        // Last line in stanza — remove the whole stanza, then start a new one.
+        await deleteStanza(documentId, stanza.id);
+        removeStanza(stanza.id);
+      } else {
+        await deleteLine(documentId, stanza.id, lineId);
+        removeLine(stanza.id, lineId);
+      }
+      await onNewStanza();
+    } catch {
+      // Delete failed — local state was not mutated, so the UI remains consistent.
+    }
   };
 
   const handleDeleteStanza = async () => {
@@ -55,6 +72,7 @@ export default function StanzaBlock({stanza, documentId}: Props) {
               else lineRefs.current.delete(line.id);
             }}
             onEnter={() => handleEnter(line.id)}
+            onEnterEmpty={() => void handleEnterEmpty(line.id)}
             onDeleteLine={() => handleDeleteLine(line.id)}
           />
         ))}

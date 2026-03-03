@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class WordCacheService
   STALE_AFTER = 30.days
 
@@ -11,7 +13,7 @@ class WordCacheService
         result[w] = {
           syllable_count: entry.syllable_count,
           stress_pattern: entry.stress_pattern,
-          phonemes:       entry.phonemes
+          phonemes: entry.phonemes
         }
       else
         phonetics = DatamuseService.phonetics(w)

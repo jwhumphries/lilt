@@ -2,10 +2,8 @@ FROM oven/bun:latest
 
 WORKDIR /app
 
-# Install deps as a separate layer so they're cached until package.json changes
-COPY package.json bun.lock ./
-RUN bun install
-
 EXPOSE 5173
 
-CMD ["bun", "run", "dev", "--host"]
+# Install deps at startup so any changes to package.json (from the bind mount)
+# are always picked up without needing to rebuild the image.
+CMD ["sh", "-c", "bun install && bun run dev --host"]

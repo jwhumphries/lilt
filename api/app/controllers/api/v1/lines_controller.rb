@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Api
   module V1
     class LinesController < ApplicationController
@@ -29,6 +31,10 @@ module Api
 
       def reorder
         ids = params[:ids]
+        unless ids.is_a?(Array)
+          return render json: { error: 'ids must be an array' }, status: :unprocessable_content
+        end
+
         ActiveRecord::Base.transaction do
           ids.each_with_index do |id, index|
             @stanza.lines.find(id).update!(position: index + 1)
@@ -38,10 +44,11 @@ module Api
       end
 
       def move
-        line = Line.joins(stanza: :document).find_by!(id: params[:id], documents: { user_id: current_user.id })
+        line = find_authorized_line(params[:id])
         target_stanza = @document.stanzas.find(params[:stanza_id])
-        new_position = target_stanza.lines.maximum(:position).to_i + 1
-        line.update!(stanza: target_stanza, position: new_position)
+        target_stanza.with_lock do
+          line.update!(stanza: target_stanza, position: new_position_in(target_stanza))
+        end
         render json: { line: LineBlueprint.render_as_hash(line) }
       rescue ActiveRecord::RecordNotFound
         render json: { error: 'Not found' }, status: :not_found
@@ -69,6 +76,18 @@ module Api
 
       def line_params
         params.permit(:content, :position)
+      end
+
+      def find_authorized_line(id)
+        Line.joins(:stanza).where(stanzas: { document_id: @document.id }, id: id).first!
+      end
+
+      def new_position_in(stanza)
+        return stanza.lines.maximum(:position).to_i + 1 if params[:after_line_id].blank?
+
+        anchor = stanza.lines.find(params[:after_line_id])
+        stanza.lines.where('position > ?', anchor.position).update_all('position = position + 1')
+        anchor.position + 1
       end
     end
   end

@@ -29,24 +29,32 @@ lilt/
 └── CLAUDE.md
 ```
 
-## Rails Commands
+## Commands
 
-- Run tests: `just test-api` (or from `api/`: `bundle exec rspec`)
-- Lint: `just lint-api` (or from `api/`: `bundle exec rubocop`)
-- Console: `cd api && rails console`
-- DB migrate: `cd api && rails db:migrate`
+| Command | What it does |
+|---------|-------------|
+| `just check` | Run all lint + tests in parallel via Dagger (use for CI) |
+| `just fix` | Auto-fix RuboCop and ESLint issues, write back to disk |
+| `just build` | Build production API image + client dist |
+| `just dev` | Start all dev services in foreground (`docker compose up --build`) |
+| `just up` | Start dev services in background |
+| `just down` | Stop dev services |
+| `just logs [service]` | Tail logs (optionally filter by service name) |
+| `just console` | Open Rails console inside the running api container |
+| `just migrate` | Run pending migrations inside the running api container |
+| `just seed` | Seed the database inside the running api container |
 
-## React Commands
-
-- Run tests: `just test-client` (or from `client/`: `bun run test`)
-- Lint: `just lint-client` (or from `client/`: `bun run lint`)
-- Dev server: `cd client && bun run dev`
-- Build: `just build-client`
+Run directly without Dagger (faster for day-to-day):
+- API tests: `cd api && bundle exec rspec`
+- API lint: `cd api && bundle exec rubocop`
+- Client tests: `cd client && bun run test`
+- Client lint: `cd client && bun run lint`
+- Client dev server: `cd client && bun run dev`
 
 ## CI
 
 - All CI runs through Dagger. See `.dagger/main.go` and `justfile`.
-- Ruby image: `ruby:3.4-alpine`
+- Ruby image: `ruby:4.0.1-alpine`
 - Frontend image: `ghcr.io/jwhumphries/frontend:latest` (alpine + bun + tailwind)
 - GitHub Actions: `.github/workflows/ci.yml`
 - Renovate: `.github/renovate.json` (extends `github>jwhumphries/renovate-config`)

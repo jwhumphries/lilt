@@ -1,5 +1,7 @@
+# frozen_string_literal: true
+
 require 'rails_helper'
 
 RSpec.describe Line, type: :model do
-  it { should belong_to(:stanza) }
+  it { is_expected.to belong_to(:stanza) }
 end

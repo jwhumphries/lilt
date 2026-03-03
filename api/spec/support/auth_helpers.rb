@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module AuthHelpers
   def auth_headers(user)
     token = JsonWebToken.encode(user_id: user.id)

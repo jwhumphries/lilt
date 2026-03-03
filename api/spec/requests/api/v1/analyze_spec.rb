@@ -1,15 +1,17 @@
+# frozen_string_literal: true
+
 require 'rails_helper'
 
 RSpec.describe 'Analyze API', type: :request do
   let(:user) { create(:user) }
   let(:headers) { auth_headers(user) }
 
-  describe 'GET /api/v1/analyze/words' do
+  describe 'POST /api/v1/analyze/words' do
     it 'returns phonetic data from cache' do
       create(:word, word: 'hello', syllable_count: 2, stress_pattern: '0 1',
                     phonemes: 'HH AH0 L OW1', cached_at: Time.current)
 
-      get '/api/v1/analyze/words', params: { words: 'hello' }, headers: headers
+      post '/api/v1/analyze/words', params: { words: ['hello'] }, headers: headers, as: :json
 
       expect(response).to have_http_status(:ok)
       data = response.parsed_body.dig('words', 'hello')
@@ -22,7 +24,7 @@ RSpec.describe 'Analyze API', type: :request do
         { syllable_count: 1, stress_pattern: '1', phonemes: 'N UW1' }
       )
 
-      get '/api/v1/analyze/words', params: { words: 'new' }, headers: headers
+      post '/api/v1/analyze/words', params: { words: ['new'] }, headers: headers, as: :json
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body.dig('words', 'new', 'syllable_count')).to eq(1)
@@ -34,14 +36,26 @@ RSpec.describe 'Analyze API', type: :request do
         { syllable_count: 1, stress_pattern: '1', phonemes: 'B IY1' }
       )
 
-      get '/api/v1/analyze/words', params: { words: 'a,b' }, headers: headers
+      post '/api/v1/analyze/words', params: { words: %w[a b] }, headers: headers, as: :json
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body['words'].keys).to contain_exactly('a', 'b')
     end
 
+    it 'silently truncates requests beyond the word limit' do
+      allow(DatamuseService).to receive(:phonetics).and_return(nil)
+
+      post '/api/v1/analyze/words',
+           params: { words: (1..150).map { |n| "word#{n}" } },
+           headers: headers,
+           as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(DatamuseService).to have_received(:phonetics).exactly(100).times
+    end
+
     it 'returns 401 without a token' do
-      get '/api/v1/analyze/words', params: { words: 'hello' }
+      post '/api/v1/analyze/words', params: { words: ['hello'] }, as: :json
       expect(response).to have_http_status(:unauthorized)
     end
   end

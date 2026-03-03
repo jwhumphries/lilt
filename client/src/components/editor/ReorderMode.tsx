@@ -73,7 +73,14 @@ export default function ReorderMode() {
           setLineOrder(fromStanzaId, prev);
         }
       } else {
-        // Move line to a different stanza
+        // Move line to a different stanza — save original position for rollback.
+        const fromStanza = document.stanzas.find(s => s.id === fromStanzaId);
+        const lineIdx =
+          fromStanza?.lines.findIndex(l => l.id === (active.id as number)) ??
+          -1;
+        const prevAfterLineId =
+          lineIdx > 0 ? fromStanza?.lines[lineIdx - 1]?.id : undefined;
+
         const afterLineId =
           overType === 'line' ? (over.id as number) : undefined;
         moveLineToStanza(
@@ -83,9 +90,20 @@ export default function ReorderMode() {
           afterLineId,
         );
         try {
-          await moveLine(document.id, active.id as number, toStanzaId);
+          await moveLine(
+            document.id,
+            active.id as number,
+            toStanzaId,
+            afterLineId,
+          );
         } catch {
-          moveLineToStanza(active.id as number, toStanzaId, fromStanzaId);
+          // Restore the line to its original position in the original stanza.
+          moveLineToStanza(
+            active.id as number,
+            toStanzaId,
+            fromStanzaId,
+            prevAfterLineId,
+          );
         }
       }
     }

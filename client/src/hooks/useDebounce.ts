@@ -1,4 +1,4 @@
-import {useRef} from 'react';
+import {useRef, useEffect} from 'react';
 
 export function useDebounce<T extends unknown[]>(
   fn: (...args: T) => void,
@@ -9,6 +9,12 @@ export function useDebounce<T extends unknown[]>(
   const delayRef = useRef(delay);
   fnRef.current = fn;
   delayRef.current = delay;
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   return useRef((...args: T) => {
     if (timerRef.current) clearTimeout(timerRef.current);

@@ -58,7 +58,10 @@ export default function AnalyzeLine({line}: Props) {
             firstPhonemes.some((p, j) => j !== i && p === fp);
 
           return (
-            <span key={i} className="inline-flex flex-col items-center">
+            <span
+              key={`${word}-${i}`}
+              className="inline-flex flex-col items-center"
+            >
               <span
                 className={
                   isAllit

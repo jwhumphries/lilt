@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 Rails.application.routes.draw do
   devise_for :users,
              controllers: { omniauth_callbacks: 'api/v1/auth' },
@@ -8,9 +10,11 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       # Auth
-      post   'auth/signup',  to: 'auth#signup'
-      post   'auth/login',   to: 'auth#login'
-      delete 'auth/logout',  to: 'auth#logout'
+      post   'auth/signup',   to: 'auth#signup'
+      post   'auth/login',    to: 'auth#login'
+      delete 'auth/logout',   to: 'auth#logout'
+      post   'auth/refresh',  to: 'auth#refresh'
+      post   'auth/exchange', to: 'auth#exchange'
 
       # Users
       get    'users/me',          to: 'users#me'
@@ -22,7 +26,7 @@ Rails.application.routes.draw do
       resources :tags, only: %i[index create update destroy]
 
       # Analysis
-      get 'analyze/words',  to: 'analyze#words'
+      post 'analyze/words',  to: 'analyze#words'
       get 'analyze/rhymes', to: 'analyze#rhymes'
 
       # Documents (with nested stanzas, lines, tags)

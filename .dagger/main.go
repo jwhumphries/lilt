@@ -15,7 +15,7 @@ type Lilt struct{}
 func (m *Lilt) rubyContainer(source *dagger.Directory) *dagger.Container {
 	apiSrc := source.Directory("api")
 	return dag.Container().
-		From("ruby:4.0-alpine").
+		From("ruby:4.0.1-alpine").
 		WithMountedCache("/usr/local/bundle", dag.CacheVolume("lilt-bundle")).
 		WithDirectory("/app", apiSrc).
 		WithWorkdir("/app").
@@ -39,7 +39,7 @@ func (m *Lilt) TestApi(ctx context.Context, source *dagger.Directory) (string, e
 		WithEnvVariable("DB_PASSWORD", "postgres").
 		WithServiceBinding("postgres", pg).
 		WithExec([]string{"sh", "-c",
-			"bundle exec rails db:create db:schema:load && bundle exec rspec",
+			"bundle exec rails db:create db:migrate && bundle exec rspec",
 		}).
 		Stdout(ctx)
 }
@@ -86,7 +86,7 @@ func (m *Lilt) LintClient(ctx context.Context, source *dagger.Directory) (string
 // FixClient runs ESLint --fix on the React SPA and returns the fixed src directory.
 func (m *Lilt) FixClient(source *dagger.Directory) *dagger.Directory {
 	return m.frontendContainer(source).
-		WithExec([]string{"sh", "-c", "bun run lint -- --fix || true"}).
+		WithExec([]string{"bun", "run", "lint", "--fix"}).
 		Directory("/app/src")
 }
 
@@ -95,6 +95,11 @@ func (m *Lilt) BuildClient(ctx context.Context, source *dagger.Directory) *dagge
 	return m.frontendContainer(source).
 		WithExec([]string{"bun", "run", "build"}).
 		Directory("/app/dist")
+}
+
+// BuildApi builds the production Rails API Docker image.
+func (m *Lilt) BuildApi(source *dagger.Directory) *dagger.Container {
+	return source.Directory("api").DockerBuild()
 }
 
 // Check runs all lint and test tasks in parallel.

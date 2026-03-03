@@ -14,9 +14,18 @@ export default function EditorPage() {
 
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
+    setDocument(null);
     fetchDocument(Number(id))
-      .then(r => setDocument(r.document))
-      .catch(() => void navigate('/documents'));
+      .then(r => {
+        if (!cancelled) setDocument(r.document);
+      })
+      .catch(() => {
+        if (!cancelled) void navigate('/documents');
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [id, setDocument, navigate]);
 
   if (!document) {

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Lilt - Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@300;400;500;600;700&amp;display=swap"
+    rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#4f46e5", "background-light": "#f8f9fa",
+            "background-dark": "#131022",
+          },
+          fontFamily: {
+            "display": ["Spline Sans", "sans-serif"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+</head>
+
+<body class="bg-background-light font-display text-slate-900 antialiased overflow-x-hidden">
+  <div class="relative flex min-h-screen w-full flex-col @container">
+    <div class="flex flex-1 w-full h-full flex-col lg:flex-row">
+      <div class="relative hidden lg:flex flex-col justify-between w-full lg:w-1/2 p-12 overflow-hidden bg-[#f3f4f6]">
+        <div class="absolute inset-0 z-0 opacity-15 pointer-events-none"
+          data-alt="Abstract indigo and teal gradient background"
+          style="background-image: radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.2) 0%, transparent 40%), radial-gradient(circle at 90% 80%, rgba(45, 212, 191, 0.15) 0%, transparent 40%);">
+        </div>
+        <div
+          class="absolute inset-0 z-0 flex flex-col justify-center items-center opacity-10 select-none pointer-events-none overflow-hidden space-y-8 rotate-12 scale-150">
+          <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">The woods are lovely, dark and deep
+          </p>
+          <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">I wandered lonely as a cloud</p>
+          <!-- Public domain: Walt Whitman, "Song of Myself" (1855) -->
+          <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">I sing the body electric</p>
+          <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">Hope is the thing with feathers</p>
+          <p class="text-6xl font-serif italic whitespace-nowrap text-indigo-900/10">Shall I compare thee to a summer’s
+            day?</p>
+        </div>
+        <div class="relative z-10">
+          <h1
+            class="text-8xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-indigo-600 to-violet-600 drop-shadow-sm"
+            style="font-family: 'Times New Roman', serif;">
+            Lilt
+          </h1>
+        </div>
+        <div class="relative z-10 max-w-md">
+          <h2 class="text-3xl font-bold leading-tight mb-4 text-slate-800">Where words find their rhythm.</h2>
+          <p class="text-slate-600 text-lg">Compose, edit, and share your lyrics in an environment designed for the
+            modern poet.</p>
+        </div>
+        <div class="relative z-10 flex gap-4 text-slate-500 text-sm">
+          <span id="footer-year">© Lilt Inc.</span>
+          <script>document.getElementById('footer-year').textContent = '© ' + new Date().getFullYear() + ' Lilt Inc.';</script>
+          <a class="hover:text-slate-800 transition-colors" href="#">Privacy</a>
+          <a class="hover:text-slate-800 transition-colors" href="#">Terms</a>
+        </div>
+      </div>
+      <div class="flex flex-col justify-center items-center w-full lg:w-1/2 px-4 py-12 lg:p-24 bg-white relative">
+        <div class="lg:hidden mb-8 text-center">
+          <h1 class="text-5xl font-black italic tracking-tighter text-indigo-600 mb-2"
+            style="font-family: 'Times New Roman', serif;">Lilt</h1>
+          <p class="text-slate-500">Where words find their rhythm.</p>
+        </div>
+        <div
+          class="w-full max-w-[480px] bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 p-8 md:p-10">
+          <div class="mb-8">
+            <h3 class="text-2xl font-bold text-slate-900 mb-2">Welcome back</h3>
+            <p class="text-slate-500">Please enter your details to sign in.</p>
+          </div>
+          <form action="#" class="flex flex-col gap-5">
+            <label class="flex flex-col gap-2">
+              <span class="text-sm font-medium text-slate-700">Email Address</span>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <span class="material-symbols-outlined text-[20px]">mail</span>
+                </div>
+                <input
+                  class="form-input block w-full pl-10 pr-3 py-3 rounded-lg border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                  placeholder="poet@example.com" type="email" name="email" />
+              </div>
+            </label>
+            <label class="flex flex-col gap-2">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-medium text-slate-700">Password</span>
+                <a class="text-xs font-medium text-indigo-600 hover:text-indigo-700" href="#">Forgot Password?</a>
+              </div>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <span class="material-symbols-outlined text-[20px]">lock</span>
+                </div>
+                <input
+                  id="password-input"
+                  class="form-input block w-full pl-10 pr-10 py-3 rounded-lg border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                  placeholder="••••••••" type="password" name="password" />
+                <button
+                  type="button"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                  onclick="var i=document.getElementById('password-input'),show=i.type==='password';i.type=show?'text':'password';this.setAttribute('aria-pressed',show);this.setAttribute('aria-label',show?'Hide password':'Show password');this.querySelector('span').textContent=show?'visibility':'visibility_off';"
+                  class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded">
+                  <span class="material-symbols-outlined text-[20px]">visibility_off</span>
+                </button>
+              </div>
+            </label>
+            <button
+              class="mt-2 w-full flex items-center justify-center rounded-lg bg-gradient-to-r from-teal-500 to-indigo-600 py-3 px-4 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 hover:from-teal-600 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all transform active:scale-[0.98]"
+              type="submit">
+              Sign In
+            </button>
+          </form>
+          <div class="relative my-8">
+            <div class="absolute inset-0 flex items-center">
+              <div class="w-full border-t border-slate-200"></div>
+            </div>
+            <div class="relative flex justify-center text-sm">
+              <span class="bg-white px-2 text-slate-500">Or continue with</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <button
+              class="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2.5 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200">
+              <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                <path
+                  d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z">
+                </path>
+              </svg>
+              <span>Google</span>
+            </button>
+            <button
+              class="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2.5 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200">
+              <svg class="h-5 w-5 text-sky-500" fill="currentColor" viewBox="0 0 24 24">
+                <path
+                  d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z">
+                </path>
+              </svg>
+              <span>Twitter</span>
+            </button>
+          </div>
+          <div class="mt-8 text-center text-sm text-slate-500">
+            Don't have an account? <a class="font-bold text-indigo-600 hover:text-indigo-700" href="#">Sign up</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+
+</html>

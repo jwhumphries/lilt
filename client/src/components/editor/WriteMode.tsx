@@ -6,19 +6,44 @@ export default function WriteMode() {
   const {document, addStanza} = useEditorStore();
   if (!document) return null;
 
-  const handleAddStanza = async () => {
+  const handleNewStanza = async () => {
     const {stanza} = await createStanza(document.id);
     const {line} = await createLine(document.id, stanza.id);
     addStanza({...stanza, lines: [line]});
+    setTimeout(() => {
+      window.document
+        .querySelector<HTMLTextAreaElement>(`[data-line-id="${line.id}"]`)
+        ?.focus();
+    }, 0);
   };
+
+  if (document.stanzas.length === 0) {
+    return (
+      <button
+        type="button"
+        onClick={() => void handleNewStanza()}
+        aria-label="Start writing — create first stanza"
+        className="cursor-text min-h-64 flex items-start pt-2 w-full text-left bg-transparent border-none p-0"
+      >
+        <span className="text-gray-300 text-base select-none">
+          Start writing…
+        </span>
+      </button>
+    );
+  }
 
   return (
     <div className="space-y-8">
       {document.stanzas.map(stanza => (
-        <StanzaBlock key={stanza.id} stanza={stanza} documentId={document.id} />
+        <StanzaBlock
+          key={stanza.id}
+          stanza={stanza}
+          documentId={document.id}
+          onNewStanza={handleNewStanza}
+        />
       ))}
       <button
-        onClick={handleAddStanza}
+        onClick={() => void handleNewStanza()}
         className="text-sm text-gray-400 hover:text-indigo-600 transition-colors"
       >
         + Add stanza

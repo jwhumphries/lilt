@@ -11,7 +11,7 @@ interface EditorState {
   document: DocumentFull | null;
   mode: Mode;
   saveStatus: SaveStatus;
-  setDocument: (doc: DocumentFull) => void;
+  setDocument: (doc: DocumentFull | null) => void;
   setMode: (mode: Mode) => void;
   setSaveStatus: (status: SaveStatus) => void;
   updateLineContent: (

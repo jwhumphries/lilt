@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class Document < ApplicationRecord
   belongs_to :user
   has_many :stanzas, -> { order(position: :asc) }, dependent: :destroy

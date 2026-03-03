@@ -1,12 +1,16 @@
-import {render} from '@testing-library/react';
+import {render, screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import App from './App';
 
-test('renders without crashing', () => {
-  const {container} = render(
-    <MemoryRouter>
+vi.mock('./api/auth', () => ({
+  refreshToken: () => new Promise(() => {}), // never resolves — keeps isHydrating true
+}));
+
+test('shows loading state while hydrating auth', () => {
+  render(
+    <MemoryRouter initialEntries={['/documents']}>
       <App />
     </MemoryRouter>,
   );
-  expect(container).toBeTruthy();
+  expect(screen.getByText('Loading…')).toBeInTheDocument();
 });

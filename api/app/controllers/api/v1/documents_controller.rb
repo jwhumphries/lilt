@@ -1,15 +1,24 @@
+# frozen_string_literal: true
+
 module Api
   module V1
     class DocumentsController < ApplicationController
-      before_action :set_document, only: %i[show update destroy]
+      before_action :set_document, only: %i[update destroy]
 
       def index
-        documents = current_user.documents.includes(:stanzas, :tags).order(updated_at: :desc)
+        documents = current_user.documents
+                                .includes(stanzas: :lines, tags: [])
+                                .order(updated_at: :desc)
         render json: { documents: DocumentBlueprint.render_as_hash(documents, view: :list) }
       end
 
       def show
-        render json: { document: DocumentBlueprint.render_as_hash(@document, view: :full) }
+        document = current_user.documents
+                               .includes(stanzas: :lines, tags: [])
+                               .find(params[:id])
+        render json: { document: DocumentBlueprint.render_as_hash(document, view: :full) }
+      rescue ActiveRecord::RecordNotFound
+        render json: { error: 'Not found' }, status: :not_found
       end
 
       def create
