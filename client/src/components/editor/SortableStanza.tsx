@@ -34,7 +34,7 @@ export default function SortableStanza({stanza, index}: Props) {
     >
       <div className="flex items-center gap-2 mb-2">
         <button
-          className="text-text-muted/50 hover:text-text-muted cursor-grab active:cursor-grabbing touch-none"
+          className="text-text-muted/40 hover:text-text-muted cursor-grab active:cursor-grabbing touch-none"
           {...attributes}
           {...listeners}
           aria-label="drag stanza"

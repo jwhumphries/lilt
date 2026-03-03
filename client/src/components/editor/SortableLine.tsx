@@ -28,10 +28,10 @@ export default function SortableLine({line, stanzaId}: Props) {
       {...attributes}
       {...listeners}
     >
-      <span className="text-text-muted/50 text-xs select-none">⠿</span>
+      <span className="text-text-muted/40 text-xs select-none">⠿</span>
       <span className="flex-1 text-sm text-text">
         {line.content || (
-          <span className="text-text-muted/50 italic">empty line</span>
+          <span className="text-text-muted/40 italic">empty line</span>
         )}
       </span>
     </div>
