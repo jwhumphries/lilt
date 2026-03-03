@@ -29,9 +29,9 @@ export const useAnalyzeStore = create<AnalyzeState>(set => ({
   rhymeScheme: {},
   rhymeColors: {},
   overlays: {
-    syllablesPerWord: true,
-    syllablesPerLine: true,
-    wordsPerLine: true,
+    syllablesPerWord: false,
+    syllablesPerLine: false,
+    wordsPerLine: false,
     rhymeScheme: true,
     alliteration: true,
   },
