@@ -12,28 +12,28 @@ export default function ModeBar() {
   const {document, mode, saveStatus, setMode} = useEditorStore();
 
   return (
-    <header className="bg-[var(--color-surface)] border-b border-[var(--color-border)] px-6 py-3 flex items-center justify-between">
-      <div className="flex items-center gap-4 min-w-0">
+    <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-3">
+      <div className="flex min-w-0 items-center gap-4">
         <Link
           to="/documents"
-          className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] shrink-0"
+          className="shrink-0 text-sm text-text-muted hover:text-text"
         >
           &larr; Documents
         </Link>
-        <span className="text-sm font-medium text-[var(--color-text)] truncate">
+        <span className="truncate text-sm font-medium text-text">
           {document?.title ?? ''}
         </span>
       </div>
 
-      <div className="flex items-center gap-1 bg-[var(--color-bg)] rounded-lg p-1 shrink-0">
+      <div className="flex shrink-0 items-center gap-1 rounded-lg bg-bg p-1">
         {MODES.map(({value, label}) => (
           <button
             key={value}
             onClick={() => setMode(value)}
-            className={`text-sm px-3 py-1 rounded-md transition-colors ${
+            className={`rounded-md px-3 py-1 text-sm transition-colors ${
               mode === value
-                ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm font-medium'
-                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                ? 'bg-surface font-medium text-primary shadow-sm'
+                : 'text-text-muted hover:text-text'
             }`}
           >
             {label}
@@ -41,19 +41,15 @@ export default function ModeBar() {
         ))}
       </div>
 
-      <div className="w-20 text-right shrink-0">
+      <div className="w-20 shrink-0 text-right">
         {saveStatus === 'saving' && (
-          <span className="text-xs text-[var(--color-text-muted)]">
-            Saving&hellip;
-          </span>
+          <span className="text-xs text-text-muted">Saving&hellip;</span>
         )}
         {saveStatus === 'saved' && (
-          <span className="text-xs text-[var(--color-accent)]">Saved</span>
+          <span className="text-xs text-accent">Saved</span>
         )}
         {saveStatus === 'error' && (
-          <span className="text-xs text-[var(--color-danger)]">
-            Save failed
-          </span>
+          <span className="text-xs text-danger">Save failed</span>
         )}
       </div>
     </header>

@@ -63,7 +63,7 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
   return (
     <div className="group relative">
       {stanza.title && (
-        <p className="text-xs font-medium text-[var(--color-text-muted)] uppercase tracking-wide mb-2">
+        <p className="text-xs font-medium text-text-muted uppercase tracking-wide mb-2">
           {stanza.title}
         </p>
       )}
@@ -86,13 +86,11 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
       </div>
       <button
         onClick={handleDeleteStanza}
-        className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 text-xs text-[var(--color-text-muted)]/50 hover:text-[var(--color-danger)] transition-opacity"
+        className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 text-xs text-text-muted/50 hover:text-danger transition-opacity"
       >
         Remove stanza
       </button>
-      {deleteError && (
-        <p className="mt-1 text-xs text-[var(--color-danger)]">{deleteError}</p>
-      )}
+      {deleteError && <p className="mt-1 text-xs text-danger">{deleteError}</p>}
     </div>
   );
 }

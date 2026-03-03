@@ -31,9 +31,7 @@ export default function EditorPage() {
   if (!document) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-[var(--color-text-muted)] text-sm">
-          Loading&hellip;
-        </p>
+        <p className="text-sm text-text-muted">Loading&hellip;</p>
       </div>
     );
   }

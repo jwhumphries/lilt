@@ -29,7 +29,7 @@ export default function WriteMode() {
         aria-label="Start writing — create first stanza"
         className="cursor-text min-h-64 flex items-start pt-2 w-full text-left bg-transparent border-none p-0"
       >
-        <span className="text-[var(--color-text-muted)] text-base select-none">
+        <span className="text-text-muted text-base select-none">
           Start writing…
         </span>
       </button>
@@ -48,7 +48,7 @@ export default function WriteMode() {
       ))}
       <button
         onClick={() => void handleNewStanza()}
-        className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors"
+        className="text-sm text-text-muted hover:text-primary transition-colors"
       >
         + Add stanza
       </button>

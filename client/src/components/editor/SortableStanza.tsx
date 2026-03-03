@@ -29,19 +29,19 @@ export default function SortableStanza({stanza, index}: Props) {
         transition,
         opacity: isDragging ? 0.4 : 1,
       }}
-      className="bg-[var(--color-bg)] border border-[var(--color-border)] rounded-lg p-3 space-y-1.5"
+      className="bg-bg border border-border rounded-lg p-3 space-y-1.5"
       data-stanza-id={stanza.id}
     >
       <div className="flex items-center gap-2 mb-2">
         <button
-          className="text-[var(--color-text-muted)]/50 hover:text-[var(--color-text-muted)] cursor-grab active:cursor-grabbing touch-none"
+          className="text-text-muted/50 hover:text-text-muted cursor-grab active:cursor-grabbing touch-none"
           {...attributes}
           {...listeners}
           aria-label="drag stanza"
         >
           ⠿⠿
         </button>
-        <span className="text-xs font-medium text-[var(--color-text-muted)] uppercase tracking-wide">
+        <span className="text-xs font-medium text-text-muted uppercase tracking-wide">
           {stanza.title ?? `Stanza ${index + 1}`}
         </span>
       </div>
