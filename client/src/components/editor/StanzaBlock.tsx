@@ -49,8 +49,12 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
   };
 
   const handleDeleteStanza = async () => {
-    await deleteStanza(documentId, stanza.id);
-    removeStanza(stanza.id);
+    try {
+      await deleteStanza(documentId, stanza.id);
+      removeStanza(stanza.id);
+    } catch {
+      // API failure — stanza not removed from local state, UI stays consistent.
+    }
   };
 
   return (

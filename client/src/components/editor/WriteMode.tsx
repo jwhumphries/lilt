@@ -7,14 +7,18 @@ export default function WriteMode() {
   if (!document) return null;
 
   const handleNewStanza = async () => {
-    const {stanza} = await createStanza(document.id);
-    const {line} = await createLine(document.id, stanza.id);
-    addStanza({...stanza, lines: [line]});
-    setTimeout(() => {
-      window.document
-        .querySelector<HTMLTextAreaElement>(`[data-line-id="${line.id}"]`)
-        ?.focus();
-    }, 0);
+    try {
+      const {stanza} = await createStanza(document.id);
+      const {line} = await createLine(document.id, stanza.id);
+      addStanza({...stanza, lines: [line]});
+      setTimeout(() => {
+        window.document
+          .querySelector<HTMLTextAreaElement>(`[data-line-id="${line.id}"]`)
+          ?.focus();
+      }, 0);
+    } catch {
+      // API failure — next document load will reconcile state.
+    }
   };
 
   if (document.stanzas.length === 0) {

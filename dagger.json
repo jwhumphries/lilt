@@ -1,6 +1,6 @@
 {
   "name": "lilt",
-  "engineVersion": "v0.20.0",
+  "engineVersion": "v0.19.11",
   "sdk": {
     "source": "go"
   },

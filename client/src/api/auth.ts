@@ -1,4 +1,4 @@
-import client from './client';
+import client, {refreshClient} from './client';
 import type {User} from '../store/authStore';
 
 export interface AuthResponse {
@@ -25,7 +25,7 @@ export const logout = (): Promise<void> =>
 // Silently attempts to restore an in-memory token from the httpOnly refresh cookie.
 // Called on app mount to re-hydrate sessions across page reloads.
 export const refreshToken = (): Promise<AuthResponse> =>
-  client.post('/auth/refresh').then(r => r.data);
+  refreshClient.post('/auth/refresh').then(r => r.data);
 
 // Exchanges a short-lived one-time OAuth code (from the redirect URL) for a JWT.
 export const exchangeOAuthCode = (code: string): Promise<AuthResponse> =>

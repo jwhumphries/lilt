@@ -35,9 +35,16 @@ module Api
           return render json: { error: 'ids must be an array' }, status: :unprocessable_content
         end
 
+        expected = @stanza.lines.pluck(:id).to_set
+        unless ids.length == expected.size && ids.to_set(&:to_i) == expected
+          return render json: { error: 'ids must contain exactly the stanza line IDs' },
+                        status: :unprocessable_content
+        end
+
+        line_map = @stanza.lines.index_by(&:id)
         ActiveRecord::Base.transaction do
           ids.each_with_index do |id, index|
-            @stanza.lines.find(id).update!(position: index + 1)
+            line_map[id.to_i].update!(position: index + 1)
           end
         end
         render json: { message: 'Reordered' }

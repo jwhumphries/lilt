@@ -122,8 +122,8 @@ export default function ReorderMode() {
         strategy={verticalListSortingStrategy}
       >
         <div className="space-y-4">
-          {document.stanzas.map(stanza => (
-            <SortableStanza key={stanza.id} stanza={stanza} />
+          {document.stanzas.map((stanza, idx) => (
+            <SortableStanza key={stanza.id} stanza={stanza} index={idx} />
           ))}
         </div>
       </SortableContext>

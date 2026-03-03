@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {listDocuments, createDocument, deleteDocument} from '../api/documents';
 import type {DocumentSummary} from '../api/documents';
+import {logout} from '../api/auth';
 import {useAuthStore} from '../store/authStore';
 
 export default function DocumentsPage() {
@@ -16,6 +17,7 @@ export default function DocumentsPage() {
   useEffect(() => {
     void listDocuments()
       .then(r => setDocuments(r.documents))
+      .catch(() => setError('Failed to load documents. Please try again.'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -42,9 +44,13 @@ export default function DocumentsPage() {
     }
   };
 
-  const handleLogout = () => {
-    clearAuth();
-    void navigate('/login');
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      clearAuth();
+      void navigate('/login');
+    }
   };
 
   return (

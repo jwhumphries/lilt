@@ -73,7 +73,8 @@ export const useEditorStore = create<EditorState>(set => ({
             const lines = [...s.lines];
             if (afterLineId !== undefined) {
               const idx = lines.findIndex(l => l.id === afterLineId);
-              lines.splice(idx + 1, 0, line);
+              if (idx === -1) lines.push(line);
+              else lines.splice(idx + 1, 0, line);
             } else {
               lines.push(line);
             }
@@ -166,7 +167,8 @@ export const useEditorStore = create<EditorState>(set => ({
             const lines = [...s.lines];
             if (afterLineId !== undefined) {
               const idx = lines.findIndex(l => l.id === afterLineId);
-              lines.splice(idx + 1, 0, moved);
+              if (idx === -1) lines.push(moved);
+              else lines.splice(idx + 1, 0, moved);
             } else {
               lines.push(moved);
             }

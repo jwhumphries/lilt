@@ -90,14 +90,21 @@ export default function AnalyzeMode() {
 
     if (unique.size === 0) return;
 
+    let cancelled = false;
     setLoading(true);
     void analyzeWords([...unique])
       .then(({words}) => {
+        if (cancelled) return;
         setPhonetics(words);
         const {scheme, colors} = computeRhymeScheme(document.stanzas, words);
         setRhymeScheme(scheme, colors);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [document, setPhonetics, setRhymeScheme, setLoading]);
 
   if (!document) return null;

@@ -16,7 +16,10 @@ client.interceptors.request.use(config => {
 
 // Use a plain axios instance (no interceptors) to perform the token refresh,
 // avoiding infinite retry loops if the refresh endpoint itself returns 401.
-const refreshClient = axios.create({baseURL: '/api/v1', withCredentials: true});
+export const refreshClient = axios.create({
+  baseURL: '/api/v1',
+  withCredentials: true,
+});
 
 let isRefreshing = false;
 type PendingResolver = (token: string) => void;
