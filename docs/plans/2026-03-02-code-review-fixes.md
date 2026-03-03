@@ -10,7 +10,7 @@
 
 ---
 
-### Task 1: Fix `authenticate_request!` missing return (Critical — Backend)
+## Task 1: Fix `authenticate_request!` missing return (Critical — Backend)
 
 **Files:**
 - Modify: `api/app/controllers/application_controller.rb:19`
@@ -42,7 +42,7 @@ causing DoubleRenderError or nil-user operations.
 
 ---
 
-### Task 2: Delete conflicting `api/.github/` directory (Critical — CI)
+## Task 2: Delete conflicting `api/.github/` directory (Critical — CI)
 
 **Files:**
 - Delete: `api/.github/workflows/ci.yml`
@@ -73,7 +73,7 @@ dependency updates at the root level.
 
 ---
 
-### Task 3: Align Dagger SDK version with engine version (Critical — CI)
+## Task 3: Align Dagger SDK version with engine version (Critical — CI)
 
 **Files:**
 - Modify: `dagger.json:3`
@@ -99,7 +99,7 @@ The mismatch causes module load failures.
 
 ---
 
-### Task 4: Add ID validation to `lines#reorder` (Critical — Backend)
+## Task 4: Add ID validation to `lines#reorder` (Critical — Backend)
 
 **Files:**
 - Modify: `api/app/controllers/api/v1/lines_controller.rb:32-43`
@@ -143,7 +143,7 @@ Also replaces per-item find with a pre-loaded map.
 
 ---
 
-### Task 5: Optimize `stanzas#reorder` to eliminate N+1 queries (High — Backend)
+## Task 5: Optimize `stanzas#reorder` to eliminate N+1 queries (High — Backend)
 
 **Files:**
 - Modify: `api/app/controllers/api/v1/stanzas_controller.rb:43-47`
@@ -189,7 +189,7 @@ fix: eliminate N+1 in stanzas#reorder and move render out of transaction
 
 ---
 
-### Task 6: Add `:logout` to skip_before_action (High — Backend)
+## Task 6: Add `:logout` to skip_before_action (High — Backend)
 
 **Files:**
 - Modify: `api/app/controllers/api/v1/auth_controller.rb:8-9`
@@ -223,7 +223,7 @@ cookie permanently in the browser.
 
 ---
 
-### Task 7: Enable `force_ssl` in production (High — Backend)
+## Task 7: Enable `force_ssl` in production (High — Backend)
 
 **Files:**
 - Modify: `api/config/environments/production.rb:23-30`
@@ -251,7 +251,7 @@ Without this, JWT access tokens are transmitted in plaintext.
 
 ---
 
-### Task 8: Fix `refreshToken` to use non-intercepted client (Critical — Frontend)
+## Task 8: Fix `refreshToken` to use non-intercepted client (Critical — Frontend)
 
 **Files:**
 - Modify: `client/src/api/client.ts:19` (export refreshClient)
@@ -302,7 +302,7 @@ start when the cookie was expired.
 
 ---
 
-### Task 9: Guard against findIndex returning -1 in editorStore (Critical — Frontend)
+## Task 9: Guard against findIndex returning -1 in editorStore (Critical — Frontend)
 
 **Files:**
 - Modify: `client/src/store/editorStore.ts:74-76` and `167-169`
@@ -359,7 +359,7 @@ beginning instead of appending to the end.
 
 ---
 
-### Task 10: Fix handleLogout to call API logout endpoint (High — Frontend)
+## Task 10: Fix handleLogout to call API logout endpoint (High — Frontend)
 
 **Files:**
 - Modify: `client/src/pages/DocumentsPage.tsx:3,45-48`
@@ -425,7 +425,7 @@ instead of showing an empty state.
 
 ---
 
-### Task 11: Add error handling to StanzaBlock.handleDeleteStanza (High — Frontend)
+## Task 11: Add error handling to StanzaBlock.handleDeleteStanza (High — Frontend)
 
 **Files:**
 - Modify: `client/src/components/editor/StanzaBlock.tsx:51-54`
@@ -462,7 +462,7 @@ local state but still on the server.
 
 ---
 
-### Task 12: Add cancellation to AnalyzeMode useEffect (High — Frontend)
+## Task 12: Add cancellation to AnalyzeMode useEffect (High — Frontend)
 
 **Files:**
 - Modify: `client/src/components/editor/AnalyzeMode.tsx:79-101`
@@ -545,7 +545,7 @@ stale phonetics data to the store.
 
 ---
 
-### Task 13: Add error handling to WriteMode.handleNewStanza (High — Frontend)
+## Task 13: Add error handling to WriteMode.handleNewStanza (High — Frontend)
 
 **Files:**
 - Modify: `client/src/components/editor/WriteMode.tsx:9-18`
@@ -592,7 +592,7 @@ fix: add error handling to handleNewStanza
 
 ---
 
-### Task 14: Fix SortableStanza label to use array index (High — Frontend)
+## Task 14: Fix SortableStanza label to use array index (High — Frontend)
 
 **Files:**
 - Modify: `client/src/components/editor/SortableStanza.tsx:12-14,44`
@@ -649,7 +649,7 @@ showed the old position numbers.
 
 ---
 
-### Task 15: Fix FixClient to export full directory (High — CI)
+## Task 15: Fix FixClient to export full directory (High — CI)
 
 **Files:**
 - Modify: `.dagger/main.go:90`
@@ -687,7 +687,7 @@ Only exporting src/ silently dropped ESLint fixes to config files.
 
 ---
 
-### Task 16: Fix Dockerfile COPY vendor line (High — CI)
+## Task 16: Fix Dockerfile COPY vendor line (High — CI)
 
 **Files:**
 - Modify: `api/Dockerfile:39`
@@ -719,7 +719,7 @@ strict BuildKit mode when vendor/ is empty.
 
 ---
 
-### Task 17: Fix Renovate config (Medium — CI)
+## Task 17: Fix Renovate config (Medium — CI)
 
 **Files:**
 - Modify: `.github/renovate.json:6,8`
@@ -750,7 +750,7 @@ from the shared config.
 
 ---
 
-### Task 18: Add rate limiting for analyze/words (Medium — Backend)
+## Task 18: Add rate limiting for analyze/words (Medium — Backend)
 
 **Files:**
 - Modify: `api/config/initializers/rack_attack.rb`
@@ -775,7 +775,7 @@ throttle, an authenticated user can flood the external API.
 
 ---
 
-### Task 19: Fix index.html title and favicon reference (Medium — Frontend)
+## Task 19: Fix index.html title and favicon reference (Medium — Frontend)
 
 **Files:**
 - Modify: `client/index.html:5,7`
@@ -808,7 +808,7 @@ fix: set page title to Lilt and remove Vite placeholder favicon
 
 ---
 
-### Task 20: Run full CI check (Verification)
+## Task 20: Run full CI check (Verification)
 
 **Step 1: Run lint + tests**
 

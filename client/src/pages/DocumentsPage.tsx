@@ -64,6 +64,7 @@ export default function DocumentsPage() {
             {user?.display_name ?? user?.username}
           </span>
           <button
+            type="button"
             onClick={handleLogout}
             className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
           >
@@ -80,6 +81,7 @@ export default function DocumentsPage() {
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-medium">Your documents</h2>
           <button
+            type="button"
             onClick={handleCreate}
             disabled={creating}
             className="bg-[var(--color-primary)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--color-primary-hover)] disabled:opacity-50"

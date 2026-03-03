@@ -10,7 +10,7 @@
 
 ---
 
-### Task 1: Install fonts and set up theme tokens
+## Task 1: Install fonts and set up theme tokens
 
 **Files:**
 - Modify: `client/package.json` (add font deps)
@@ -83,7 +83,7 @@ feat: add Fraunces/Lora fonts and color theme tokens
 
 ---
 
-### Task 2: Reskin LoginPage
+## Task 2: Reskin LoginPage
 
 **Files:**
 - Modify: `client/src/pages/LoginPage.tsx`
@@ -293,7 +293,7 @@ feat: reskin LoginPage with themed card layout and OAuth buttons
 
 ---
 
-### Task 3: Reskin SignupPage
+## Task 3: Reskin SignupPage
 
 **Files:**
 - Modify: `client/src/pages/SignupPage.tsx`
@@ -479,7 +479,7 @@ feat: reskin SignupPage with themed card layout
 
 ---
 
-### Task 4: Reskin DocumentsPage
+## Task 4: Reskin DocumentsPage
 
 **Files:**
 - Modify: `client/src/pages/DocumentsPage.tsx`
@@ -540,7 +540,7 @@ feat: reskin DocumentsPage with theme tokens
 
 ---
 
-### Task 5: Reskin ModeBar and EditorPage
+## Task 5: Reskin ModeBar and EditorPage
 
 **Files:**
 - Modify: `client/src/components/editor/ModeBar.tsx`
@@ -576,7 +576,7 @@ feat: reskin ModeBar and EditorPage with theme tokens
 
 ---
 
-### Task 6: Reskin editor components
+## Task 6: Reskin editor components
 
 **Files:**
 - Modify: `client/src/components/editor/WriteMode.tsx`
@@ -635,7 +635,7 @@ feat: reskin all editor components with theme tokens
 
 ---
 
-### Task 7: Final verification
+## Task 7: Final verification
 
 **Step 1: Run full CI**
 

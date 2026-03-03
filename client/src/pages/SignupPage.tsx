@@ -61,6 +61,7 @@ export default function SignupPage() {
             type="text"
             value={displayName}
             onChange={e => setDisplayName(e.target.value)}
+            autoComplete="name"
             className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 text-sm placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
             required
           />
@@ -75,6 +76,7 @@ export default function SignupPage() {
             type="text"
             value={username}
             onChange={e => setUsername(e.target.value)}
+            autoComplete="username"
             className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 text-sm placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
             required
           />
@@ -90,6 +92,7 @@ export default function SignupPage() {
             value={email}
             onChange={e => setEmail(e.target.value)}
             placeholder="poet@example.com"
+            autoComplete="email"
             className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 text-sm placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
             required
           />
@@ -105,6 +108,7 @@ export default function SignupPage() {
             value={password}
             onChange={e => setPassword(e.target.value)}
             placeholder="••••••••"
+            autoComplete="new-password"
             className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 text-sm placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
             required
           />
