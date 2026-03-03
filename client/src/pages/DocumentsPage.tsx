@@ -156,7 +156,7 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
         onBlur={() => setConfirming(false)}
         className={`text-xs px-2 py-1 rounded ${
           confirming
-            ? 'bg-red-100 text-[var(--color-danger)] font-medium'
+            ? 'bg-[var(--color-danger-light)] text-[var(--color-danger)] font-medium'
             : 'text-[var(--color-text-muted)] hover:text-[var(--color-danger)]'
         }`}
       >

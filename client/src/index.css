@@ -4,15 +4,17 @@
 
 @import 'tailwindcss';
 
-:root {
-  /* Typography */
+@theme {
   --font-display: 'Fraunces Variable', Georgia, serif;
   --font-body: 'Lora Variable', Georgia, serif;
+}
 
+:root {
   /* Colors — muted violet + teal */
   --color-primary: #6d28d9;
   --color-primary-hover: #5b21b6;
   --color-primary-light: #f5f3ff;
+  --color-primary-gradient-end: #8b5cf6;
   --color-accent: #0d9488;
   --color-accent-hover: #0f766e;
   --color-bg: #f8f7fa;
@@ -21,6 +23,7 @@
   --color-text: #2d2a3e;
   --color-text-muted: #7c7891;
   --color-danger: #dc2626;
+  --color-danger-light: #fef2f2;
 }
 
 body {
@@ -31,13 +34,4 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
-}
-
-/* Utility classes for font families */
-.font-display {
-  font-family: var(--font-display);
-}
-
-.font-body {
-  font-family: var(--font-body);
 }

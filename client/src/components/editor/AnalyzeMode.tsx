@@ -104,6 +104,7 @@ export default function AnalyzeMode() {
       });
     return () => {
       cancelled = true;
+      setLoading(false);
     };
   }, [document, setPhonetics, setRhymeScheme, setLoading]);
 
@@ -112,12 +113,16 @@ export default function AnalyzeMode() {
   return (
     <div>
       <OverlayPanel />
-      {loading && <p className="text-sm text-gray-400 mb-4">Analyzing…</p>}
+      {loading && (
+        <p className="text-sm text-[var(--color-text-muted)] mb-4">
+          Analyzing…
+        </p>
+      )}
       <div className="space-y-8">
         {document.stanzas.map(stanza => (
           <div key={stanza.id}>
             {stanza.title && (
-              <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">
+              <p className="text-xs font-medium text-[var(--color-text-muted)] uppercase tracking-wide mb-2">
                 {stanza.title}
               </p>
             )}
