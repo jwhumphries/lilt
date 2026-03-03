@@ -54,16 +54,18 @@ export default function DocumentsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Lilt</h1>
+    <div className="min-h-screen">
+      <header className="bg-[var(--color-surface)] border-b border-[var(--color-border)] px-6 py-4 flex items-center justify-between">
+        <h1 className="font-display text-xl font-bold italic tracking-tight text-[var(--color-primary)]">
+          Lilt
+        </h1>
         <div className="flex items-center gap-4">
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-[var(--color-text-muted)]">
             {user?.display_name ?? user?.username}
           </span>
           <button
             onClick={handleLogout}
-            className="text-sm text-gray-500 hover:text-gray-700"
+            className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
           >
             Sign out
           </button>
@@ -71,27 +73,31 @@ export default function DocumentsPage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-6 py-8">
-        {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+        {error && (
+          <p className="text-[var(--color-danger)] text-sm mb-4">{error}</p>
+        )}
 
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-medium">Your documents</h2>
           <button
             onClick={handleCreate}
             disabled={creating}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
+            className="bg-[var(--color-primary)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--color-primary-hover)] disabled:opacity-50"
           >
-            {creating ? 'Creating…' : 'New document'}
+            {creating ? 'Creating\u2026' : 'New document'}
           </button>
         </div>
 
         {loading ? (
-          <p className="text-gray-400 text-sm">Loading…</p>
+          <p className="text-[var(--color-text-muted)] text-sm">
+            Loading\u2026
+          </p>
         ) : documents.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">
+          <div className="text-center py-16 text-[var(--color-text-muted)]">
             <p className="text-sm">No documents yet.</p>
             <button
               onClick={handleCreate}
-              className="mt-2 text-indigo-600 text-sm hover:underline"
+              className="mt-2 text-[var(--color-primary)] text-sm hover:underline"
             >
               Create your first document
             </button>
@@ -134,11 +140,11 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
   return (
     <li
       onClick={onOpen}
-      className="bg-white border rounded-lg px-5 py-4 flex items-center justify-between cursor-pointer hover:border-indigo-300 transition-colors"
+      className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg px-5 py-4 flex items-center justify-between cursor-pointer hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-primary-light)] transition-colors"
     >
       <div>
-        <p className="font-medium text-sm">{doc.title}</p>
-        <p className="text-xs text-gray-400 mt-0.5">
+        <p className="font-display font-medium text-sm">{doc.title}</p>
+        <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
           {doc.line_count} {doc.line_count === 1 ? 'line' : 'lines'} ·{' '}
           {doc.word_count} {doc.word_count === 1 ? 'word' : 'words'} · updated{' '}
           {new Date(doc.updated_at).toLocaleDateString()}
@@ -150,8 +156,8 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
         onBlur={() => setConfirming(false)}
         className={`text-xs px-2 py-1 rounded ${
           confirming
-            ? 'bg-red-100 text-red-600 font-medium'
-            : 'text-gray-400 hover:text-red-500'
+            ? 'bg-red-100 text-[var(--color-danger)] font-medium'
+            : 'text-[var(--color-text-muted)] hover:text-[var(--color-danger)]'
         }`}
       >
         {confirming ? 'Confirm delete' : 'Delete'}

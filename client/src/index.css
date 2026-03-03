@@ -1,1 +1,43 @@
+/* Local fonts — must be before @import "tailwindcss" */
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/lora';
+
 @import 'tailwindcss';
+
+:root {
+  /* Typography */
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-body: 'Lora Variable', Georgia, serif;
+
+  /* Colors — muted violet + teal */
+  --color-primary: #6d28d9;
+  --color-primary-hover: #5b21b6;
+  --color-primary-light: #f5f3ff;
+  --color-accent: #0d9488;
+  --color-accent-hover: #0f766e;
+  --color-bg: #f8f7fa;
+  --color-surface: #ffffff;
+  --color-border: #e5e2eb;
+  --color-text: #2d2a3e;
+  --color-text-muted: #7c7891;
+  --color-danger: #dc2626;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+}
+
+/* Utility classes for font families */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}

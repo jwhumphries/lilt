@@ -38,7 +38,7 @@ export default function AnalyzeLine({line}: Props) {
   return (
     <div className="flex items-start gap-3 py-0.5">
       {showGutter && (
-        <div className="w-14 shrink-0 text-right text-xs text-gray-400 leading-6 tabular-nums">
+        <div className="w-14 shrink-0 text-right text-xs text-[var(--color-text-muted)] leading-6 tabular-nums">
           {overlays.syllablesPerLine && <span>{lineSyllables}s</span>}
           {overlays.syllablesPerLine && overlays.wordsPerLine && (
             <span className="mx-0.5">·</span>
@@ -65,14 +65,14 @@ export default function AnalyzeLine({line}: Props) {
               <span
                 className={
                   isAllit
-                    ? 'bg-yellow-100 rounded px-0.5 text-gray-800'
-                    : 'text-gray-800'
+                    ? 'bg-yellow-100 rounded px-0.5 text-[var(--color-text)]'
+                    : 'text-[var(--color-text)]'
                 }
               >
                 {word}
               </span>
               {overlays.syllablesPerWord && sylCount !== null && (
-                <span className="text-xs text-indigo-400 leading-none mt-0.5">
+                <span className="text-xs text-[var(--color-primary)]/60 leading-none mt-0.5">
                   {sylCount}
                 </span>
               )}
