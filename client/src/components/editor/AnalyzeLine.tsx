@@ -38,7 +38,7 @@ export default function AnalyzeLine({line}: Props) {
   return (
     <div className="flex items-start gap-3 py-0.5">
       {showGutter && (
-        <div className="w-14 shrink-0 text-right text-xs text-[var(--color-text-muted)] leading-6 tabular-nums">
+        <div className="w-14 shrink-0 text-right text-xs leading-6 tabular-nums text-text-muted">
           {overlays.syllablesPerLine && <span>{lineSyllables}s</span>}
           {overlays.syllablesPerLine && overlays.wordsPerLine && (
             <span className="mx-0.5">·</span>
@@ -47,7 +47,7 @@ export default function AnalyzeLine({line}: Props) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-x-1.5 gap-y-3 flex-1 leading-6">
+      <div className="flex flex-1 flex-wrap gap-x-1.5 gap-y-3 leading-6">
         {words.map((word, i) => {
           const lw = word.toLowerCase();
           const sylCount = phonetics[lw]?.syllable_count ?? null;
@@ -65,14 +65,14 @@ export default function AnalyzeLine({line}: Props) {
               <span
                 className={
                   isAllit
-                    ? 'bg-yellow-100 rounded px-0.5 text-[var(--color-text)]'
-                    : 'text-[var(--color-text)]'
+                    ? 'rounded bg-highlight px-0.5 text-text'
+                    : 'text-text'
                 }
               >
                 {word}
               </span>
               {overlays.syllablesPerWord && sylCount !== null && (
-                <span className="text-xs text-[var(--color-primary)]/60 leading-none mt-0.5">
+                <span className="mt-0.5 text-xs leading-none text-primary/60">
                   {sylCount}
                 </span>
               )}
@@ -83,7 +83,7 @@ export default function AnalyzeLine({line}: Props) {
 
       {overlays.rhymeScheme && rhymeLetter && rhymeLetter !== '-' && (
         <span
-          className="text-xs font-semibold px-1.5 py-0.5 rounded shrink-0 mt-0.5"
+          className="mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold"
           style={{backgroundColor: rhymeColor, color: 'white'}}
         >
           {rhymeLetter}
