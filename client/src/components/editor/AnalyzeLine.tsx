@@ -112,7 +112,7 @@ export default function AnalyzeLine({line}: Props) {
         </div>
       )}
 
-      <div className="flex flex-1 flex-wrap gap-x-1.5 gap-y-3 font-body text-lg leading-relaxed">
+      <div className="flex flex-1 flex-wrap items-end gap-x-1.5 gap-y-3 font-body text-lg leading-relaxed">
         {words.map((word, i) => {
           const clean = stripPunctuation(word);
           const sylCount = phonetics[clean]?.syllable_count ?? null;
@@ -144,22 +144,20 @@ export default function AnalyzeLine({line}: Props) {
             </span>
           );
         })}
+        {overlays.syllablesPerLine && (
+          <span className="self-end text-xs leading-none tabular-nums text-primary/60">
+            /{lineSyllables}
+          </span>
+        )}
+        {overlays.rhymeScheme && rhymeLetter && rhymeLetter !== '-' && (
+          <span
+            className="rounded px-1.5 py-0.5 text-xs font-semibold"
+            style={{backgroundColor: rhymeColor, color: 'white'}}
+          >
+            {rhymeLetter}
+          </span>
+        )}
       </div>
-
-      {overlays.rhymeScheme && rhymeLetter && rhymeLetter !== '-' && (
-        <span
-          className="mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold"
-          style={{backgroundColor: rhymeColor, color: 'white'}}
-        >
-          {rhymeLetter}
-        </span>
-      )}
-
-      {overlays.syllablesPerLine && (
-        <span className="shrink-0 self-end text-xs leading-none tabular-nums text-primary/60">
-          {lineSyllables}
-        </span>
-      )}
     </div>
   );
 }
