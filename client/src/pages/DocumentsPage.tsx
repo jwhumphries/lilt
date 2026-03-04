@@ -211,11 +211,7 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
               >
                 Cancel
               </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={handleConfirmDelete}
-              >
+              <Button variant="danger" size="sm" onClick={handleConfirmDelete}>
                 Delete
               </Button>
             </div>

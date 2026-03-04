@@ -137,14 +137,11 @@ export default function ReorderMode() {
       : null;
   const activeLine =
     activeItem?.type === 'line'
-      ? document.stanzas
-          .flatMap(s => s.lines)
-          .find(l => l.id === activeItem.id)
+      ? document.stanzas.flatMap(s => s.lines).find(l => l.id === activeItem.id)
       : null;
-  const activeStanzaIndex =
-    activeStanza
-      ? document.stanzas.findIndex(s => s.id === activeStanza.id)
-      : -1;
+  const activeStanzaIndex = activeStanza
+    ? document.stanzas.findIndex(s => s.id === activeStanza.id)
+    : -1;
 
   return (
     <DndContext
@@ -166,10 +163,7 @@ export default function ReorderMode() {
 
       <DragOverlay dropAnimation={null}>
         {activeStanza && (
-          <StanzaDragOverlay
-            stanza={activeStanza}
-            index={activeStanzaIndex}
-          />
+          <StanzaDragOverlay stanza={activeStanza} index={activeStanzaIndex} />
         )}
         {activeLine && <LineDragOverlay line={activeLine} />}
       </DragOverlay>

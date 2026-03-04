@@ -66,8 +66,9 @@ test('removes document from list on delete confirmation', async () => {
   vi.mocked(docsApi.deleteDocument).mockResolvedValue(undefined);
   renderPage();
   await waitFor(() => screen.getByText('My Poem'));
+  await userEvent.click(screen.getByRole('button', {name: /delete document/i}));
+  await waitFor(() => screen.getByText(/are you sure/i));
   await userEvent.click(screen.getByRole('button', {name: /^delete$/i}));
-  await userEvent.click(screen.getByRole('button', {name: /confirm delete/i}));
   await waitFor(() =>
     expect(screen.queryByText('My Poem')).not.toBeInTheDocument(),
   );
