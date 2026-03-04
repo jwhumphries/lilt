@@ -16,6 +16,7 @@ interface AnalyzeState {
   overlays: Overlays;
   loading: boolean;
   setPhonetics: (p: Record<string, WordPhonetics>) => void;
+  mergePhonetics: (p: Record<string, WordPhonetics>) => void;
   setRhymeScheme: (
     scheme: Record<number, string>,
     colors: Record<string, string>,
@@ -38,6 +39,8 @@ export const useAnalyzeStore = create<AnalyzeState>(set => ({
   loading: false,
 
   setPhonetics: phonetics => set({phonetics}),
+  mergePhonetics: incoming =>
+    set(state => ({phonetics: {...state.phonetics, ...incoming}})),
   setRhymeScheme: (rhymeScheme, rhymeColors) => set({rhymeScheme, rhymeColors}),
   toggleOverlay: key =>
     set(state => ({
