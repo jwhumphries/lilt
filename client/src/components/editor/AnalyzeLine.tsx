@@ -49,21 +49,15 @@ export default function AnalyzeLine({line}: Props) {
   const rhymeLetter = rhymeScheme[line.id];
   const rhymeColor = rhymeLetter ? rhymeColors[rhymeLetter] : undefined;
 
-  const showGutter = overlays.syllablesPerLine || overlays.wordsPerLine;
-
   if (words.length === 0) {
     return <div className="h-5" />;
   }
 
   return (
     <div className="flex items-start gap-3 py-0.5">
-      {showGutter && (
-        <div className="w-16 shrink-0 text-right text-xs leading-relaxed tabular-nums text-text-muted">
-          {overlays.syllablesPerLine && <span>{lineSyllables}s</span>}
-          {overlays.syllablesPerLine && overlays.wordsPerLine && (
-            <span className="mx-0.5">·</span>
-          )}
-          {overlays.wordsPerLine && <span>{lineWordCount}w</span>}
+      {overlays.wordsPerLine && (
+        <div className="w-10 shrink-0 text-right text-xs leading-relaxed tabular-nums text-text-muted">
+          {lineWordCount}w
         </div>
       )}
 
@@ -107,6 +101,12 @@ export default function AnalyzeLine({line}: Props) {
           style={{backgroundColor: rhymeColor, color: 'white'}}
         >
           {rhymeLetter}
+        </span>
+      )}
+
+      {overlays.syllablesPerLine && (
+        <span className="shrink-0 self-end text-xs leading-none tabular-nums text-primary/60">
+          {lineSyllables}
         </span>
       )}
     </div>
