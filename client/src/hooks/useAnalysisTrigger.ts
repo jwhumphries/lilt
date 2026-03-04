@@ -45,10 +45,7 @@ export function useAnalysisTrigger() {
     const doc = useEditorStore.getState().document;
     const latestPhonetics = useAnalyzeStore.getState().phonetics;
     if (doc) {
-      const {scheme, colors} = computeRhymeScheme(
-        doc.stanzas,
-        latestPhonetics,
-      );
+      const {scheme, colors} = computeRhymeScheme(doc.stanzas, latestPhonetics);
       setRhymeScheme(scheme, colors);
     }
   }, []);
