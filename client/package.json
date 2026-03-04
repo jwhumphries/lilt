@@ -18,6 +18,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/fraunces": "^5.2.9",
     "@fontsource-variable/lora": "^5.2.8",
+    "animate.css": "^4.1.1",
     "axios": "^1.13.6",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
