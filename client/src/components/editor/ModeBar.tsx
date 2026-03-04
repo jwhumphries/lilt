@@ -1,6 +1,8 @@
+import {useState, useRef} from 'react';
 import {Link} from 'react-router-dom';
 import {useEditorStore} from '../../store/editorStore';
 import type {Mode} from '../../store/editorStore';
+import {updateDocument} from '../../api/documents';
 import {ThemeSwitcher} from '../ui/ThemeSwitcher';
 
 const MODES: Array<{value: Mode; label: string}> = [
@@ -10,7 +12,41 @@ const MODES: Array<{value: Mode; label: string}> = [
 ];
 
 export default function ModeBar() {
-  const {document, mode, saveStatus, setMode} = useEditorStore();
+  const {document, mode, saveStatus, setMode, setTitle, setSaveStatus} =
+    useEditorStore();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const startEditing = () => {
+    setDraft(document?.title ?? '');
+    setEditing(true);
+    setTimeout(() => inputRef.current?.select(), 0);
+  };
+
+  const saveTitle = async () => {
+    setEditing(false);
+    const trimmed = draft.trim();
+    if (!document || !trimmed || trimmed === document.title) return;
+    setTitle(trimmed);
+    setSaveStatus('saving');
+    try {
+      await updateDocument(document.id, {title: trimmed});
+      setSaveStatus('saved');
+    } catch {
+      setTitle(document.title);
+      setSaveStatus('error');
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      inputRef.current?.blur();
+    } else if (e.key === 'Escape') {
+      setEditing(false);
+    }
+  };
 
   return (
     <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-3">
@@ -22,9 +58,24 @@ export default function ModeBar() {
           Lilt
         </Link>
         <span className="text-border">|</span>
-        <span className="truncate font-display text-sm font-medium text-text">
-          {document?.title ?? ''}
-        </span>
+        {editing ? (
+          <input
+            ref={inputRef}
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            onBlur={() => void saveTitle()}
+            onKeyDown={handleKeyDown}
+            className="min-w-0 flex-1 border-b border-primary bg-transparent font-display text-sm font-medium text-text outline-none"
+          />
+        ) : (
+          <button
+            onClick={startEditing}
+            className="min-w-0 truncate border-b border-transparent font-display text-sm font-medium text-text transition-colors hover:border-text-muted"
+            title="Click to edit title"
+          >
+            {document?.title ?? ''}
+          </button>
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-1 rounded-lg bg-bg p-1">
