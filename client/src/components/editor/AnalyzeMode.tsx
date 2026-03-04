@@ -2,80 +2,9 @@ import {useEffect} from 'react';
 import {useEditorStore} from '../../store/editorStore';
 import {useAnalyzeStore} from '../../store/analyzeStore';
 import {analyzeWords} from '../../api/analyze';
-import type {WordPhonetics} from '../../api/analyze';
-import type {DocumentFull} from '../../api/documents';
+import {stripPunctuation, computeRhymeScheme} from '../../utils/analysis';
 import OverlayPanel from './OverlayPanel';
 import AnalyzeLine from './AnalyzeLine';
-
-const RHYME_COLORS = [
-  'var(--color-rhyme-a)',
-  'var(--color-rhyme-b)',
-  'var(--color-rhyme-c)',
-  'var(--color-rhyme-d)',
-  'var(--color-rhyme-e)',
-  'var(--color-rhyme-f)',
-  'var(--color-rhyme-g)',
-];
-
-function stripPunctuation(word: string): string {
-  return word.replace(/[^a-zA-Z'-]/g, '').toLowerCase();
-}
-
-function getRhymeKey(phonemes: string): string {
-  const parts = phonemes.split(' ');
-  let lastStressIdx = -1;
-  for (let i = parts.length - 1; i >= 0; i--) {
-    if (/[12]$/.test(parts[i])) {
-      lastStressIdx = i;
-      break;
-    }
-  }
-  return lastStressIdx === -1 ? phonemes : parts.slice(lastStressIdx).join(' ');
-}
-
-function computeRhymeScheme(
-  stanzas: DocumentFull['stanzas'],
-  phonetics: Record<string, WordPhonetics>,
-): {scheme: Record<number, string>; colors: Record<string, string>} {
-  const lineEndings: Array<{lineId: number; word: string}> = [];
-  for (const stanza of stanzas ?? []) {
-    for (const line of stanza.lines) {
-      const words = line.content.split(/\s+/).filter(Boolean);
-      if (words.length > 0) {
-        lineEndings.push({
-          lineId: line.id,
-          word: stripPunctuation(words[words.length - 1]),
-        });
-      }
-    }
-  }
-
-  const groups = new Map<string, number[]>();
-  for (const {lineId, word} of lineEndings) {
-    if (!word) continue;
-    const ph = phonetics[word]?.phonemes;
-    const key = ph ? getRhymeKey(ph) : `__${word}`;
-    const group = groups.get(key) ?? [];
-    group.push(lineId);
-    groups.set(key, group);
-  }
-
-  const scheme: Record<number, string> = {};
-  const colors: Record<string, string> = {};
-  let idx = 0;
-  for (const lineIds of groups.values()) {
-    if (lineIds.length >= 2) {
-      const letter = String.fromCharCode(65 + idx);
-      colors[letter] = RHYME_COLORS[idx % RHYME_COLORS.length];
-      for (const id of lineIds) scheme[id] = letter;
-      idx++;
-    } else {
-      scheme[lineIds[0]] = '-';
-    }
-  }
-
-  return {scheme, colors};
-}
 
 export default function AnalyzeMode() {
   const doc = useEditorStore(s => s.document);

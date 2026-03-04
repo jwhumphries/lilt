@@ -1,85 +1,11 @@
 import type {DocumentFull} from '../../api/documents';
 import {useAnalyzeStore} from '../../store/analyzeStore';
+import {stripPunctuation, getFirstConsonantSound, STOP_WORDS} from '../../utils/analysis';
 
 type Line = DocumentFull['stanzas'][0]['lines'][0];
 
 interface Props {
   line: Line;
-}
-
-function stripPunctuation(word: string): string {
-  return word.replace(/[^a-zA-Z'-]/g, '').toLowerCase();
-}
-
-const STOP_WORDS = new Set([
-  'a',
-  'an',
-  'the',
-  'and',
-  'or',
-  'but',
-  'of',
-  'in',
-  'on',
-  'at',
-  'to',
-  'for',
-  'is',
-  'it',
-  'by',
-  'as',
-  'if',
-  'so',
-  'no',
-  'not',
-  'nor',
-  'be',
-  'am',
-  'are',
-  'was',
-  'were',
-  'do',
-  'did',
-  'has',
-  'had',
-  'my',
-  'his',
-  'her',
-  'its',
-  'our',
-  'your',
-  'we',
-  'he',
-  'she',
-  'me',
-  'him',
-  'us',
-  'i',
-]);
-
-const VOWEL_PHONEMES = new Set([
-  'AA',
-  'AE',
-  'AH',
-  'AO',
-  'AW',
-  'AY',
-  'EH',
-  'ER',
-  'EY',
-  'IH',
-  'IY',
-  'OW',
-  'OY',
-  'UH',
-  'UW',
-]);
-
-function getFirstConsonantSound(phonemes: string | null): string | null {
-  if (!phonemes) return null;
-  const first = phonemes.split(' ')[0].replace(/[012]$/, '');
-  if (VOWEL_PHONEMES.has(first)) return null;
-  return first;
 }
 
 export default function AnalyzeLine({line}: Props) {
