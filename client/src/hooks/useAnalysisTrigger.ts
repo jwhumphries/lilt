@@ -78,10 +78,12 @@ export function useAnalysisTrigger() {
     setLoading(true);
     try {
       const {words: newPhonetics} = await analyzeWords(uncached);
+      const currentDoc = useEditorStore.getState().document;
+      if (currentDoc?.id !== doc.id) return;
       const current = useAnalyzeStore.getState().phonetics;
       const merged = {...current, ...newPhonetics};
       setPhonetics(merged);
-      const {scheme, colors} = computeRhymeScheme(doc.stanzas, merged);
+      const {scheme, colors} = computeRhymeScheme(currentDoc.stanzas, merged);
       setRhymeScheme(scheme, colors);
     } catch {
       // API failure — skip update
