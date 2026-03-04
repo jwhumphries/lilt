@@ -9,7 +9,11 @@ interface Props {
   wordPositions: WordPosition[];
 }
 
-export default function AnnotationOverlay({lineId, content, wordPositions}: Props) {
+export default function AnnotationOverlay({
+  lineId,
+  content,
+  wordPositions,
+}: Props) {
   const {phonetics, rhymeScheme, rhymeColors, overlays} = useAnalyzeStore();
   const prevWordsRef = useRef<string[]>([]);
 
