@@ -1,0 +1,59 @@
+import {useState, useCallback, useRef} from 'react';
+
+export interface WordPosition {
+  word: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export function measureWordPositions(element: HTMLElement): WordPosition[] {
+  const textNode = element.firstChild;
+  if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return [];
+
+  const text = textNode.textContent ?? '';
+  const words = text.split(/(\s+)/);
+  const positions: WordPosition[] = [];
+  let charOffset = 0;
+
+  const range = document.createRange();
+  for (const segment of words) {
+    if (/^\s+$/.test(segment) || segment === '') {
+      charOffset += segment.length;
+      continue;
+    }
+    range.setStart(textNode, charOffset);
+    range.setEnd(textNode, charOffset + segment.length);
+    const rect = range.getBoundingClientRect();
+    const parentRect = element.getBoundingClientRect();
+    positions.push({
+      word: segment,
+      left: rect.left - parentRect.left,
+      top: rect.top - parentRect.top,
+      width: rect.width,
+      height: rect.height,
+    });
+    charOffset += segment.length;
+  }
+
+  return positions;
+}
+
+export function useWordPositions() {
+  const [positions, setPositions] = useState<WordPosition[]>([]);
+  const rafRef = useRef<number>(0);
+
+  const measure = useCallback((element: HTMLElement | null) => {
+    cancelAnimationFrame(rafRef.current);
+    if (!element) {
+      setPositions([]);
+      return;
+    }
+    rafRef.current = requestAnimationFrame(() => {
+      setPositions(measureWordPositions(element));
+    });
+  }, []);
+
+  return {positions, measure};
+}
