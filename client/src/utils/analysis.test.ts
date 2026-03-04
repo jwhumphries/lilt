@@ -29,7 +29,10 @@ test('computeRhymeScheme groups rhyming endings', () => {
   };
   const stanzas = [
     {
-      id: 1, title: null, position: 1, document_id: 1,
+      id: 1,
+      title: null,
+      position: 1,
+      document_id: 1,
       lines: [
         {id: 100, content: 'the cat', position: 1, stanza_id: 1},
         {id: 101, content: 'the mat', position: 2, stanza_id: 1},
@@ -58,8 +61,8 @@ test('findAlliterations marks words sharing first consonant sound', () => {
     play: {syllable_count: 1, stress_pattern: '1', phonemes: 'P L EY1'},
   };
   const result = findAlliterations(words, phonetics);
-  expect(result[0]).toBe(true);  // cats
-  expect(result[1]).toBe(true);  // come
+  expect(result[0]).toBe(true); // cats
+  expect(result[1]).toBe(true); // come
   expect(result[2]).toBe(false); // to (stop word)
   expect(result[3]).toBe(false); // play
 });

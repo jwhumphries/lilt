@@ -1,6 +1,10 @@
 import type {DocumentFull} from '../../api/documents';
 import {useAnalyzeStore} from '../../store/analyzeStore';
-import {stripPunctuation, getFirstConsonantSound, STOP_WORDS} from '../../utils/analysis';
+import {
+  stripPunctuation,
+  getFirstConsonantSound,
+  STOP_WORDS,
+} from '../../utils/analysis';
 
 type Line = DocumentFull['stanzas'][0]['lines'][0];
 
