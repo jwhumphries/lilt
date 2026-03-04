@@ -13,15 +13,17 @@ export default function OverlayPanel() {
   const {overlays, toggleOverlay} = useAnalyzeStore();
 
   return (
-    <div className="flex flex-wrap gap-2 mb-6">
+    <div className="mb-6 flex flex-wrap gap-2">
       {OVERLAY_LABELS.map(({key, label}) => (
         <button
           key={key}
+          type="button"
+          aria-pressed={!!overlays[key]}
           onClick={() => toggleOverlay(key)}
-          className={`text-xs px-3 py-1 rounded-full border transition-colors ${
+          className={`rounded-full border px-3 py-1 text-xs transition-colors ${
             overlays[key]
-              ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]'
-              : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[var(--color-primary)]'
+              ? 'border-primary bg-primary text-white'
+              : 'border-border bg-surface text-text-muted hover:border-primary'
           }`}
         >
           {label}

@@ -14,6 +14,7 @@ interface EditorState {
   setDocument: (doc: DocumentFull | null) => void;
   setMode: (mode: Mode) => void;
   setSaveStatus: (status: SaveStatus) => void;
+  setTitle: (title: string) => void;
   updateLineContent: (
     stanzaId: number,
     lineId: number,
@@ -41,6 +42,11 @@ export const useEditorStore = create<EditorState>(set => ({
   setDocument: document => set({document}),
   setMode: mode => set({mode}),
   setSaveStatus: saveStatus => set({saveStatus}),
+  setTitle: title =>
+    set(state => {
+      if (!state.document) return state;
+      return {document: {...state.document, title}};
+    }),
 
   updateLineContent: (stanzaId, lineId, content) =>
     set(state => {

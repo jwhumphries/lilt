@@ -14,9 +14,9 @@ export default function ProtectedRoute({children}: Props) {
       <div
         role="status"
         aria-live="polite"
-        className="min-h-screen bg-gray-50 flex items-center justify-center"
+        className="min-h-screen bg-bg flex items-center justify-center"
       >
-        <p className="text-gray-400 text-sm">Loading…</p>
+        <p className="text-text-muted text-sm">Loading…</p>
       </div>
     );
   }

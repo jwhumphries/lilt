@@ -50,7 +50,7 @@ const renderPage = () => {
 test('shows loading state then renders document and lines', async () => {
   vi.mocked(docsApi.fetchDocument).mockResolvedValue({document: mockDoc});
   renderPage();
-  expect(screen.getByText(/loading/i)).toBeInTheDocument();
+  expect(screen.getByRole('status')).toBeInTheDocument();
   await waitFor(() => expect(screen.getByText('My Poem')).toBeInTheDocument());
   expect(screen.getByDisplayValue('Hello world')).toBeInTheDocument();
 });

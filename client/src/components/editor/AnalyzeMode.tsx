@@ -8,14 +8,18 @@ import OverlayPanel from './OverlayPanel';
 import AnalyzeLine from './AnalyzeLine';
 
 const RHYME_COLORS = [
-  '#6366f1',
-  '#ec4899',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#8b5cf6',
-  '#06b6d4',
+  'var(--color-rhyme-a)',
+  'var(--color-rhyme-b)',
+  'var(--color-rhyme-c)',
+  'var(--color-rhyme-d)',
+  'var(--color-rhyme-e)',
+  'var(--color-rhyme-f)',
+  'var(--color-rhyme-g)',
 ];
+
+function stripPunctuation(word: string): string {
+  return word.replace(/[^a-zA-Z'-]/g, '').toLowerCase();
+}
 
 function getRhymeKey(phonemes: string): string {
   const parts = phonemes.split(' ');
@@ -40,7 +44,7 @@ function computeRhymeScheme(
       if (words.length > 0) {
         lineEndings.push({
           lineId: line.id,
-          word: words[words.length - 1].toLowerCase(),
+          word: stripPunctuation(words[words.length - 1]),
         });
       }
     }
@@ -48,6 +52,7 @@ function computeRhymeScheme(
 
   const groups = new Map<string, number[]>();
   for (const {lineId, word} of lineEndings) {
+    if (!word) continue;
     const ph = phonetics[word]?.phonemes;
     const key = ph ? getRhymeKey(ph) : `__${word}`;
     const group = groups.get(key) ?? [];
@@ -73,17 +78,18 @@ function computeRhymeScheme(
 }
 
 export default function AnalyzeMode() {
-  const document = useEditorStore(s => s.document);
+  const doc = useEditorStore(s => s.document);
   const {setPhonetics, setRhymeScheme, setLoading, loading} = useAnalyzeStore();
 
   useEffect(() => {
-    if (!document) return;
+    if (!doc) return;
 
     const unique = new Set<string>();
-    for (const stanza of document.stanzas) {
+    for (const stanza of doc.stanzas) {
       for (const line of stanza.lines) {
-        for (const word of line.content.split(/\s+/).filter(Boolean)) {
-          unique.add(word.toLowerCase());
+        for (const raw of line.content.split(/\s+/).filter(Boolean)) {
+          const clean = stripPunctuation(raw);
+          if (clean) unique.add(clean);
         }
       }
     }
@@ -96,7 +102,7 @@ export default function AnalyzeMode() {
       .then(({words}) => {
         if (cancelled) return;
         setPhonetics(words);
-        const {scheme, colors} = computeRhymeScheme(document.stanzas, words);
+        const {scheme, colors} = computeRhymeScheme(doc.stanzas, words);
         setRhymeScheme(scheme, colors);
       })
       .finally(() => {
@@ -106,23 +112,19 @@ export default function AnalyzeMode() {
       cancelled = true;
       setLoading(false);
     };
-  }, [document, setPhonetics, setRhymeScheme, setLoading]);
+  }, [doc, setPhonetics, setRhymeScheme, setLoading]);
 
-  if (!document) return null;
+  if (!doc) return null;
 
   return (
     <div>
       <OverlayPanel />
-      {loading && (
-        <p className="text-sm text-[var(--color-text-muted)] mb-4">
-          Analyzing…
-        </p>
-      )}
-      <div className="space-y-8">
-        {document.stanzas.map(stanza => (
+      {loading && <p className="mb-4 text-sm text-text-muted">Analyzing…</p>}
+      <div className="space-y-10">
+        {doc.stanzas.map(stanza => (
           <div key={stanza.id}>
             {stanza.title && (
-              <p className="text-xs font-medium text-[var(--color-text-muted)] uppercase tracking-wide mb-2">
+              <p className="mb-3 text-xs font-medium uppercase tracking-wide text-text-muted">
                 {stanza.title}
               </p>
             )}

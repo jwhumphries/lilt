@@ -29,8 +29,8 @@ export default function AuthCallbackPage() {
   }, [navigate, setAuth]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <p className="text-gray-400 text-sm">Signing in…</p>
+    <div className="min-h-screen bg-bg flex items-center justify-center">
+      <p className="text-text-muted text-sm">Signing in…</p>
     </div>
   );
 }
