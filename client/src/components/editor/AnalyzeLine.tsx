@@ -11,10 +11,24 @@ function stripPunctuation(word: string): string {
   return word.replace(/[^a-zA-Z'-]/g, '').toLowerCase();
 }
 
-function getFirstPhoneme(phonemes: string | null): string | null {
+const STOP_WORDS = new Set([
+  'a', 'an', 'the', 'and', 'or', 'but', 'of', 'in', 'on', 'at', 'to',
+  'for', 'is', 'it', 'by', 'as', 'if', 'so', 'no', 'not', 'nor', 'be',
+  'am', 'are', 'was', 'were', 'do', 'did', 'has', 'had', 'my', 'his',
+  'her', 'its', 'our', 'your', 'we', 'he', 'she', 'me', 'him', 'us',
+  'i',
+]);
+
+const VOWEL_PHONEMES = new Set([
+  'AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY',
+  'OW', 'OY', 'UH', 'UW',
+]);
+
+function getFirstConsonantSound(phonemes: string | null): string | null {
   if (!phonemes) return null;
-  const first = phonemes.split(' ')[0];
-  return first.replace(/[012]$/, '');
+  const first = phonemes.split(' ')[0].replace(/[012]$/, '');
+  if (VOWEL_PHONEMES.has(first)) return null;
+  return first;
 }
 
 export default function AnalyzeLine({line}: Props) {
@@ -26,9 +40,11 @@ export default function AnalyzeLine({line}: Props) {
     return sum + (phonetics[stripPunctuation(w)]?.syllable_count ?? 0);
   }, 0);
 
-  const firstPhonemes = words.map(w =>
-    getFirstPhoneme(phonetics[stripPunctuation(w)]?.phonemes ?? null),
-  );
+  const allitSounds = words.map(w => {
+    const clean = stripPunctuation(w);
+    if (STOP_WORDS.has(clean)) return null;
+    return getFirstConsonantSound(phonetics[clean]?.phonemes ?? null);
+  });
 
   const rhymeLetter = rhymeScheme[line.id];
   const rhymeColor = rhymeLetter ? rhymeColors[rhymeLetter] : undefined;
@@ -55,11 +71,11 @@ export default function AnalyzeLine({line}: Props) {
         {words.map((word, i) => {
           const clean = stripPunctuation(word);
           const sylCount = phonetics[clean]?.syllable_count ?? null;
-          const fp = firstPhonemes[i];
+          const sound = allitSounds[i];
           const isAllit =
             overlays.alliteration &&
-            fp !== null &&
-            firstPhonemes.some((p, j) => j !== i && p === fp);
+            sound !== null &&
+            allitSounds.some((s, j) => j !== i && s === sound);
 
           return (
             <span
