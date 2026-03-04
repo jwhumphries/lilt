@@ -17,22 +17,11 @@ export default function ModeBar() {
       <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/documents"
-          className="shrink-0 rounded-full p-1.5 text-text-muted transition-colors hover:bg-surface-hover hover:text-text"
-          aria-label="Back to documents"
+          className="shrink-0 font-display text-lg font-bold italic tracking-tight text-primary transition-colors hover:text-primary-hover"
         >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
+          Lilt
         </Link>
+        <span className="text-border">|</span>
         <span className="truncate font-display text-sm font-medium text-text">
           {document?.title ?? ''}
         </span>

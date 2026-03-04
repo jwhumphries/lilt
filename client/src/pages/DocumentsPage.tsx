@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {Link, useNavigate} from 'react-router-dom';
 import {listDocuments, createDocument, deleteDocument} from '../api/documents';
 import type {DocumentSummary} from '../api/documents';
 import {logout} from '../api/auth';
@@ -57,9 +57,12 @@ export default function DocumentsPage() {
   return (
     <div className="min-h-screen">
       <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-4">
-        <h1 className="font-display text-xl font-bold italic tracking-tight text-primary">
+        <Link
+          to="/documents"
+          className="font-display text-xl font-bold italic tracking-tight text-primary transition-colors hover:text-primary-hover"
+        >
           Lilt
-        </h1>
+        </Link>
         <div className="flex items-center gap-3">
           <ThemeSwitcher />
           <span className="text-sm text-text-muted">
