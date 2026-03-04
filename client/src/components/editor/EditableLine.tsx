@@ -99,7 +99,16 @@ const EditableLine = forwardRef<HTMLDivElement, Props>(
     const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
       e.preventDefault();
       const text = e.clipboardData.getData('text/plain');
-      document.execCommand('insertText', false, text);
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(document.createTextNode(text));
+        range.collapse(false);
+      } else if (internalRef.current) {
+        internalRef.current.textContent =
+          (internalRef.current.textContent ?? '') + text;
+      }
       const content = internalRef.current?.textContent ?? '';
       updateLineContent(stanzaId, line.id, content);
       debouncedSave(content);
