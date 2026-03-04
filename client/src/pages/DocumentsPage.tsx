@@ -4,6 +4,7 @@ import {listDocuments, createDocument, deleteDocument} from '../api/documents';
 import type {DocumentSummary} from '../api/documents';
 import {logout} from '../api/auth';
 import {useAuthStore} from '../store/authStore';
+import {Button, Card, Badge, Skeleton, ThemeSwitcher} from '../components/ui';
 
 export default function DocumentsPage() {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
@@ -55,57 +56,49 @@ export default function DocumentsPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="bg-[var(--color-surface)] border-b border-[var(--color-border)] px-6 py-4 flex items-center justify-between">
-        <h1 className="font-display text-xl font-bold italic tracking-tight text-[var(--color-primary)]">
+      <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-4">
+        <h1 className="font-display text-xl font-bold italic tracking-tight text-primary">
           Lilt
         </h1>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-[var(--color-text-muted)]">
+        <div className="flex items-center gap-3">
+          <ThemeSwitcher />
+          <span className="text-sm text-text-muted">
             {user?.display_name ?? user?.username}
           </span>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
-          >
+          <Button variant="ghost" size="sm" onClick={handleLogout}>
             Sign out
-          </button>
+          </Button>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-6 py-8">
-        {error && (
-          <p className="text-[var(--color-danger)] text-sm mb-4">{error}</p>
-        )}
+      <main className="mx-auto max-w-5xl px-6 py-8">
+        {error && <p className="mb-4 text-sm text-danger">{error}</p>}
 
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-medium">Your documents</h2>
-          <button
-            type="button"
-            onClick={handleCreate}
-            disabled={creating}
-            className="bg-[var(--color-primary)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--color-primary-hover)] disabled:opacity-50"
-          >
-            {creating ? 'Creating\u2026' : 'New document'}
-          </button>
+        <div className="mb-6 flex items-center justify-between">
+          <h2 className="font-display text-lg font-medium">Your documents</h2>
+          <Button loading={creating} onClick={() => void handleCreate()}>
+            New document
+          </Button>
         </div>
 
         {loading ? (
-          <p className="text-[var(--color-text-muted)] text-sm">
-            Loading\u2026
-          </p>
+          <div className="space-y-3">
+            {[1, 2, 3].map(i => (
+              <Skeleton key={i} variant="card" height="96px" />
+            ))}
+          </div>
         ) : documents.length === 0 ? (
-          <div className="text-center py-16 text-[var(--color-text-muted)]">
+          <div className="py-16 text-center text-text-muted">
             <p className="text-sm">No documents yet.</p>
             <button
-              onClick={handleCreate}
-              className="mt-2 text-[var(--color-primary)] text-sm hover:underline"
+              onClick={() => void handleCreate()}
+              className="mt-2 text-sm text-primary hover:underline"
             >
               Create your first document
             </button>
           </div>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {documents.map(doc => (
               <DocumentCard
                 key={doc.id}
@@ -140,30 +133,45 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
   };
 
   return (
-    <li
-      onClick={onOpen}
-      className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg px-5 py-4 flex items-center justify-between cursor-pointer hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-primary-light)] transition-colors"
-    >
-      <div>
-        <p className="font-display font-medium text-sm">{doc.title}</p>
-        <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-          {doc.line_count} {doc.line_count === 1 ? 'line' : 'lines'} ·{' '}
-          {doc.word_count} {doc.word_count === 1 ? 'word' : 'words'} · updated{' '}
-          {new Date(doc.updated_at).toLocaleDateString()}
-        </p>
-      </div>
-      <button
-        onClick={handleDelete}
-        onMouseLeave={() => setConfirming(false)}
-        onBlur={() => setConfirming(false)}
-        className={`text-xs px-2 py-1 rounded ${
-          confirming
-            ? 'bg-[var(--color-danger-light)] text-[var(--color-danger)] font-medium'
-            : 'text-[var(--color-text-muted)] hover:text-[var(--color-danger)]'
-        }`}
-      >
-        {confirming ? 'Confirm delete' : 'Delete'}
-      </button>
+    <li>
+      <Card hoverable padding="md" onClick={onOpen}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-base font-medium">{doc.title}</p>
+            {doc.description && (
+              <p className="mt-0.5 truncate text-sm text-text-muted">
+                {doc.description}
+              </p>
+            )}
+            {doc.tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {doc.tags.map(tag => (
+                  <Badge key={tag.id} color={tag.color ?? undefined}>
+                    {tag.name}
+                  </Badge>
+                ))}
+              </div>
+            )}
+            <p className="mt-2 text-xs text-text-muted">
+              {doc.line_count} {doc.line_count === 1 ? 'line' : 'lines'} ·{' '}
+              {doc.word_count} {doc.word_count === 1 ? 'word' : 'words'} ·
+              updated {new Date(doc.updated_at).toLocaleDateString()}
+            </p>
+          </div>
+          <button
+            onClick={handleDelete}
+            onMouseLeave={() => setConfirming(false)}
+            onBlur={() => setConfirming(false)}
+            className={`shrink-0 rounded px-2 py-1 text-xs transition-colors ${
+              confirming
+                ? 'bg-danger-light font-medium text-danger'
+                : 'text-text-muted hover:text-danger'
+            }`}
+          >
+            {confirming ? 'Confirm delete' : 'Delete'}
+          </button>
+        </div>
+      </Card>
     </li>
   );
 }

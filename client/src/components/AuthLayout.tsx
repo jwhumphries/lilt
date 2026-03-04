@@ -15,12 +15,12 @@ interface Props {
 export default function AuthLayout({children}: Props) {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4">
-      {/* Background gradients — rgba values must stay in sync with --color-primary / --color-accent */}
+      {/* Background gradients — derived from theme tokens via color-mix */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 20% 30%, rgba(109, 40, 217, 0.08) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(13, 148, 136, 0.06) 0%, transparent 50%)',
+            'radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--color-primary) 8%, transparent) 0%, transparent 50%), radial-gradient(circle at 80% 70%, color-mix(in srgb, var(--color-accent) 6%, transparent) 0%, transparent 50%)',
         }}
       />
 
@@ -49,12 +49,12 @@ export default function AuthLayout({children}: Props) {
         >
           Lilt
         </h1>
-        <p className="font-body mb-8 text-[var(--color-text-muted)]">
+        <p className="font-body mb-8 text-text-muted">
           Where words find their rhythm.
         </p>
 
         {/* Card */}
-        <div className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+        <div className="w-full rounded-xl border border-border bg-surface p-8 shadow-[0_8px_30px_color-mix(in_srgb,var(--color-text)_4%,transparent)]">
           {children}
         </div>
       </div>

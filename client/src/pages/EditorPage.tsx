@@ -2,6 +2,7 @@ import {useEffect} from 'react';
 import {useParams, useNavigate} from 'react-router-dom';
 import {fetchDocument} from '../api/documents';
 import {useEditorStore} from '../store/editorStore';
+import {Skeleton} from '../components/ui';
 import ModeBar from '../components/editor/ModeBar';
 import WriteMode from '../components/editor/WriteMode';
 import ReorderMode from '../components/editor/ReorderMode';
@@ -30,10 +31,18 @@ export default function EditorPage() {
 
   if (!document) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-[var(--color-text-muted)] text-sm">
-          Loading&hellip;
-        </p>
+      <div className="min-h-screen">
+        <div className="flex items-center justify-between border-b border-border bg-surface px-6 py-3">
+          <Skeleton variant="text" width="120px" />
+          <Skeleton variant="text" width="200px" />
+          <Skeleton variant="text" width="80px" />
+        </div>
+        <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+          <Skeleton variant="text" width="60%" />
+          <Skeleton variant="text" width="80%" />
+          <Skeleton variant="text" width="40%" />
+          <Skeleton variant="text" width="70%" />
+        </div>
       </div>
     );
   }
@@ -41,7 +50,7 @@ export default function EditorPage() {
   return (
     <div className="min-h-screen">
       <ModeBar />
-      <main className="max-w-3xl mx-auto px-6 py-8">
+      <main className="mx-auto max-w-3xl px-6 py-8">
         {mode === 'write' && <WriteMode />}
         {mode === 'reorder' && <ReorderMode />}
         {mode === 'analyze' && <AnalyzeMode />}

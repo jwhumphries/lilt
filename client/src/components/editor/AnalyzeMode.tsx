@@ -7,15 +7,14 @@ import type {DocumentFull} from '../../api/documents';
 import OverlayPanel from './OverlayPanel';
 import AnalyzeLine from './AnalyzeLine';
 
-const RHYME_COLORS = [
-  '#6366f1',
-  '#ec4899',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#8b5cf6',
-  '#06b6d4',
-];
+const RHYME_LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+
+function getRhymeColor(index: number): string {
+  const letter = RHYME_LETTERS[index % RHYME_LETTERS.length];
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(`--color-rhyme-${letter}`)
+    .trim();
+}
 
 function getRhymeKey(phonemes: string): string {
   const parts = phonemes.split(' ');
@@ -61,7 +60,7 @@ function computeRhymeScheme(
   for (const lineIds of groups.values()) {
     if (lineIds.length >= 2) {
       const letter = String.fromCharCode(65 + idx);
-      colors[letter] = RHYME_COLORS[idx % RHYME_COLORS.length];
+      colors[letter] = getRhymeColor(idx);
       for (const id of lineIds) scheme[id] = letter;
       idx++;
     } else {
@@ -73,14 +72,14 @@ function computeRhymeScheme(
 }
 
 export default function AnalyzeMode() {
-  const document = useEditorStore(s => s.document);
+  const doc = useEditorStore(s => s.document);
   const {setPhonetics, setRhymeScheme, setLoading, loading} = useAnalyzeStore();
 
   useEffect(() => {
-    if (!document) return;
+    if (!doc) return;
 
     const unique = new Set<string>();
-    for (const stanza of document.stanzas) {
+    for (const stanza of doc.stanzas) {
       for (const line of stanza.lines) {
         for (const word of line.content.split(/\s+/).filter(Boolean)) {
           unique.add(word.toLowerCase());
@@ -96,7 +95,7 @@ export default function AnalyzeMode() {
       .then(({words}) => {
         if (cancelled) return;
         setPhonetics(words);
-        const {scheme, colors} = computeRhymeScheme(document.stanzas, words);
+        const {scheme, colors} = computeRhymeScheme(doc.stanzas, words);
         setRhymeScheme(scheme, colors);
       })
       .finally(() => {
@@ -106,23 +105,19 @@ export default function AnalyzeMode() {
       cancelled = true;
       setLoading(false);
     };
-  }, [document, setPhonetics, setRhymeScheme, setLoading]);
+  }, [doc, setPhonetics, setRhymeScheme, setLoading]);
 
-  if (!document) return null;
+  if (!doc) return null;
 
   return (
     <div>
       <OverlayPanel />
-      {loading && (
-        <p className="text-sm text-[var(--color-text-muted)] mb-4">
-          Analyzing…
-        </p>
-      )}
-      <div className="space-y-8">
-        {document.stanzas.map(stanza => (
+      {loading && <p className="mb-4 text-sm text-text-muted">Analyzing…</p>}
+      <div className="space-y-10">
+        {doc.stanzas.map(stanza => (
           <div key={stanza.id}>
             {stanza.title && (
-              <p className="text-xs font-medium text-[var(--color-text-muted)] uppercase tracking-wide mb-2">
+              <p className="mb-3 text-xs font-medium uppercase tracking-wide text-text-muted">
                 {stanza.title}
               </p>
             )}
