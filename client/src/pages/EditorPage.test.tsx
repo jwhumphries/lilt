@@ -9,6 +9,7 @@ import type {DocumentFull} from '../api/documents';
 
 vi.mock('../api/documents');
 vi.mock('../api/editor');
+vi.mock('../api/analyze');
 
 const mockDoc: DocumentFull = {
   id: 1,
@@ -52,7 +53,7 @@ test('shows loading state then renders document and lines', async () => {
   renderPage();
   expect(screen.getByRole('status')).toBeInTheDocument();
   await waitFor(() => expect(screen.getByText('My Poem')).toBeInTheDocument());
-  expect(screen.getByDisplayValue('Hello world')).toBeInTheDocument();
+  expect(screen.getByText('Hello world')).toBeInTheDocument();
 });
 
 test('navigates to /documents on fetch error', async () => {

@@ -77,7 +77,7 @@ test('calls onDeleteLine and deleteLine when Backspace on empty line', () => {
   expect(editorApi.deleteLine).toHaveBeenCalledWith(1, 10, 1);
 });
 
-test('strips formatting on paste', () => {
+test('strips formatting on paste by preventing default', () => {
   render(
     <EditableLine
       line={{...mockLine, content: ''}}
@@ -88,7 +88,9 @@ test('strips formatting on paste', () => {
     />,
   );
   const editor = screen.getByRole('textbox');
-  const pasteData = new DataTransfer();
-  pasteData.setData('text/plain', 'pasted text');
-  fireEvent.paste(editor, {clipboardData: pasteData});
+  const prevented = fireEvent.paste(editor, {
+    clipboardData: {getData: () => 'pasted text'},
+  });
+  // fireEvent returns false when preventDefault was called
+  expect(prevented).toBe(false);
 });
