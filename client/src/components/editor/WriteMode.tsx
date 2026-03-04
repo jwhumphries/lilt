@@ -1,9 +1,18 @@
+import {useEffect} from 'react';
 import {useEditorStore} from '../../store/editorStore';
 import StanzaBlock from './StanzaBlock';
+import OverlayPanel from './OverlayPanel';
 import {createStanza, createLine} from '../../api/editor';
+import {useAnalysisTrigger} from '../../hooks/useAnalysisTrigger';
 
 export default function WriteMode() {
   const {document, addStanza} = useEditorStore();
+  const {analyzeAllWords} = useAnalysisTrigger();
+
+  useEffect(() => {
+    void analyzeAllWords();
+  }, [document, analyzeAllWords]);
+
   if (!document) return null;
 
   const handleNewStanza = async () => {
@@ -13,7 +22,7 @@ export default function WriteMode() {
       addStanza({...stanza, lines: [line]});
       setTimeout(() => {
         window.document
-          .querySelector<HTMLTextAreaElement>(`[data-line-id="${line.id}"]`)
+          .querySelector<HTMLDivElement>(`[data-line-id="${line.id}"]`)
           ?.focus();
       }, 0);
     } catch {
@@ -38,6 +47,7 @@ export default function WriteMode() {
 
   return (
     <div className="space-y-10">
+      <OverlayPanel />
       {document.stanzas.map(stanza => (
         <StanzaBlock
           key={stanza.id}
