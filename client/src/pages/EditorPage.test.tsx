@@ -9,7 +9,10 @@ import type {DocumentFull} from '../api/documents';
 
 vi.mock('../api/documents');
 vi.mock('../api/editor');
-vi.mock('../api/analyze');
+vi.mock('../api/analyze', () => ({
+  analyzeWords: vi.fn().mockResolvedValue({words: {}}),
+  getRhymes: vi.fn().mockResolvedValue({rhymes: []}),
+}));
 
 const mockDoc: DocumentFull = {
   id: 1,
