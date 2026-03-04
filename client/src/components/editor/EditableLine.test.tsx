@@ -6,7 +6,25 @@ import {useAnalyzeStore} from '../../store/analyzeStore';
 import * as editorApi from '../../api/editor';
 
 vi.mock('../../api/editor');
-vi.mock('../../api/analyze');
+vi.mock('../../api/analyze', () => ({
+  analyzeWords: vi.fn().mockResolvedValue({words: {}}),
+  getRhymes: vi.fn().mockResolvedValue({rhymes: []}),
+}));
+
+// jsdom doesn't implement Range.getBoundingClientRect
+beforeAll(() => {
+  Range.prototype.getBoundingClientRect = () => ({
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    toJSON: () => '',
+  });
+});
 
 const mockLine = {id: 1, content: 'Hello world', position: 1, stanza_id: 10};
 
