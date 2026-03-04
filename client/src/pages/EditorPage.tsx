@@ -6,7 +6,6 @@ import {Skeleton} from '../components/ui';
 import ModeBar from '../components/editor/ModeBar';
 import WriteMode from '../components/editor/WriteMode';
 import ReorderMode from '../components/editor/ReorderMode';
-import AnalyzeMode from '../components/editor/AnalyzeMode';
 
 export default function EditorPage() {
   const {id} = useParams<{id: string}>();
@@ -53,7 +52,6 @@ export default function EditorPage() {
       <main className="mx-auto max-w-3xl px-6 py-8">
         {mode === 'write' && <WriteMode />}
         {mode === 'reorder' && <ReorderMode />}
-        {mode === 'analyze' && <AnalyzeMode />}
       </main>
     </div>
   );

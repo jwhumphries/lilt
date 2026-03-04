@@ -8,7 +8,6 @@ import {ThemeSwitcher} from '../ui/ThemeSwitcher';
 const MODES: Array<{value: Mode; label: string}> = [
   {value: 'write', label: 'Write'},
   {value: 'reorder', label: 'Reorder'},
-  {value: 'analyze', label: 'Analyze'},
 ];
 
 export default function ModeBar() {
