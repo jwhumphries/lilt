@@ -1,10 +1,13 @@
+import {useState} from 'react';
 import {
   DndContext,
-  closestCorners,
+  DragOverlay,
+  closestCenter,
   KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
+  type DragStartEvent,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import {
@@ -15,20 +18,40 @@ import {
 } from '@dnd-kit/sortable';
 import {useEditorStore} from '../../store/editorStore';
 import {reorderStanzas, reorderLines, moveLine} from '../../api/editor';
-import SortableStanza from './SortableStanza';
+import SortableStanza, {StanzaDragOverlay} from './SortableStanza';
+import {LineDragOverlay} from './SortableLine';
+
+type DragItem =
+  | {type: 'stanza'; id: number}
+  | {type: 'line'; id: number; stanzaId: number};
 
 export default function ReorderMode() {
   const {document, setStanzaOrder, setLineOrder, moveLineToStanza} =
     useEditorStore();
+  const [activeItem, setActiveItem] = useState<DragItem | null>(null);
 
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(PointerSensor, {activationConstraint: {distance: 5}}),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
 
+  const handleDragStart = ({active}: DragStartEvent) => {
+    const type = active.data.current?.type as string;
+    if (type === 'stanza') {
+      setActiveItem({type: 'stanza', id: active.id as number});
+    } else if (type === 'line') {
+      setActiveItem({
+        type: 'line',
+        id: active.id as number,
+        stanzaId: active.data.current?.stanzaId as number,
+      });
+    }
+  };
+
   const handleDragEnd = async ({active, over}: DragEndEvent) => {
+    setActiveItem(null);
     if (!over || !document || active.id === over.id) return;
 
     const activeType = active.data.current?.type as string | undefined;
@@ -57,7 +80,6 @@ export default function ReorderMode() {
           : (over.id as number);
 
       if (fromStanzaId === toStanzaId) {
-        // Reorder within same stanza
         const stanza = document.stanzas.find(s => s.id === fromStanzaId);
         if (!stanza) return;
         const ids = stanza.lines.map(l => l.id);
@@ -73,7 +95,6 @@ export default function ReorderMode() {
           setLineOrder(fromStanzaId, prev);
         }
       } else {
-        // Move line to a different stanza — save original position for rollback.
         const fromStanza = document.stanzas.find(s => s.id === fromStanzaId);
         const lineIdx =
           fromStanza?.lines.findIndex(l => l.id === (active.id as number)) ??
@@ -97,7 +118,6 @@ export default function ReorderMode() {
             afterLineId,
           );
         } catch {
-          // Restore the line to its original position in the original stanza.
           moveLineToStanza(
             active.id as number,
             toStanzaId,
@@ -111,10 +131,26 @@ export default function ReorderMode() {
 
   if (!document) return null;
 
+  const activeStanza =
+    activeItem?.type === 'stanza'
+      ? document.stanzas.find(s => s.id === activeItem.id)
+      : null;
+  const activeLine =
+    activeItem?.type === 'line'
+      ? document.stanzas
+          .flatMap(s => s.lines)
+          .find(l => l.id === activeItem.id)
+      : null;
+  const activeStanzaIndex =
+    activeStanza
+      ? document.stanzas.findIndex(s => s.id === activeStanza.id)
+      : -1;
+
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={closestCenter}
+      onDragStart={handleDragStart}
       onDragEnd={e => void handleDragEnd(e)}
     >
       <SortableContext
@@ -127,6 +163,16 @@ export default function ReorderMode() {
           ))}
         </div>
       </SortableContext>
+
+      <DragOverlay dropAnimation={null}>
+        {activeStanza && (
+          <StanzaDragOverlay
+            stanza={activeStanza}
+            index={activeStanzaIndex}
+          />
+        )}
+        {activeLine && <LineDragOverlay line={activeLine} />}
+      </DragOverlay>
     </DndContext>
   );
 }
