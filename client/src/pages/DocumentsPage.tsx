@@ -124,15 +124,16 @@ interface DocumentCardProps {
 }
 
 function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
-  const [confirming, setConfirming] = useState(false);
+  const [showModal, setShowModal] = useState(false);
 
-  const handleDelete = (e: React.MouseEvent) => {
+  const handleTrashClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (confirming) {
-      onDelete();
-    } else {
-      setConfirming(true);
-    }
+    setShowModal(true);
+  };
+
+  const handleConfirmDelete = () => {
+    setShowModal(false);
+    onDelete();
   };
 
   return (
@@ -162,19 +163,65 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
             </p>
           </div>
           <button
-            onClick={handleDelete}
-            onMouseLeave={() => setConfirming(false)}
-            onBlur={() => setConfirming(false)}
-            className={`shrink-0 rounded px-2 py-1 text-xs transition-colors ${
-              confirming
-                ? 'bg-danger-light font-medium text-danger'
-                : 'text-text-muted hover:text-danger'
-            }`}
+            onClick={handleTrashClick}
+            className="shrink-0 rounded p-1.5 text-text-muted transition-colors hover:text-danger"
+            aria-label="Delete document"
           >
-            {confirming ? 'Confirm delete' : 'Delete'}
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
+            </svg>
           </button>
         </div>
       </Card>
+
+      {showModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          onClick={() => setShowModal(false)}
+        >
+          <div
+            className="mx-4 w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-lg"
+            onClick={e => e.stopPropagation()}
+          >
+            <h3 className="font-display text-base font-semibold text-text">
+              Delete document
+            </h3>
+            <p className="mt-2 text-sm text-text-muted">
+              Are you sure you want to delete &ldquo;{doc.title}&rdquo;? This
+              action cannot be undone.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={handleConfirmDelete}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </li>
   );
 }
