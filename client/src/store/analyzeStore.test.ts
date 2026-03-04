@@ -5,6 +5,13 @@ beforeEach(() => {
     phonetics: {},
     rhymeScheme: {},
     rhymeColors: {},
+    overlays: {
+      syllablesPerWord: false,
+      syllablesPerLine: false,
+      wordsPerLine: false,
+      rhymeScheme: true,
+      alliteration: true,
+    },
     loading: false,
   });
 });

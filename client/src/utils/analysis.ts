@@ -91,6 +91,16 @@ export function getRhymeKey(phonemes: string): string {
   return lastStressIdx === -1 ? phonemes : parts.slice(lastStressIdx).join(' ');
 }
 
+function indexToLabel(idx: number): string {
+  let label = '';
+  let n = idx;
+  do {
+    label = String.fromCharCode(65 + (n % 26)) + label;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return label;
+}
+
 export function computeRhymeScheme(
   stanzas: DocumentFull['stanzas'],
   phonetics: Record<string, WordPhonetics>,
@@ -123,7 +133,7 @@ export function computeRhymeScheme(
   let idx = 0;
   for (const lineIds of groups.values()) {
     if (lineIds.length >= 2) {
-      const letter = String.fromCharCode(65 + idx);
+      const letter = indexToLabel(idx);
       colors[letter] = RHYME_COLORS[idx % RHYME_COLORS.length];
       for (const id of lineIds) scheme[id] = letter;
       idx++;

@@ -64,6 +64,33 @@ test('renders word count when overlay is on', () => {
   expect(screen.getByText('2w')).toBeInTheDocument();
 });
 
+test('renders alliteration highlight when overlay is on', () => {
+  useAnalyzeStore.setState({
+    phonetics: {
+      cats: {syllable_count: 1, stress_pattern: '1', phonemes: 'K AE1 T S'},
+      come: {syllable_count: 1, stress_pattern: '1', phonemes: 'K AH1 M'},
+    },
+    overlays: {
+      syllablesPerWord: false,
+      syllablesPerLine: false,
+      wordsPerLine: false,
+      rhymeScheme: false,
+      alliteration: true,
+    },
+  });
+  const {container} = render(
+    <AnnotationOverlay
+      lineId={100}
+      content="cats come"
+      wordPositions={[
+        {word: 'cats', left: 0, top: 0, width: 30, height: 20},
+        {word: 'come', left: 40, top: 0, width: 30, height: 20},
+      ]}
+    />,
+  );
+  expect(container.querySelectorAll('.bg-highlight')).toHaveLength(2);
+});
+
 test('does not render annotations when all overlays are off', () => {
   useAnalyzeStore.setState({
     overlays: {

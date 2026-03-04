@@ -36,6 +36,9 @@ export function useAnalysisTrigger() {
       try {
         const {words: newPhonetics} = await analyzeWords(uncached);
         mergePhonetics(newPhonetics);
+      } catch {
+        // API failure — skip update, cached data remains valid
+        return;
       } finally {
         pendingRef.current = false;
       }
@@ -75,10 +78,13 @@ export function useAnalysisTrigger() {
     setLoading(true);
     try {
       const {words: newPhonetics} = await analyzeWords(uncached);
-      const merged = {...phonetics, ...newPhonetics};
+      const current = useAnalyzeStore.getState().phonetics;
+      const merged = {...current, ...newPhonetics};
       setPhonetics(merged);
       const {scheme, colors} = computeRhymeScheme(doc.stanzas, merged);
       setRhymeScheme(scheme, colors);
+    } catch {
+      // API failure — skip update
     } finally {
       setLoading(false);
     }

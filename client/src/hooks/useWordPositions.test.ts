@@ -1,6 +1,7 @@
 import {measureWordPositions} from './useWordPositions';
 
 // jsdom doesn't implement Range.getBoundingClientRect — polyfill it
+const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
 beforeAll(() => {
   Range.prototype.getBoundingClientRect = () => ({
     x: 0,
@@ -13,6 +14,9 @@ beforeAll(() => {
     left: 0,
     toJSON: () => '',
   });
+});
+afterAll(() => {
+  Range.prototype.getBoundingClientRect = originalGetBoundingClientRect;
 });
 
 test('measureWordPositions returns empty array for empty text', () => {

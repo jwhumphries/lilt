@@ -20,7 +20,8 @@ interface Props {
 
 const EditableLine = forwardRef<HTMLDivElement, Props>(
   ({line, stanzaId, documentId, onEnter, onEnterEmpty, onDeleteLine}, ref) => {
-    const {updateLineContent, removeLine, setSaveStatus} = useEditorStore();
+    const {updateLineContent, removeLine, addLine, setSaveStatus} =
+      useEditorStore();
     const internalRef = useRef<HTMLDivElement>(null);
     const {positions, measure} = useWordPositions();
     const {triggerAnalysis} = useAnalysisTrigger();
@@ -86,7 +87,10 @@ const EditableLine = forwardRef<HTMLDivElement, Props>(
         e.preventDefault();
         onDeleteLine();
         removeLine(stanzaId, line.id);
-        void deleteLine(documentId, stanzaId, line.id);
+        deleteLine(documentId, stanzaId, line.id).catch(() => {
+          addLine(stanzaId, line);
+          setSaveStatus('error');
+        });
       } else if (e.key === ' ' || e.key === 'Tab') {
         // Trigger analysis on whitespace (after the character is inserted)
         setTimeout(() => {

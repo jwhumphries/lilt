@@ -18,11 +18,16 @@ export default function AnnotationOverlay({
   const prevWordsRef = useRef<string[]>([]);
 
   const words = content.split(/\s+/).filter(Boolean);
-  const alliterations = findAlliterations(words, phonetics);
+  const alliterations = overlays.alliteration
+    ? findAlliterations(words, phonetics)
+    : [];
 
-  const lineSyllables = words.reduce((sum, w) => {
-    return sum + (phonetics[stripPunctuation(w)]?.syllable_count ?? 0);
-  }, 0);
+  const lineSyllables =
+    overlays.syllablesPerLine || overlays.syllablesPerWord
+      ? words.reduce((sum, w) => {
+          return sum + (phonetics[stripPunctuation(w)]?.syllable_count ?? 0);
+        }, 0)
+      : 0;
 
   const rhymeLetter = rhymeScheme[lineId];
   const rhymeColor = rhymeLetter ? rhymeColors[rhymeLetter] : undefined;

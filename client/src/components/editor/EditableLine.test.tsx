@@ -12,6 +12,7 @@ vi.mock('../../api/analyze', () => ({
 }));
 
 // jsdom doesn't implement Range.getBoundingClientRect
+const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
 beforeAll(() => {
   Range.prototype.getBoundingClientRect = () => ({
     x: 0,
@@ -24,6 +25,9 @@ beforeAll(() => {
     left: 0,
     toJSON: () => '',
   });
+});
+afterAll(() => {
+  Range.prototype.getBoundingClientRect = originalGetBoundingClientRect;
 });
 
 const mockLine = {id: 1, content: 'Hello world', position: 1, stanza_id: 10};

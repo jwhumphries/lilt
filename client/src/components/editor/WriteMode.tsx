@@ -11,7 +11,7 @@ export default function WriteMode() {
 
   useEffect(() => {
     void analyzeAllWords();
-  }, [document, analyzeAllWords]);
+  }, [document?.id, analyzeAllWords]);
 
   if (!document) return null;
 
