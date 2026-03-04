@@ -69,6 +69,7 @@ export default function ModeBar() {
           />
         ) : (
           <button
+            type="button"
             onClick={startEditing}
             className="min-w-0 truncate border-b border-transparent font-display text-sm font-medium text-text transition-colors hover:border-text-muted"
             title="Click to edit title"
@@ -82,6 +83,7 @@ export default function ModeBar() {
         {MODES.map(({value, label}) => (
           <button
             key={value}
+            type="button"
             onClick={() => setMode(value)}
             className={`rounded-md px-3 py-1 text-sm transition-colors ${
               mode === value

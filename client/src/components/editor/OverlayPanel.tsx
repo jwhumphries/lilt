@@ -17,6 +17,8 @@ export default function OverlayPanel() {
       {OVERLAY_LABELS.map(({key, label}) => (
         <button
           key={key}
+          type="button"
+          aria-pressed={!!overlays[key]}
           onClick={() => toggleOverlay(key)}
           className={`rounded-full border px-3 py-1 text-xs transition-colors ${
             overlays[key]

@@ -16,7 +16,10 @@ test('renders a button with accessible label', () => {
 
 test('toggles theme on click', async () => {
   render(<ThemeSwitcher />);
-  const btn = screen.getByRole('button');
+  const btn = screen.getByRole('button', {name: /switch to dark mode/i});
   await userEvent.click(btn);
   expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  expect(
+    screen.getByRole('button', {name: /switch to light mode/i}),
+  ).toBeInTheDocument();
 });

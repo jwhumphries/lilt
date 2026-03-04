@@ -2,9 +2,10 @@ import type {HTMLAttributes, ReactNode} from 'react';
 
 type Padding = 'sm' | 'md' | 'lg';
 
-interface Props extends HTMLAttributes<HTMLDivElement> {
+interface Props extends HTMLAttributes<HTMLElement> {
   hoverable?: boolean;
   padding?: Padding;
+  href?: string;
   children: ReactNode;
 }
 
@@ -18,18 +19,33 @@ export function Card({
   hoverable = false,
   padding = 'md',
   className = '',
+  href,
+  onClick,
   children,
   ...rest
 }: Props) {
+  const cls = `rounded-lg border border-border bg-surface ${paddingClasses[padding]} ${
+    hoverable
+      ? 'cursor-pointer transition-all hover:border-primary/40 hover:shadow-sm hover:bg-surface-hover'
+      : ''
+  } ${className}`;
+
+  if (href) {
+    return (
+      <a href={href} className={cls} onClick={onClick} {...rest}>
+        {children}
+      </a>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={cls} {...rest}>
+        {children}
+      </button>
+    );
+  }
   return (
-    <div
-      className={`rounded-lg border border-border bg-surface ${paddingClasses[padding]} ${
-        hoverable
-          ? 'cursor-pointer transition-all hover:border-primary/40 hover:shadow-sm hover:bg-surface-hover'
-          : ''
-      } ${className}`}
-      {...rest}
-    >
+    <div className={cls} {...rest}>
       {children}
     </div>
   );

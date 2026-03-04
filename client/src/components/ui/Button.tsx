@@ -44,7 +44,12 @@ export function Button({
       {...rest}
     >
       {loading && (
-        <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+        <svg
+          aria-hidden="true"
+          className="h-4 w-4 animate-spin"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
           <circle
             className="opacity-25"
             cx="12"

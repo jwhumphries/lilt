@@ -31,7 +31,7 @@ export default function EditorPage() {
 
   if (!document) {
     return (
-      <div className="min-h-screen">
+      <div role="status" aria-label="Loading" className="min-h-screen">
         <div className="flex items-center justify-between border-b border-border bg-surface px-6 py-3">
           <Skeleton variant="text" width="120px" />
           <Skeleton variant="text" width="200px" />

@@ -85,12 +85,23 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
         ))}
       </div>
       <button
+        type="button"
         onClick={handleDeleteStanza}
-        className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 text-xs text-text-muted/50 hover:text-danger transition-opacity"
+        aria-label="Remove stanza"
+        className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 focus:opacity-100 focus:outline-none focus:ring-1 focus:ring-danger text-xs text-text-muted/50 hover:text-danger transition-opacity"
       >
         Remove stanza
       </button>
-      {deleteError && <p className="mt-1 text-xs text-danger">{deleteError}</p>}
+      {deleteError && (
+        <p
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+          className="mt-1 text-xs text-danger"
+        >
+          {deleteError}
+        </p>
+      )}
     </div>
   );
 }

@@ -137,7 +137,9 @@ export default function ReorderMode() {
       : null;
   const activeLine =
     activeItem?.type === 'line'
-      ? document.stanzas.flatMap(s => s.lines).find(l => l.id === activeItem.id)
+      ? (document.stanzas
+          .find(s => s.id === activeItem.stanzaId)
+          ?.lines.find(l => l.id === activeItem.id) ?? null)
       : null;
   const activeStanzaIndex = activeStanza
     ? document.stanzas.findIndex(s => s.id === activeStanza.id)

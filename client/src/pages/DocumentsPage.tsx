@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {listDocuments, createDocument, deleteDocument} from '../api/documents';
 import type {DocumentSummary} from '../api/documents';
@@ -94,6 +94,7 @@ export default function DocumentsPage() {
           <div className="py-16 text-center text-text-muted">
             <p className="text-sm">No documents yet.</p>
             <button
+              type="button"
               onClick={() => void handleCreate()}
               className="mt-2 text-sm text-primary hover:underline"
             >
@@ -125,16 +126,37 @@ interface DocumentCardProps {
 
 function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
   const [showModal, setShowModal] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const trashRef = useRef<HTMLButtonElement>(null);
+  const headingId = `delete-dialog-${doc.id}`;
 
   const handleTrashClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowModal(true);
   };
 
+  const closeModal = () => {
+    setShowModal(false);
+    trashRef.current?.focus();
+  };
+
   const handleConfirmDelete = () => {
     setShowModal(false);
     onDelete();
   };
+
+  useEffect(() => {
+    if (showModal) dialogRef.current?.focus();
+  }, [showModal]);
+
+  useEffect(() => {
+    if (!showModal) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [showModal]);
 
   return (
     <li>
@@ -163,11 +185,14 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
             </p>
           </div>
           <button
+            ref={trashRef}
+            type="button"
             onClick={handleTrashClick}
             className="shrink-0 rounded p-1.5 text-text-muted transition-colors hover:text-danger"
             aria-label="Delete document"
           >
             <svg
+              aria-hidden="true"
               width="16"
               height="16"
               viewBox="0 0 24 24"
@@ -190,13 +215,21 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
       {showModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-          onClick={() => setShowModal(false)}
+          onClick={closeModal}
         >
           <div
-            className="mx-4 w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-lg"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={headingId}
+            tabIndex={-1}
+            className="mx-4 w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-lg focus:outline-none"
             onClick={e => e.stopPropagation()}
           >
-            <h3 className="font-display text-base font-semibold text-text">
+            <h3
+              id={headingId}
+              className="font-display text-base font-semibold text-text"
+            >
               Delete document
             </h3>
             <p className="mt-2 text-sm text-text-muted">
@@ -204,11 +237,7 @@ function DocumentCard({document: doc, onOpen, onDelete}: DocumentCardProps) {
               action cannot be undone.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowModal(false)}
-              >
+              <Button variant="ghost" size="sm" onClick={closeModal}>
                 Cancel
               </Button>
               <Button variant="danger" size="sm" onClick={handleConfirmDelete}>

@@ -1,9 +1,10 @@
 import {useEffect} from 'react';
-import {useTheme, applyTheme, THEME_STORAGE_KEY} from '../../hooks/useTheme';
+import {useTheme, applyTheme} from '../../hooks/useTheme';
 
 function SunIcon() {
   return (
     <svg
+      aria-hidden="true"
       fill="none"
       height="16"
       stroke="currentColor"
@@ -29,6 +30,7 @@ function SunIcon() {
 function MoonIcon() {
   return (
     <svg
+      aria-hidden="true"
       fill="none"
       height="16"
       stroke="currentColor"
@@ -51,9 +53,7 @@ export function ThemeSwitcher() {
   }, [theme]);
 
   const toggleTheme = () => {
-    const next = theme === 'light' ? 'dark' : 'light';
-    applyTheme(next);
-    window.dispatchEvent(new StorageEvent('storage', {key: THEME_STORAGE_KEY}));
+    applyTheme(theme === 'light' ? 'dark' : 'light');
   };
 
   const isDark = theme === 'dark';
