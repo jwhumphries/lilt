@@ -7,13 +7,18 @@ import type {DocumentFull} from '../../api/documents';
 import OverlayPanel from './OverlayPanel';
 import AnalyzeLine from './AnalyzeLine';
 
-const RHYME_LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+const RHYME_COLORS = [
+  'var(--color-rhyme-a)',
+  'var(--color-rhyme-b)',
+  'var(--color-rhyme-c)',
+  'var(--color-rhyme-d)',
+  'var(--color-rhyme-e)',
+  'var(--color-rhyme-f)',
+  'var(--color-rhyme-g)',
+];
 
-function getRhymeColor(index: number): string {
-  const letter = RHYME_LETTERS[index % RHYME_LETTERS.length];
-  return getComputedStyle(document.documentElement)
-    .getPropertyValue(`--color-rhyme-${letter}`)
-    .trim();
+function stripPunctuation(word: string): string {
+  return word.replace(/[^a-zA-Z'-]/g, '').toLowerCase();
 }
 
 function getRhymeKey(phonemes: string): string {
@@ -39,7 +44,7 @@ function computeRhymeScheme(
       if (words.length > 0) {
         lineEndings.push({
           lineId: line.id,
-          word: words[words.length - 1].toLowerCase(),
+          word: stripPunctuation(words[words.length - 1]),
         });
       }
     }
@@ -47,6 +52,7 @@ function computeRhymeScheme(
 
   const groups = new Map<string, number[]>();
   for (const {lineId, word} of lineEndings) {
+    if (!word) continue;
     const ph = phonetics[word]?.phonemes;
     const key = ph ? getRhymeKey(ph) : `__${word}`;
     const group = groups.get(key) ?? [];
@@ -60,7 +66,7 @@ function computeRhymeScheme(
   for (const lineIds of groups.values()) {
     if (lineIds.length >= 2) {
       const letter = String.fromCharCode(65 + idx);
-      colors[letter] = getRhymeColor(idx);
+      colors[letter] = RHYME_COLORS[idx % RHYME_COLORS.length];
       for (const id of lineIds) scheme[id] = letter;
       idx++;
     } else {
@@ -81,8 +87,9 @@ export default function AnalyzeMode() {
     const unique = new Set<string>();
     for (const stanza of doc.stanzas) {
       for (const line of stanza.lines) {
-        for (const word of line.content.split(/\s+/).filter(Boolean)) {
-          unique.add(word.toLowerCase());
+        for (const raw of line.content.split(/\s+/).filter(Boolean)) {
+          const clean = stripPunctuation(raw);
+          if (clean) unique.add(clean);
         }
       }
     }

@@ -7,6 +7,10 @@ interface Props {
   line: Line;
 }
 
+function stripPunctuation(word: string): string {
+  return word.replace(/[^a-zA-Z'-]/g, '').toLowerCase();
+}
+
 function getFirstPhoneme(phonemes: string | null): string | null {
   if (!phonemes) return null;
   const first = phonemes.split(' ')[0];
@@ -19,11 +23,11 @@ export default function AnalyzeLine({line}: Props) {
   const words = line.content.split(/\s+/).filter(Boolean);
   const lineWordCount = words.length;
   const lineSyllables = words.reduce((sum, w) => {
-    return sum + (phonetics[w.toLowerCase()]?.syllable_count ?? 0);
+    return sum + (phonetics[stripPunctuation(w)]?.syllable_count ?? 0);
   }, 0);
 
   const firstPhonemes = words.map(w =>
-    getFirstPhoneme(phonetics[w.toLowerCase()]?.phonemes ?? null),
+    getFirstPhoneme(phonetics[stripPunctuation(w)]?.phonemes ?? null),
   );
 
   const rhymeLetter = rhymeScheme[line.id];
@@ -49,8 +53,8 @@ export default function AnalyzeLine({line}: Props) {
 
       <div className="flex flex-1 flex-wrap gap-x-1.5 gap-y-3 font-body text-lg leading-relaxed">
         {words.map((word, i) => {
-          const lw = word.toLowerCase();
-          const sylCount = phonetics[lw]?.syllable_count ?? null;
+          const clean = stripPunctuation(word);
+          const sylCount = phonetics[clean]?.syllable_count ?? null;
           const fp = firstPhonemes[i];
           const isAllit =
             overlays.alliteration &&
