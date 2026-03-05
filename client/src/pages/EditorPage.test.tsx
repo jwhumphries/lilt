@@ -13,6 +13,9 @@ vi.mock('../api/analyze', () => ({
   analyzeWords: vi.fn().mockResolvedValue({words: {}}),
   getRhymes: vi.fn().mockResolvedValue({rhymes: []}),
 }));
+vi.mock('../components/ui/ThemeSwitcher', () => ({
+  ThemeSwitcher: () => null,
+}));
 
 const mockDoc: DocumentFull = {
   id: 1,

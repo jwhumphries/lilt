@@ -46,6 +46,8 @@ export default function AnnotationOverlay({
     overlays.rhymeScheme ||
     overlays.alliteration;
 
+  const firstWordTop = wordPositions.length > 0 ? wordPositions[0].top : 0;
+
   if (!hasAnyOverlay || words.length === 0) return null;
 
   return (
@@ -55,7 +57,7 @@ export default function AnnotationOverlay({
         <div
           data-annotation
           className="absolute left-0 flex w-10 flex-col items-end pr-1.5 text-xs tabular-nums"
-          style={{top: 6}}
+          style={{top: firstWordTop + 6}}
         >
           {overlays.wordsPerLine && (
             <span className="leading-none text-text-muted">
