@@ -30,7 +30,9 @@ export function measureWordPositions(element: HTMLElement): WordPosition[] {
       continue;
     }
     const rect = range.getBoundingClientRect();
-    const parentRect = element.getBoundingClientRect();
+    const parentRect = (
+      element.offsetParent ?? element
+    ).getBoundingClientRect();
     positions.push({
       word: segment,
       left: rect.left - parentRect.left,

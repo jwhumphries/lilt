@@ -22,25 +22,21 @@ export function findUncachedWords(
 
 export function useAnalysisTrigger() {
   const pendingRef = useRef(false);
+  const queuedContentRef = useRef<string | null>(null);
 
-  const triggerAnalysis = useCallback(async (content: string) => {
-    if (pendingRef.current) return;
-
+  const runAnalysis = useCallback(async (content: string) => {
     const words = content.split(/\s+/).filter(Boolean);
     const {phonetics, mergePhonetics, setRhymeScheme} =
       useAnalyzeStore.getState();
     const uncached = findUncachedWords(words, phonetics);
 
     if (uncached.length > 0) {
-      pendingRef.current = true;
       try {
         const {words: newPhonetics} = await analyzeWords(uncached);
         mergePhonetics(newPhonetics);
       } catch {
         // API failure — skip update, cached data remains valid
         return;
-      } finally {
-        pendingRef.current = false;
       }
     }
 
@@ -52,6 +48,28 @@ export function useAnalysisTrigger() {
       setRhymeScheme(scheme, colors);
     }
   }, []);
+
+  const triggerAnalysis = useCallback(
+    async (content: string) => {
+      if (pendingRef.current) {
+        queuedContentRef.current = content;
+        return;
+      }
+
+      pendingRef.current = true;
+      try {
+        await runAnalysis(content);
+      } finally {
+        pendingRef.current = false;
+        const queued = queuedContentRef.current;
+        if (queued !== null) {
+          queuedContentRef.current = null;
+          void triggerAnalysis(queued);
+        }
+      }
+    },
+    [runAnalysis],
+  );
 
   const analyzeAllWords = useCallback(async () => {
     const doc = useEditorStore.getState().document;

@@ -50,13 +50,23 @@ export default function AnnotationOverlay({
 
   return (
     <>
-      {/* Word count — left margin */}
-      {overlays.wordsPerLine && (
+      {/* Left gutter — word count + syllable total stacked */}
+      {(overlays.wordsPerLine || overlays.syllablesPerLine) && (
         <div
           data-annotation
-          className="absolute left-0 top-0 w-10 -translate-x-full pr-2 text-right text-xs leading-relaxed tabular-nums text-text-muted"
+          className="absolute left-0 flex w-10 flex-col items-end pr-1.5 text-xs tabular-nums"
+          style={{top: 6}}
         >
-          {words.length}w
+          {overlays.wordsPerLine && (
+            <span className="leading-none text-text-muted">
+              {words.length}w
+            </span>
+          )}
+          {overlays.syllablesPerLine && (
+            <span className="leading-none text-primary/60">
+              {lineSyllables}σ
+            </span>
+          )}
         </div>
       )}
 
@@ -93,7 +103,7 @@ export default function AnnotationOverlay({
                 className={`absolute text-xs leading-none text-primary/60 ${animClass}`}
                 style={{
                   left: pos.left + pos.width / 2,
-                  top: pos.top + pos.height + 2,
+                  top: pos.top + pos.height * 0.85,
                   transform: 'translateX(-50%)',
                   pointerEvents: 'none',
                 }}
@@ -104,27 +114,6 @@ export default function AnnotationOverlay({
           </span>
         );
       })}
-
-      {/* Syllable total — after last word */}
-      {overlays.syllablesPerLine && wordPositions.length > 0 && (
-        <span
-          data-annotation
-          className="absolute text-xs leading-none tabular-nums text-primary/60"
-          style={{
-            left:
-              wordPositions[wordPositions.length - 1].left +
-              wordPositions[wordPositions.length - 1].width +
-              8,
-            top:
-              wordPositions[wordPositions.length - 1].top +
-              wordPositions[wordPositions.length - 1].height +
-              2,
-            pointerEvents: 'none',
-          }}
-        >
-          /{lineSyllables}
-        </span>
-      )}
 
       {/* Rhyme badge — right side */}
       {overlays.rhymeScheme && rhymeLetter && rhymeLetter !== '-' && (

@@ -62,6 +62,11 @@ const EditableLine = forwardRef<HTMLDivElement, Props>(
 
     const debouncedSave = useDebounce(saveToApi, 2000);
 
+    const debouncedAnalysis = useDebounce(
+      (content: string) => void triggerAnalysis(content),
+      500,
+    );
+
     const handleInput = () => {
       const el = internalRef.current;
       if (!el) return;
@@ -69,6 +74,7 @@ const EditableLine = forwardRef<HTMLDivElement, Props>(
       updateLineContent(stanzaId, line.id, content);
       debouncedSave(content);
       measure(el);
+      debouncedAnalysis(content);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -91,12 +97,6 @@ const EditableLine = forwardRef<HTMLDivElement, Props>(
           addLine(stanzaId, line);
           setSaveStatus('error');
         });
-      } else if (e.key === ' ' || e.key === 'Tab') {
-        // Trigger analysis on whitespace (after the character is inserted)
-        setTimeout(() => {
-          const content = internalRef.current?.textContent ?? '';
-          void triggerAnalysis(content);
-        }, 0);
       }
     };
 
@@ -131,9 +131,9 @@ const EditableLine = forwardRef<HTMLDivElement, Props>(
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           suppressContentEditableWarning
-          className="w-full bg-transparent font-body text-lg leading-relaxed text-text focus:outline-none"
+          className="w-full bg-transparent font-body text-lg text-text focus:outline-none"
           data-placeholder="…"
-          style={{minHeight: '1.75rem'}}
+          style={{minHeight: '1.75rem', lineHeight: 2}}
         />
         <AnnotationOverlay
           lineId={line.id}
