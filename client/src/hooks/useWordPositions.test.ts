@@ -1,4 +1,4 @@
-import {measureWordPositions} from './useWordPositions';
+import {measureWordPositions, measureLineGroupedPositions} from './useWordPositions';
 
 // jsdom doesn't implement Range.getBoundingClientRect — polyfill it
 const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
@@ -41,4 +41,50 @@ test('measureWordPositions returns positions for each word', () => {
   expect(result[0]).toHaveProperty('width');
   expect(result[0]).toHaveProperty('height');
   document.body.removeChild(div);
+});
+
+describe('measureLineGroupedPositions', () => {
+  test('returns empty array for empty text', () => {
+    const el = document.createElement('div');
+    el.textContent = '';
+    expect(measureLineGroupedPositions(el)).toEqual([]);
+  });
+
+  test('groups single line', () => {
+    const el = document.createElement('div');
+    el.textContent = 'hello world';
+    const groups = measureLineGroupedPositions(el);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].words).toHaveLength(2);
+    expect(groups[0].words[0].word).toBe('hello');
+    expect(groups[0].words[1].word).toBe('world');
+  });
+
+  test('groups multiple lines separated by newlines', () => {
+    const el = document.createElement('div');
+    el.textContent = 'line one\nline two';
+    const groups = measureLineGroupedPositions(el);
+    expect(groups).toHaveLength(2);
+    expect(groups[0].words).toHaveLength(2);
+    expect(groups[1].words).toHaveLength(2);
+    expect(groups[0].words[0].word).toBe('line');
+    expect(groups[1].words[0].word).toBe('line');
+  });
+
+  test('handles blank lines (stanza breaks)', () => {
+    const el = document.createElement('div');
+    el.textContent = 'first\n\nsecond';
+    const groups = measureLineGroupedPositions(el);
+    expect(groups).toHaveLength(3);
+    expect(groups[0].words).toHaveLength(1);
+    expect(groups[1].words).toHaveLength(0); // blank line
+    expect(groups[2].words).toHaveLength(1);
+  });
+
+  test('each group has lineIndex', () => {
+    const el = document.createElement('div');
+    el.textContent = 'a\nb\nc';
+    const groups = measureLineGroupedPositions(el);
+    expect(groups.map(g => g.lineIndex)).toEqual([0, 1, 2]);
+  });
 });
