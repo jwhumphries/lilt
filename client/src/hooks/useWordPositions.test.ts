@@ -1,4 +1,7 @@
-import {measureWordPositions, measureLineGroupedPositions} from './useWordPositions';
+import {
+  measureWordPositions,
+  measureLineGroupedPositions,
+} from './useWordPositions';
 
 // jsdom doesn't implement Range.getBoundingClientRect — polyfill it
 const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;

@@ -3,7 +3,11 @@ import {useEditorStore} from '../../store/editorStore';
 import {useDebounce} from '../../hooks/useDebounce';
 import {useLineGroupedPositions} from '../../hooks/useWordPositions';
 import {useAnalysisTrigger} from '../../hooks/useAnalysisTrigger';
-import {serializeDocument, parseText, diffDocument} from '../../utils/documentText';
+import {
+  serializeDocument,
+  parseText,
+  diffDocument,
+} from '../../utils/documentText';
 import type {DiffOp} from '../../utils/documentText';
 import {
   createStanza,

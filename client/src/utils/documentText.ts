@@ -12,7 +12,12 @@ export function parseText(text: string): string[][] {
 
 export type DiffOp =
   | {type: 'updateLine'; stanzaId: number; lineId: number; content: string}
-  | {type: 'createLine'; stanzaId: number; content: string; afterLineId: number | undefined}
+  | {
+      type: 'createLine';
+      stanzaId: number;
+      content: string;
+      afterLineId: number | undefined;
+    }
   | {type: 'deleteLine'; stanzaId: number; lineId: number}
   | {type: 'createStanza'; lines: string[]}
   | {type: 'deleteStanza'; stanzaId: number};

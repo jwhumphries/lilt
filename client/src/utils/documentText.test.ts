@@ -29,18 +29,14 @@ describe('serializeDocument', () => {
           title: null,
           position: 0,
           document_id: 1,
-          lines: [
-            {id: 1, content: 'line one', position: 0, stanza_id: 1},
-          ],
+          lines: [{id: 1, content: 'line one', position: 0, stanza_id: 1}],
         },
         {
           id: 2,
           title: null,
           position: 1,
           document_id: 1,
-          lines: [
-            {id: 3, content: 'line two', position: 0, stanza_id: 2},
-          ],
+          lines: [{id: 3, content: 'line two', position: 0, stanza_id: 2}],
         },
       ],
     } as DocumentFull;
@@ -81,7 +77,9 @@ describe('parseText', () => {
 });
 
 describe('diffDocument', () => {
-  const baseLine = (overrides: Partial<DocumentFull['stanzas'][0]['lines'][0]>) => ({
+  const baseLine = (
+    overrides: Partial<DocumentFull['stanzas'][0]['lines'][0]>,
+  ) => ({
     id: 0,
     content: '',
     position: 0,
@@ -154,9 +152,7 @@ describe('diffDocument', () => {
     } as DocumentFull;
     const parsed = [['first']];
     const ops = diffDocument(parsed, doc);
-    expect(ops).toEqual([
-      {type: 'deleteLine', stanzaId: 1, lineId: 11},
-    ]);
+    expect(ops).toEqual([{type: 'deleteLine', stanzaId: 1, lineId: 11}]);
   });
 
   test('detects new stanza', () => {
@@ -169,9 +165,7 @@ describe('diffDocument', () => {
     } as DocumentFull;
     const parsed = [['first'], ['new stanza']];
     const ops = diffDocument(parsed, doc);
-    expect(ops).toEqual([
-      {type: 'createStanza', lines: ['new stanza']},
-    ]);
+    expect(ops).toEqual([{type: 'createStanza', lines: ['new stanza']}]);
   });
 
   test('detects stanza deletion', () => {
@@ -187,8 +181,6 @@ describe('diffDocument', () => {
     } as DocumentFull;
     const parsed = [['first']];
     const ops = diffDocument(parsed, doc);
-    expect(ops).toEqual([
-      {type: 'deleteStanza', stanzaId: 2},
-    ]);
+    expect(ops).toEqual([{type: 'deleteStanza', stanzaId: 2}]);
   });
 });

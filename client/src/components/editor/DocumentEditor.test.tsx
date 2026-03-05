@@ -1,4 +1,12 @@
-import {describe, test, expect, beforeEach, beforeAll, afterAll, vi} from 'vitest';
+import {
+  describe,
+  test,
+  expect,
+  beforeEach,
+  beforeAll,
+  afterAll,
+  vi,
+} from 'vitest';
 import {render, screen} from '@testing-library/react';
 import DocumentEditor from './DocumentEditor';
 import {useEditorStore} from '../../store/editorStore';

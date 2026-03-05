@@ -51,9 +51,7 @@ export interface LineGroup {
   words: WordPosition[];
 }
 
-export function measureLineGroupedPositions(
-  element: HTMLElement,
-): LineGroup[] {
+export function measureLineGroupedPositions(element: HTMLElement): LineGroup[] {
   const textNode = element.firstChild;
   if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return [];
 
@@ -65,9 +63,7 @@ export function measureLineGroupedPositions(
   let charOffset = 0;
 
   const range = document.createRange();
-  const parentRect = (
-    element.offsetParent ?? element
-  ).getBoundingClientRect();
+  const parentRect = (element.offsetParent ?? element).getBoundingClientRect();
 
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
     const lineText = lines[lineIndex];
