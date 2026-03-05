@@ -63,6 +63,15 @@ test('moveLineToStanza moves a line between stanzas', () => {
   expect(stanzas[1].lines[1].id).toBe(100);
 });
 
+test('mode is write after initialization', () => {
+  expect(useEditorStore.getState().mode).toBe('write');
+});
+
+test('setMode switches to reorder', () => {
+  useEditorStore.getState().setMode('reorder');
+  expect(useEditorStore.getState().mode).toBe('reorder');
+});
+
 test('moveLineToStanza inserts after specified line', () => {
   useEditorStore.getState().moveLineToStanza(101, 10, 20, 200);
   const lines = useEditorStore.getState().document!.stanzas[1].lines;

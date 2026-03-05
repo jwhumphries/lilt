@@ -1,6 +1,6 @@
 import {useRef, useState} from 'react';
 import type {DocumentFull} from '../../api/documents';
-import LineEditor from './LineEditor';
+import EditableLine from './EditableLine';
 import {createLine, deleteLine, deleteStanza} from '../../api/editor';
 import {useEditorStore} from '../../store/editorStore';
 
@@ -14,7 +14,7 @@ interface Props {
 
 export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
   const {addLine, removeLine, removeStanza} = useEditorStore();
-  const lineRefs = useRef<Map<number, HTMLTextAreaElement>>(new Map());
+  const lineRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const focusLine = (lineId: number) => {
@@ -69,7 +69,7 @@ export default function StanzaBlock({stanza, documentId, onNewStanza}: Props) {
       )}
       <div className="space-y-0.5">
         {stanza.lines.map(line => (
-          <LineEditor
+          <EditableLine
             key={line.id}
             line={line}
             stanzaId={stanza.id}

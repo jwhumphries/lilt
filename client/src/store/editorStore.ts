@@ -4,7 +4,7 @@ import type {DocumentFull} from '../api/documents';
 type Stanza = DocumentFull['stanzas'][0];
 type Line = Stanza['lines'][0];
 
-export type Mode = 'write' | 'reorder' | 'analyze';
+export type Mode = 'write' | 'reorder';
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 interface EditorState {
