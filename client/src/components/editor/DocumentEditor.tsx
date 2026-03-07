@@ -85,6 +85,48 @@ export default function DocumentEditor() {
     500,
   );
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const el = editorRef.current;
+      if (!el || !el.firstChild) return;
+
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+
+      // Calculate cursor offset in the full text
+      const range = sel.getRangeAt(0);
+      const preRange = document.createRange();
+      preRange.selectNodeContents(el);
+      preRange.setEnd(range.startContainer, range.startOffset);
+      const startOffset = preRange.toString().length;
+
+      // If there's a selection, get end offset too
+      preRange.setEnd(range.endContainer, range.endOffset);
+      const endOffset = sel.isCollapsed
+        ? startOffset
+        : preRange.toString().length;
+
+      // Splice \n into text
+      const text = el.textContent ?? '';
+      const before = text.slice(0, startOffset);
+      const after = text.slice(endOffset);
+      const newText = before + '\n' + after;
+      el.textContent = newText;
+
+      // Place cursor after the \n
+      if (el.firstChild) {
+        const newRange = document.createRange();
+        newRange.setStart(el.firstChild, startOffset + 1);
+        newRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+      }
+
+      handleInput();
+    }
+  };
+
   const handleInput = () => {
     const el = editorRef.current;
     if (!el || !doc) return;
@@ -174,10 +216,17 @@ export default function DocumentEditor() {
         contentEditable
         role="textbox"
         onInput={handleInput}
+        onKeyDown={handleKeyDown}
         onPaste={handlePaste}
         suppressContentEditableWarning
-        className="w-full bg-transparent font-body text-lg text-text focus:outline-none"
-        style={{whiteSpace: 'pre-wrap', minHeight: '10rem', lineHeight: 2}}
+        className="bg-transparent font-body text-lg text-text focus:outline-none"
+        style={{
+          whiteSpace: 'pre-wrap',
+          minHeight: '10rem',
+          lineHeight: 1.75,
+          width: 'max-content',
+          minWidth: '100%',
+        }}
       />
       {groups.map((group, i) => {
         const lineMeta = allTextLines[i];
