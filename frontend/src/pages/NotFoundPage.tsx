@@ -1,15 +1,17 @@
-import {Link} from 'react-router';
+import {PageLink} from '../components/PageLink';
 
 export function NotFoundPage() {
   return (
-    <section className="py-12 text-center">
-      <h1 className="text-3xl font-bold">Page not found</h1>
-      <p className="mt-2 text-base-content/70">
-        There is nothing at this address.
-      </p>
-      <Link to="/" className="btn btn-primary mt-6">
-        Back to writing
-      </Link>
-    </section>
+    <div className="page">
+      <section className="sheet">
+        <h1 className="doc-title">Page not found</h1>
+        <p className="mb-8 font-body text-lg">
+          There is nothing at this address.
+        </p>
+        <PageLink to="/" className="btn btn-primary">
+          Back to writing
+        </PageLink>
+      </section>
+    </div>
   );
 }

@@ -1,8 +1,14 @@
-import {screen} from '@testing-library/react';
+import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {describe, expect, it} from 'vitest';
+import {BrowserRouter} from 'react-router';
+import {afterEach, describe, expect, it} from 'vitest';
 import {App} from './App';
 import {renderWithProviders} from './test/utils';
+
+afterEach(() => {
+  Reflect.deleteProperty(document, 'startViewTransition');
+  window.history.replaceState(null, '', '/');
+});
 
 describe('App routes', () => {
   it('renders the not-found page for an unknown path', () => {
@@ -22,5 +28,28 @@ describe('App routes', () => {
     expect(
       await screen.findByRole('heading', {name: 'Lilt'}),
     ).toBeInTheDocument();
+  });
+
+  it('has the new page ready when a view transition captures it', async () => {
+    const user = userEvent.setup();
+    let captured: string | null = null;
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: (update: () => void) => {
+        update();
+        captured = document.body.textContent;
+        return {ready: Promise.resolve()};
+      },
+    });
+    window.history.replaceState(null, '', '/missing');
+    render(
+      <BrowserRouter useTransitions={false}>
+        <App />
+      </BrowserRouter>,
+    );
+
+    await user.click(screen.getByRole('link', {name: 'Back to writing'}));
+
+    expect(captured).toBe('Lilt');
   });
 });
