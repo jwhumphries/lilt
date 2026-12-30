@@ -8,7 +8,7 @@ import (
 )
 
 var (
-	wordPattern    = regexp.MustCompile(`['’]?[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*['’]?`)
+	wordPattern    = regexp.MustCompile(`['’]?(?:[\p{L}\p{N}]\p{M}*)+(?:['’](?:[\p{L}\p{N}]\p{M}*)+)*['’]?`)
 	headingPattern = regexp.MustCompile(`^\[[^\[\]]+\]$`)
 )
 

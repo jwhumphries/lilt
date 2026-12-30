@@ -3,8 +3,6 @@ package lyrics
 import (
 	_ "embed"
 	"encoding/json"
-	"errors"
-	"io/fs"
 	"testing"
 
 	"github.com/spf13/afero"
@@ -38,9 +36,6 @@ func TestCountMatchesFixture(t *testing.T) {
 
 func TestFixtureMatchesReference(t *testing.T) {
 	want, err := afero.ReadFile(afero.NewOsFs(), "../../docs/reference/counts.json")
-	if errors.Is(err, fs.ErrNotExist) {
-		t.Skip("docs/ is not in the Dagger source")
-	}
 	if err != nil {
 		t.Fatalf("read reference: %v", err)
 	}
