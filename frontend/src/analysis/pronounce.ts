@@ -4,19 +4,22 @@ import type {Pronunciation} from './types';
 /** Each word's pronunciations as written in cmudict, such as `AH0 B AH1 V`. */
 export type RawDictionary = ReadonlyMap<string, readonly string[]>;
 
+/** Adds one line of cmudict.dict. */
+export function addEntry(dictionary: Map<string, string[]>, line: string) {
+  const comment = line.indexOf(' #');
+  const entry = (comment < 0 ? line : line.slice(0, comment)).trim();
+  const space = entry.indexOf(' ');
+  if (space < 0) return;
+  const word = entry.slice(0, space).replace(/\(\d\)$/, '');
+  const phones = entry.slice(space + 1);
+  const known = dictionary.get(word);
+  if (known) known.push(phones);
+  else dictionary.set(word, [phones]);
+}
+
 export function parseDictionary(text: string): RawDictionary {
   const dictionary = new Map<string, string[]>();
-  for (const line of text.split('\n')) {
-    const comment = line.indexOf(' #');
-    const entry = (comment < 0 ? line : line.slice(0, comment)).trim();
-    const space = entry.indexOf(' ');
-    if (space < 0) continue;
-    const word = entry.slice(0, space).replace(/\(\d\)$/, '');
-    const phones = entry.slice(space + 1);
-    const known = dictionary.get(word);
-    if (known) known.push(phones);
-    else dictionary.set(word, [phones]);
-  }
+  for (const line of text.split('\n')) addEntry(dictionary, line);
   return dictionary;
 }
 

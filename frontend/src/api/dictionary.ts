@@ -1,4 +1,5 @@
 import dictionaryUrl from '../assets/cmudict.txt.gz?url';
+import {createSlicer} from '../dictionary/slices';
 
 const ENTRY = /^\S+(?: [A-Z]+[0-2]?)+\n/;
 
@@ -18,5 +19,18 @@ async function unzip(blob: Blob): Promise<string> {
   const [first, second] = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   if (first !== 0x1f || second !== 0x8b) return blob.text();
   const stream = blob.stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Response(stream).text();
+  return readText(stream);
+}
+
+// Decodes in slices: Response.text() holds the main thread for over 5 ms.
+async function readText(stream: ReadableStream<BufferSource>): Promise<string> {
+  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  const yieldIfDue = createSlicer();
+  let text = '';
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) return text;
+    text += value;
+    await yieldIfDue();
+  }
 }

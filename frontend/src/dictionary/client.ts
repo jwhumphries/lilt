@@ -1,88 +1,58 @@
-import {guess} from '../analysis';
+import {guess, pronounce} from '../analysis';
 import type {Lexicon, Pronunciation} from '../analysis';
-import type {DictionaryMessage, DictionaryRequest} from './protocol';
+import {fetchDictionary} from '../api/dictionary';
+import {buildDictionary} from './build';
 
 export interface DictionaryOptions {
-  /** Called after `lexicon` gains words, never from inside `request`. */
-  onUpdate: () => void;
-  /** Called once if the dictionary cannot load; words then become guesses. */
+  /** Called once, when `lexicon` starts to answer: after `onError` if any. */
+  onReady: () => void;
+  /** Called if the dictionary cannot load; every word is then a guess. */
   onError: () => void;
 }
 
 export interface Dictionary {
+  /** Answers nothing until ready, then every word. */
   lexicon: Lexicon;
-  request(words: string[]): void;
   dispose(): void;
 }
 
-function startWorker(): Worker {
-  return new Worker(new URL('./dictionary.worker.ts', import.meta.url), {
-    type: 'module',
-  });
-}
-
 export function createDictionary(
-  {onUpdate, onError}: DictionaryOptions,
-  createWorker: () => Worker = startWorker,
+  {onReady, onError}: DictionaryOptions,
+  load: () => Promise<string> = fetchDictionary,
 ): Dictionary {
   const answers = new Map<string, Pronunciation>();
-  const pending = new Set<string>();
-  const worker = createWorker();
-  let nextId = 1;
-  let failed = false;
-  let disposed = false;
+  const disposal = new AbortController();
+  const {signal} = disposal;
+  let lookup: ((word: string) => Pronunciation) | null = null;
 
-  function guessPending() {
-    if (disposed || pending.size === 0) return;
-    for (const word of pending) answers.set(word, guess(word));
-    pending.clear();
-    onUpdate();
+  async function start() {
+    try {
+      const text = await load();
+      signal.throwIfAborted();
+      const dictionary = await buildDictionary(text, signal);
+      lookup = word => pronounce(word, dictionary);
+    } catch (error) {
+      if (signal.aborted) return;
+      console.error(error);
+      lookup = guess;
+      onError();
+    }
+    if (!signal.aborted) onReady();
   }
-
-  function fail() {
-    if (failed || disposed) return;
-    failed = true;
-    worker.terminate();
-    onError();
-    guessPending();
-  }
-
-  worker.addEventListener('error', fail);
-  worker.addEventListener(
-    'message',
-    ({data}: MessageEvent<DictionaryMessage>) => {
-      if (failed || disposed) return;
-      if ('failed' in data) {
-        fail();
-        return;
-      }
-      for (const [word, pronunciation] of data.entries) {
-        answers.set(word, pronunciation);
-        pending.delete(word);
-      }
-      onUpdate();
-    },
-  );
+  void start();
 
   return {
-    lexicon: {get: word => answers.get(word)},
-    request(words) {
-      if (disposed) return;
-      const fresh = [...new Set(words)].filter(
-        word => !answers.has(word) && !pending.has(word),
-      );
-      if (fresh.length === 0) return;
-      for (const word of fresh) pending.add(word);
-      if (failed) {
-        queueMicrotask(guessPending);
-        return;
-      }
-      const message: DictionaryRequest = {id: nextId++, words: fresh};
-      worker.postMessage(message);
+    lexicon: {
+      get(word) {
+        if (!lookup) return undefined;
+        let answer = answers.get(word);
+        if (!answer) {
+          answer = lookup(word);
+          answers.set(word, answer);
+        }
+        return answer;
+      },
     },
-    dispose() {
-      disposed = true;
-      worker.terminate();
-    },
+    dispose: () => disposal.abort(),
   };
 }

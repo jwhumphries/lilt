@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {normalize, tokenize, wordsIn} from '.';
+import {normalize, tokenize} from '.';
 
 describe('tokenize', () => {
   it('gives UTF-16 offsets that slice back to each token', () => {
@@ -31,12 +31,4 @@ describe('tokenize', () => {
 
 it('normalizes apostrophes, case and accents', () => {
   expect(normalize('‘CAFÉ’')).toBe("'cafe'");
-});
-
-it('lists the distinct words of lyric lines', () => {
-  expect(wordsIn('[Chorus]\nLove, my love\n\nMY café')).toEqual([
-    'love',
-    'my',
-    'cafe',
-  ]);
 });

@@ -1,5 +1,5 @@
 export {analyze} from './analyze';
-export {guess, parseDictionary, pronounce} from './pronounce';
+export {addEntry, guess, parseDictionary, pronounce} from './pronounce';
 export type {RawDictionary} from './pronounce';
 export {parseStanzas, serializeStanzas} from './stanzas';
 export type {Stanza} from './stanzas';
@@ -11,5 +11,5 @@ export type {
   Source,
   WordAnalysis,
 } from './types';
-export {normalize, tokenize, wordsIn} from './words';
+export {normalize, tokenize} from './words';
 export type {Token} from './words';

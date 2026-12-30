@@ -7,8 +7,8 @@ export interface Pronunciation {
 }
 
 /**
- * Pronunciations by normalised word. A lexicon may gain words but must never
- * change an answer it has given: analyze() caches finished lines against it.
+ * Pronunciations by normalised word. A lexicon may start to answer later but
+ * must never change an answer: analyze() caches finished lines against it.
  */
 export interface Lexicon {
   get(word: string): Pronunciation | undefined;

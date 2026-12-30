@@ -1,5 +1,3 @@
-import {headingText} from './stanzas';
-
 export interface Token {
   from: number;
   to: number;
@@ -23,14 +21,4 @@ export function normalize(word: string): string {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/\p{M}/gu, '');
-}
-
-/** The distinct normalised words of the lyric lines, in order. */
-export function wordsIn(content: string): string[] {
-  const words = new Set<string>();
-  for (const line of content.split('\n')) {
-    if (headingText(line) !== null) continue;
-    for (const {text} of tokenize(line)) words.add(normalize(text));
-  }
-  return [...words];
 }

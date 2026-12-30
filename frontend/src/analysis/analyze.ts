@@ -77,7 +77,7 @@ const caches = new WeakMap<Lexicon, Map<string, CachedLine>>();
 
 /**
  * Lines whose words are all answered are kept until they leave the document.
- * The others are redone each time, so a lexicon can fill up in place.
+ * The others are redone each time, so a lexicon can start to answer later.
  */
 export function analyze(content: string, lexicon: Lexicon): LineAnalysis[] {
   const before = caches.get(lexicon);
