@@ -149,8 +149,9 @@ decides. The tests load `vectors.json` and check every entry.
 ### 6.1 Words
 
 Tokenise with
-`/['’]?[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*['’]?/gu`. Hyphens separate words, so
-`heart-broken` is two. Keep each token's offsets for drawing.
+`/['’]?(?:[\p{L}\p{N}]\p{M}*)+(?:['’](?:[\p{L}\p{N}]\p{M}*)+)*['’]?/gu`. Combining
+marks stay with their letter; the reference lacks that detail. Hyphens separate
+words, so `heart-broken` is two. Keep each token's offsets for drawing.
 
 Normalise for lookup: curly apostrophes to `'`, lower case, NFKD, drop
 combining marks. `café` becomes `cafe`.
@@ -521,13 +522,17 @@ verifier in a 10-minute `HttpOnly`, `SameSite=Lax` cookie signed with
 code, then:
 
 1. A known (provider, subject): sign in.
-2. Signed in already: link it to this account.
+2. Signed in already: link it to this account. If case 1 also applies and the
+   identity belongs to someone else, change nothing and redirect to
+   `/settings?error=already_linked`.
 3. The provider's email is verified and matches a user whose email is
    verified: link and sign in.
 4. It matches a user whose email is **not** verified: the provider has proved
-   who owns the address. Remove that user's password, passkeys and sessions,
-   mark the email verified, then link and sign in. This stops someone from
-   registering another person's address in advance.
+   who owns the address. Remove every way in that existed before (password,
+   passkeys, other identities, sessions, emailed tokens, ceremonies), mark
+   the email verified, then link and sign in. This stops someone from
+   registering another person's address in advance and keeping a way in.
+   Documents stay.
 5. No verified email: redirect to `/login?error=no_verified_email`.
 6. Otherwise create the user.
 
@@ -623,7 +628,7 @@ Another user's object is 404. CSRF is Echo's `Sec-Fetch-Site` check. Raise
 | POST `/api/auth/reset/confirm` | `{token, password}` | 204; 400 |
 | POST `/api/auth/verify` | `{token}` | 204; 400 |
 | GET `/api/me` | | 200 User |
-| PATCH `/api/me` | `{displayName?, email?}` | 200 User; a new email is unverified |
+| PATCH `/api/me` | `{displayName?, email?}` | 200 User; with mail on, a new email takes effect when its link is opened, so a typo cannot hand the account to a stranger; with mail off it changes at once, unverified |
 | DELETE `/api/me` | `{confirm: <email>}` | 204, deletes everything |
 | POST `/api/me/verify` | | 204, sends the link again |
 | PUT `/api/me/password` | `{current?, password}` | 204; `current` needed if one is set; ends other sessions |
