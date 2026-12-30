@@ -718,6 +718,10 @@ Write each page as a plain controlled form. Say what went wrong and what to do.
 
 ### 9.6 Running it
 
+Lilt lives at `https://lilt.jwhlabs.dev`; `LILT_BASE_URL` is that address in
+production. Passkeys are bound to the hostname, so it must not change after
+launch. The owner adds the Cloudflare DNS record.
+
 Config, prefix `LILT_`: `BASE_URL`, `COOKIE_KEY` (32 random bytes, base64,
 required when `SECURE_COOKIES` is true), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PORT` (587),
