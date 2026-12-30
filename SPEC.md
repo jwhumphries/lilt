@@ -89,7 +89,7 @@ Do not add the `codemirror` bundle, a state library, `motion` or `animate.css`.
 ```
 frontend/src/
   analysis/        pure functions; no React, DOM or CodeMirror imports
-  dictionary/      dictionary.worker.ts, client.ts
+  dictionary/      client.ts
   editor/          CodeMirror extensions and EditorPane.tsx
   reorder/         ReorderPane.tsx, moves.ts
   commands/        registry.ts, CommandPalette.tsx, keys.ts
@@ -103,7 +103,7 @@ frontend/src/
 Convention traps in this stack:
 
 - `fetch` is allowed only in `src/api/`. The dictionary fetch lives in
-  `src/api/dictionary.ts` and the worker imports it.
+  `src/api/dictionary.ts` and `dictionary/client.ts` imports it.
 - No default exports; `interface` for object shapes; no enums.
 - React Router wraps navigation in `startTransition`, which breaks view
   transitions. Use `<BrowserRouter useTransitions={false}>` with `flushSync`.
@@ -164,8 +164,9 @@ Source: `cmusphinx/cmudict` at commit
 126,052 words, 9,114 alternates, BSD-style licence. Commit it gzipped as
 `assets/cmudict.txt.gz` (about 915 KB) with its `LICENSE` beside it. Import it
 with `?url` so it is hashed and cached forever. The server sends it as gzip
-data with no `Content-Encoding`; the worker unzips it with
-`DecompressionStream('gzip')`.
+data with no `Content-Encoding`; `fetchDictionary` unzips it with
+`DecompressionStream('gzip')`. Vite's dev server does set the header, so skip
+the unzip when the bytes are not gzip.
 
 File format: `word PH ON EMES`, alternates as `word(2) ...`, comments after
 ` #`. Vowel phonemes end in a stress digit: 1 primary, 2 secondary, 0 none.
@@ -270,22 +271,37 @@ interface Lexicon { get(word: string): Pronunciation | undefined } // normalised
 function analyze(content: string, lexicon: Lexicon): LineAnalysis[];
 ```
 
-Cache per-line results by line text and drop the cache when the lexicon
-changes. Rhyme groups are recomputed for the whole document on each change.
+Cache per-line results by line text, per lexicon, for lines whose words all
+have an answer. Answers never change once given, so the cache needs no reset.
+Rhyme groups are recomputed for the whole document on each change.
 Budget: under 4 ms at the 95th percentile for one edit in a 500-line document.
 
-A word missing from the lexicon (`undefined`: not looked up yet) draws no
-marks and leaves the line's counts blank until it arrives.
+Before the dictionary is ready the lexicon answers `undefined` for every word,
+and there are no marks, rhymes or counts. `syllables === 0 && !approximate`
+means the line has no counts to show: draw nothing in its gutter.
 
-### 6.8 Dictionary worker
+### 6.8 Loading the dictionary
 
-The worker loads the dictionary at start and holds the map. The page sends
-`{id, words}` and gets `{id, entries: Array<[string, Pronunciation]>}`; the
-worker does the whole lookup in 6.2. `client.ts` keeps answered words in a
-`Map`, sends only new words in one batch per change, and calls back when
-answers arrive. If the dictionary fails to load, every word is a `guess`, the
-bottom bar says "Rhymes unavailable. Reload to try again.", and typing is
-unaffected.
+Lookups are synchronous, so a half-typed word never makes counts or rhyme
+colours blink. There is no worker.
+
+```ts
+function createDictionary(opts: {onReady: () => void; onError: () => void}): {
+  lexicon: Lexicon;
+  dispose(): void;
+};
+```
+
+`createDictionary` fetches the file and builds the map of 6.2 on the main
+thread, in slices of under 5 ms that yield between them, so typing during
+start-up is never blocked. Until it is done, `lexicon.get` returns `undefined`
+for every word. After that it answers every word at once and remembers the
+answer.
+
+`onReady` fires once, never from inside `createDictionary`. If the dictionary
+fails to load, `onError` fires first, every word is a `guess`, the bottom bar
+says "Rhymes unavailable. Reload to try again.", and typing is unaffected.
+`dispose` stops the build and silences both callbacks.
 
 ## 7. Look
 
@@ -351,8 +367,8 @@ app keys, `history()`, `drawSelection()`, `EditorView.lineWrapping`,
 check on, autocorrect and autocapitalise off, `aria-label="Lyrics"`.
 
 - **Analysis field.** A `StateField` holds `LineAnalysis[]`. It recomputes on
-  document changes and on a `lexiconUpdated` effect sent when the worker
-  answers. That effect must not enter undo history.
+  document changes and on a `lexiconReady` effect sent from `onReady` (6.8).
+  That effect must not enter undo history.
 - **Marks.** One `Decoration.mark` per word, `position: relative` and never
   `inline-block`, which would break wrapping. The count is `::after` with
   `content: attr(data-syllables)`, prefixed `~` when guessed. Stress dots are
@@ -702,6 +718,10 @@ Write each page as a plain controlled form. Say what went wrong and what to do.
 
 ### 9.6 Running it
 
+Lilt lives at `https://lilt.jwhlabs.dev`; `LILT_BASE_URL` is that address in
+production. Passkeys are bound to the hostname, so it must not change after
+launch. The owner adds the Cloudflare DNS record.
+
 Config, prefix `LILT_`: `BASE_URL`, `COOKIE_KEY` (32 random bytes, base64,
 required when `SECURE_COOKIES` is true), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PORT` (587),
@@ -752,7 +772,7 @@ is inserted without a keypress, and text is sent only when asked for.
 
 | Feature | Route | Notes |
 |---|---|---|
-| Rhymes for a word | none | From the dictionary worker, by rhyme key |
+| Rhymes for a word | none | From the dictionary, by rhyme key |
 | Ranked rhymes | POST `/api/ai/rhymes` | Ranks up to 100 local candidates by fit with the text |
 | Other versions of a line | POST `/api/ai/lines` | Asks for 12, shows up to 5 that pass |
 | Finish the line | POST `/api/ai/complete` | Given a target syllable count |
@@ -793,7 +813,7 @@ The scaffold already contains every Phase 1 package, so no task changes
 | 1.1 | Scaffold: remove the Rails app, `task new` spa, attested pushes, CI | the repo | | `task check` passes; a push signs its tree; CI skips the checks |
 | 1.2 | Theme, fonts, layout, bottom bar shell, view transitions (7) | `index.css`, `index.html`, `components/` except Scratchpad, `lib/transition.ts` | 1.1 | Matches the mockup in both themes |
 | 1.3 | Analysis (5, 6.1 to 6.7) | `analysis/` | 1.1 | Every vector passes; speed budget measured |
-| 1.4 | Dictionary asset, worker, client (6.2, 6.8) | `dictionary/`, `assets/`, `api/dictionary.ts` | 1.1, `lookup` from 1.3 | Real words resolve in a browser; failure path works |
+| 1.4 | Dictionary asset and client (6.2, 6.8) | `dictionary/`, `assets/`, `api/dictionary.ts` | 1.1, `lookup` from 1.3 | Real words resolve in a browser; failure path works |
 | 1.5 | Draft and settings storage (8.8), replacing the template's `useTheme` | `storage/`, `hooks/` | 1.1 | Survives reload, bad data and a full disk |
 | 1.6 | Editor, overlays, gutters, vim (8.1 to 8.4) | `editor/`, `pages/EditorPage.tsx` | 1.2, 1.3, 1.4, 1.5 | Vim list in 8.4 tested; no lag at 500 lines |
 | 1.7 | Commands and keys (8.3, 8.7) | `commands/` | 1.6 | Every action reachable by key and palette |
