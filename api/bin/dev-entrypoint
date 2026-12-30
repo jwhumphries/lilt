@@ -1,8 +1,0 @@
-#!/bin/sh
-set -e
-
-echo "→ Running db:prepare..."
-bundle exec rails db:prepare
-
-echo "→ Starting server..."
-exec "$@"
