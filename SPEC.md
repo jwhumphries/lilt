@@ -334,8 +334,9 @@ sideways.
 
 **Motion.** Switching Write and Reorder: view transition, 12px slide and fade,
 200ms. Changing pages: 30px, 350ms. Easing `cubic-bezier(0.4, 0, 0.2, 1)`; the
-bar holds still (`view-transition-name`). Set the new state before starting
-the transition so keys pressed during it act on the new screen. Typing,
+bar holds still (`view-transition-name`). Update a ref that key handlers read
+before starting the transition, so keys pressed during it act on the new screen;
+React state changes inside it (`runTransition`). Typing,
 overlays and the palette do not animate. With `prefers-reduced-motion`,
 nothing does.
 
@@ -372,7 +373,7 @@ check on, autocorrect and autocapitalise off, `aria-label="Lyrics"`.
 | Words | Alt+4 | off |
 | Alliteration | Alt+5 | off |
 | Stress | Alt+6 | off |
-| Zen: hide all, and the bar except the mode name | Alt+0 | off |
+| Zen: hide all, and the bar except the mode name and a save warning | Alt+0 | off |
 
 Leaving zen restores the previous overlays. Zen is not remembered.
 
