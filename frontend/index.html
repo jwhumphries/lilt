@@ -5,12 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lilt</title>
     <script>
-      // Apply a stored theme before first paint; with none, DaisyUI follows
-      // prefers-color-scheme.
+      // Apply a stored theme before first paint; with none, the stylesheet
+      // follows prefers-color-scheme. Keep in step with storage/settings.ts.
       try {
-        var theme = localStorage.getItem('lilt-theme');
+        var stored = JSON.parse(localStorage.getItem('lilt:settings'));
+        var theme = stored && stored.v === 1 && stored.theme;
         if (theme === 'light' || theme === 'dark') {
-          document.documentElement.dataset.theme = theme;
+          document.documentElement.dataset.theme =
+            theme === 'dark' ? 'lilt-dark' : 'lilt';
         }
       } catch (e) {}
     </script>
