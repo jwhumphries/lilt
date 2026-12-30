@@ -6,3 +6,4 @@ legacy-default-path = true
 appName = "lilt"
 dataDir = "/data"
 chownData = true
+goInclude = ["docs/reference/**"]
