@@ -26,18 +26,25 @@ export class ErrorBoundary extends Component<
   override render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div role="alert" className="alert alert-error m-4">
-        <span>Something went wrong.</span>
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={() => {
-            window.location.reload();
-          }}
-        >
-          Reload
-        </button>
-      </div>
+      <main className="shell">
+        <div className="page">
+          <div role="alert" className="sheet">
+            <h1 className="doc-title">Something went wrong</h1>
+            <p className="mb-8 font-body text-lg">
+              Reload the page to go back to your text.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                window.location.reload();
+              }}
+            >
+              Reload
+            </button>
+          </div>
+        </div>
+      </main>
     );
   }
 }

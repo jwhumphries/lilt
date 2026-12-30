@@ -6,6 +6,7 @@ import {createQueryClient} from './api/queryClient';
 import {App} from './App';
 import {ErrorBoundary} from './components/ErrorBoundary';
 import './index.css';
+import './storage/settings';
 
 const queryClient = createQueryClient();
 
@@ -16,7 +17,7 @@ createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
+        <BrowserRouter useTransitions={false}>
           <App />
         </BrowserRouter>
       </QueryClientProvider>
