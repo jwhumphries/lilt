@@ -1,25 +1,12 @@
-# Rails
-api/spec/examples.txt
-api/tmp/
-api/log/
-api/storage/
-api/.env
-api/.env.*
-api/.env.local
-api/config/master.key
-api/config/credentials.yml.enc
-api/public/assets/
+# Vite output; the placeholder keeps go:embed compiling
+/internal/static/dist/*
+!/internal/static/dist/.gitkeep
 
-# React
-client/node_modules/
-client/dist/
-client/.env
-client/.env.*
-client/.env.local
-
-# Dagger engine artifacts
-.dagger/.dagger/
-
-# OS
+/frontend/node_modules/
+/frontend/coverage/
+/tmp/
+/bin/
+/data/
+/.task/
+/.env
 .DS_Store
-Thumbs.db
