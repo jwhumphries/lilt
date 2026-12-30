@@ -18,6 +18,15 @@ describe('tokenize', () => {
     );
     expect(tokens[1]).toEqual({from: 13, to: 18, text: 'heart'});
   });
+
+  it('keeps decomposed accents in the word', () => {
+    const text = 're\u0301sume\u0301';
+    expect(tokenize(`my ${text} \u2764\ufe0f`)).toEqual([
+      {from: 0, to: 2, text: 'my'},
+      {from: 3, to: 11, text},
+    ]);
+    expect(normalize(text)).toBe('resume');
+  });
 });
 
 it('normalizes apostrophes, case and accents', () => {

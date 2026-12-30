@@ -6,7 +6,8 @@ export interface Token {
   text: string;
 }
 
-const TOKEN = /['’]?[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*['’]?/gu;
+const TOKEN =
+  /['’]?(?:[\p{L}\p{N}]\p{M}*)+(?:['’](?:[\p{L}\p{N}]\p{M}*)+)*['’]?/gu;
 
 export function tokenize(line: string): Token[] {
   return Array.from(line.matchAll(TOKEN), ({0: text, index}) => ({

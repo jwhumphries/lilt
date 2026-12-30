@@ -1,0 +1,150 @@
+[
+  {"name": "empty", "content": "", "words": 0, "lines": 0},
+  {
+    "name": "only whitespace",
+    "content": " \n\t\n   \n",
+    "words": 0,
+    "lines": 0
+  },
+  {"name": "one line", "content": "Hold the light", "words": 3, "lines": 1},
+  {
+    "name": "trailing newline adds no line",
+    "content": "Hold the light\n",
+    "words": 3,
+    "lines": 1
+  },
+  {
+    "name": "heading then lines",
+    "content": "[Chorus]\nHold the light\nHold the line",
+    "words": 6,
+    "lines": 2
+  },
+  {
+    "name": "heading with spaces around and inside",
+    "content": "  [Verse 2]  \nHold on",
+    "words": 2,
+    "lines": 1
+  },
+  {"name": "heading alone", "content": "[Bridge]", "words": 0, "lines": 0},
+  {
+    "name": "text after a bracket is a lyric",
+    "content": "[Verse] hold on",
+    "words": 3,
+    "lines": 1
+  },
+  {
+    "name": "empty and nested brackets are lyrics",
+    "content": "[]\n[[Chorus]]",
+    "words": 1,
+    "lines": 2
+  },
+  {
+    "name": "runs of blank lines",
+    "content": "one\n\n\n  \ntwo\n\nthree",
+    "words": 3,
+    "lines": 3
+  },
+  {
+    "name": "hyphens separate words",
+    "content": "heart-broken, well-to-do",
+    "words": 5,
+    "lines": 1
+  },
+  {
+    "name": "dashes separate words",
+    "content": "wait—no – yes",
+    "words": 3,
+    "lines": 1
+  },
+  {
+    "name": "straight apostrophes",
+    "content": "don't 'cause runnin' rock'n'roll",
+    "words": 4,
+    "lines": 1
+  },
+  {
+    "name": "curly apostrophes",
+    "content": "don’t ’cause runnin’ rock’n’roll",
+    "words": 4,
+    "lines": 1
+  },
+  {
+    "name": "a doubled apostrophe splits",
+    "content": "rock''roll",
+    "words": 2,
+    "lines": 1
+  },
+  {
+    "name": "accents",
+    "content": "café déjà vu, señor Ångström",
+    "words": 5,
+    "lines": 1
+  },
+  {
+    "name": "combining marks stay in their word",
+    "content": "cafe\u0301 noir\nre\u0301sume\u0301",
+    "words": 3,
+    "lines": 2
+  },
+  {
+    "name": "an emoji variation selector is not a word",
+    "content": "love \u2764\ufe0f you",
+    "words": 2,
+    "lines": 1
+  },
+  {
+    "name": "other scripts",
+    "content": "Привет мир\n愛 してる",
+    "words": 4,
+    "lines": 2
+  },
+  {
+    "name": "digits",
+    "content": "24 hours, 7 days, 4ever in 1999",
+    "words": 7,
+    "lines": 1
+  },
+  {
+    "name": "punctuated numbers",
+    "content": "3.14 or 1,000",
+    "words": 5,
+    "lines": 1
+  },
+  {
+    "name": "underscore separates words",
+    "content": "snake_case",
+    "words": 2,
+    "lines": 1
+  },
+  {
+    "name": "emoji are not words",
+    "content": "fire 🔥 and 👩‍🎤 rain\n🎵🎵",
+    "words": 3,
+    "lines": 2
+  },
+  {
+    "name": "punctuation is a line with no words",
+    "content": "...\n'\n&",
+    "words": 0,
+    "lines": 3
+  },
+  {
+    "name": "CRLF",
+    "content": "[Verse]\r\nHold on\r\n\r\nLet go\r\n",
+    "words": 4,
+    "lines": 2
+  },
+  {"name": "lone CR", "content": "Hold on\rLet go", "words": 4, "lines": 2},
+  {
+    "name": "no-break space and byte order mark are blank",
+    "content": "\u00a0\n\ufeff\n\u3000\nHold\u00a0on",
+    "words": 2,
+    "lines": 1
+  },
+  {
+    "name": "a line separator does not end a line",
+    "content": "Hold on\u2028let go",
+    "words": 4,
+    "lines": 1
+  }
+]
