@@ -8,7 +8,7 @@ export function NotFoundPage() {
         There is nothing at this address.
       </p>
       <Link to="/" className="btn btn-primary mt-6">
-        Back to notes
+        Back to writing
       </Link>
     </section>
   );

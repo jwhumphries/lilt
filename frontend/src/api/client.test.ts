@@ -9,12 +9,12 @@ describe('api client', () => {
 
   it('returns parsed JSON on success', async () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse({id: 1}));
-    await expect(api.get('/api/notes/1')).resolves.toEqual({id: 1});
+    await expect(api.get('/api/documents/1')).resolves.toEqual({id: 1});
   });
 
   it('returns undefined for 204 responses', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, {status: 204}));
-    await expect(api.delete('/api/notes/1')).resolves.toBeUndefined();
+    await expect(api.delete('/api/documents/1')).resolves.toBeUndefined();
   });
 
   it('throws ApiError with the server message, status and body', async () => {
@@ -22,7 +22,7 @@ describe('api client', () => {
       jsonResponse({message: 'body is required', field: 'body'}, 400),
     );
     const err: unknown = await api
-      .post('/api/notes', {})
+      .post('/api/documents', {})
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     const apiErr = err as ApiError;
@@ -35,7 +35,7 @@ describe('api client', () => {
     vi.mocked(fetch).mockResolvedValue(
       new Response('upstream down', {status: 502, statusText: 'Bad Gateway'}),
     );
-    await expect(api.get('/api/notes')).rejects.toMatchObject({
+    await expect(api.get('/api/documents')).rejects.toMatchObject({
       status: 502,
       message: 'Bad Gateway',
     });
@@ -45,8 +45,8 @@ describe('api client', () => {
     vi.mocked(fetch).mockImplementation(() =>
       Promise.resolve(jsonResponse({})),
     );
-    await api.post('/api/notes', {body: 'hi'});
-    await api.get('/api/notes');
+    await api.post('/api/documents', {body: 'hi'});
+    await api.get('/api/documents');
 
     const [, postInit] = vi.mocked(fetch).mock.calls[0]!;
     expect(postInit?.method).toBe('POST');

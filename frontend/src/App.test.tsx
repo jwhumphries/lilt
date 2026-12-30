@@ -1,8 +1,8 @@
 import {screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, it} from 'vitest';
 import {App} from './App';
-import {jsonResponse, renderWithProviders} from './test/utils';
+import {renderWithProviders} from './test/utils';
 
 describe('App routes', () => {
   it('renders the not-found page for an unknown path', () => {
@@ -13,18 +13,14 @@ describe('App routes', () => {
     ).toBeInTheDocument();
   });
 
-  it('links from the not-found page back to the notes', async () => {
+  it('links from the not-found page back to the editor', async () => {
     const user = userEvent.setup();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(jsonResponse([]))),
-    );
     renderWithProviders(<App />, {route: '/missing'});
 
-    await user.click(screen.getByRole('link', {name: 'Back to notes'}));
+    await user.click(screen.getByRole('link', {name: 'Back to writing'}));
 
     expect(
-      await screen.findByRole('heading', {name: 'Notes'}),
+      await screen.findByRole('heading', {name: 'Lilt'}),
     ).toBeInTheDocument();
   });
 });

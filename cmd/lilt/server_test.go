@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -13,31 +14,23 @@ import (
 	"github.com/spf13/afero"
 
 	"github.com/jwhumphries/lilt/internal/config"
-	"github.com/jwhumphries/lilt/internal/handlers"
-	"github.com/jwhumphries/lilt/internal/repository"
 )
 
 type testApp struct {
 	e    *echo.Echo
-	repo *repository.Repo
 	logs *bytes.Buffer
 }
 
 func newTestApp(t *testing.T) testApp {
 	t.Helper()
-	repo, err := repository.Open(":memory:")
-	if err != nil {
-		t.Fatalf("Open: %v", err)
-	}
-	t.Cleanup(func() { _ = repo.Close() })
 	logs := &bytes.Buffer{}
 	logger := slog.New(slog.NewJSONHandler(logs, nil))
 	dist := fstest.MapFS{"index.html": {Data: []byte("<html>app shell</html>")}}
-	e, err := newServer(logger, config.Config{Addr: ":0", LogLevel: "info", DBPath: ":memory:"}, &handlers.API{Repo: repo}, dist)
+	e, err := newServer(logger, config.Config{Addr: ":0", LogLevel: "info", DBPath: ":memory:"}, dist)
 	if err != nil {
 		t.Fatalf("newServer: %v", err)
 	}
-	return testApp{e: e, repo: repo, logs: logs}
+	return testApp{e: e, logs: logs}
 }
 
 // do sends a request with the fetch metadata a same-origin browser sends.
@@ -89,33 +82,27 @@ func TestUnknownAPIPathIsJSON404(t *testing.T) {
 func TestSPAFallbackServesIndex(t *testing.T) {
 	app := newTestApp(t)
 
-	rec := app.do(http.MethodGet, "/notes/42", "", nil)
+	rec := app.do(http.MethodGet, "/documents/42", "", nil)
 
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "app shell") {
-		t.Fatalf("GET /notes/42 = %d %s, want index.html", rec.Code, rec.Body)
+		t.Fatalf("GET /documents/42 = %d %s, want index.html", rec.Code, rec.Body)
 	}
 }
 
-func TestNotesThroughMiddleware(t *testing.T) {
+func TestRequestsAreLogged(t *testing.T) {
 	app := newTestApp(t)
 
-	rec := app.do(http.MethodPost, "/api/notes", `{"body":"hello"}`, nil)
-	if rec.Code != http.StatusCreated {
-		t.Fatalf("create = %d %s, want 201", rec.Code, rec.Body)
-	}
-	rec = app.do(http.MethodGet, "/api/notes", "", nil)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"body":"hello"`) {
-		t.Fatalf("list = %d %s, want the new note", rec.Code, rec.Body)
-	}
-	if !strings.Contains(app.logs.String(), `"msg":"request","method":"POST","path":"/api/notes","status":201`) {
-		t.Fatalf("request log missing the create: %s", app.logs)
+	app.do(http.MethodPost, "/api/nope", "{}", nil)
+
+	if !strings.Contains(app.logs.String(), `"msg":"request","method":"POST","path":"/api/nope","status":404`) {
+		t.Fatalf("request log missing the call: %s", app.logs)
 	}
 }
 
 func TestCSRFRejectsCrossSite(t *testing.T) {
 	app := newTestApp(t)
 
-	rec := app.do(http.MethodPost, "/api/notes", `{"body":"x"}`, map[string]string{"Sec-Fetch-Site": "cross-site"})
+	rec := app.do(http.MethodPost, "/api/nope", `{"body":"x"}`, map[string]string{"Sec-Fetch-Site": "cross-site"})
 
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("cross-site POST = %d, want 403", rec.Code)
@@ -125,7 +112,7 @@ func TestCSRFRejectsCrossSite(t *testing.T) {
 func TestBodyLimit(t *testing.T) {
 	app := newTestApp(t)
 
-	rec := app.do(http.MethodPost, "/api/notes", `{"body":"`+strings.Repeat("x", maxBodyBytes)+`"}`, nil)
+	rec := app.do(http.MethodPost, "/api/nope", `{"body":"`+strings.Repeat("x", maxBodyBytes)+`"}`, nil)
 
 	if rec.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("oversized POST = %d, want 413", rec.Code)
@@ -134,11 +121,9 @@ func TestBodyLimit(t *testing.T) {
 
 func TestServerErrorIsLoggedWithCause(t *testing.T) {
 	app := newTestApp(t)
-	if err := app.repo.Close(); err != nil {
-		t.Fatal(err)
-	}
+	app.e.GET("/api/broken", func(*echo.Context) error { return errors.New("disk on fire") })
 
-	rec := app.do(http.MethodGet, "/api/notes", "", nil)
+	rec := app.do(http.MethodGet, "/api/broken", "", nil)
 
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want 500", rec.Code)
@@ -147,7 +132,7 @@ func TestServerErrorIsLoggedWithCause(t *testing.T) {
 		t.Fatalf("body = %s, want a generic message", got)
 	}
 	logs := app.logs.String()
-	if !strings.Contains(logs, `"msg":"request failed"`) || !strings.Contains(logs, "list notes") {
+	if !strings.Contains(logs, `"msg":"request failed"`) || !strings.Contains(logs, "disk on fire") {
 		t.Fatalf("5xx not logged with its cause: %s", logs)
 	}
 }

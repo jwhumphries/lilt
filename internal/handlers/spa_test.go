@@ -29,7 +29,7 @@ func TestSPA(t *testing.T) {
 		{name: "root serves index", path: "/", want: "app shell", wantCache: "no-cache"},
 		{name: "asset is immutable", path: "/assets/app-1.js", want: "console.log", wantCache: "public, max-age=31536000, immutable"},
 		{name: "other file served", path: "/favicon.svg", want: "<svg/>"},
-		{name: "client route falls back to index", path: "/notes/42", want: "app shell", wantCache: "no-cache"},
+		{name: "client route falls back to index", path: "/documents/42", want: "app shell", wantCache: "no-cache"},
 		{name: "directory falls back to index", path: "/assets/nested", want: "app shell", wantCache: "no-cache"},
 	}
 	for _, tt := range tests {
@@ -55,10 +55,10 @@ func TestSPAAnswersHead(t *testing.T) {
 	RegisterSPA(e, fstest.MapFS{"index.html": {Data: []byte("<html></html>")}})
 
 	rec := httptest.NewRecorder()
-	e.ServeHTTP(rec, httptest.NewRequest(http.MethodHead, "/notes", nil))
+	e.ServeHTTP(rec, httptest.NewRequest(http.MethodHead, "/documents", nil))
 
 	if rec.Code != http.StatusOK {
-		t.Fatalf("HEAD /notes status = %d, want 200", rec.Code)
+		t.Fatalf("HEAD /documents status = %d, want 200", rec.Code)
 	}
 }
 

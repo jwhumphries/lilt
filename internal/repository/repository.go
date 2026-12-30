@@ -11,8 +11,6 @@ import (
 	"github.com/ncruces/go-sqlite3/gormlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-
-	"github.com/jwhumphries/lilt/internal/model"
 )
 
 // ErrNotFound is returned when a requested row does not exist.
@@ -23,8 +21,8 @@ type Repo struct {
 	db *gorm.DB
 }
 
-// Open opens the SQLite database at path, creating it if needed, and
-// migrates the schema. Use ":memory:" for tests.
+// Open opens the SQLite database at path, creating it if needed.
+// Use ":memory:" for tests.
 func Open(path string) (*Repo, error) {
 	if path != ":memory:" {
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil { //nolint:forbidigo // SQLite opens path on the real disk, so its directory must exist there
@@ -45,10 +43,6 @@ func Open(path string) (*Repo, error) {
 	if path == ":memory:" {
 		// A second connection would see a separate, empty database.
 		sqlDB.SetMaxOpenConns(1)
-	}
-	if err := db.AutoMigrate(&model.Note{}); err != nil {
-		_ = sqlDB.Close()
-		return nil, fmt.Errorf("migrate database: %w", err)
 	}
 	return &Repo{db: db}, nil
 }

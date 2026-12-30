@@ -39,12 +39,11 @@ func runServer(ctx context.Context, cfg config.Config) error {
 		}
 	}()
 
-	api := &handlers.API{Repo: repo}
 	dist, err := static.Dist()
 	if err != nil {
 		return fmt.Errorf("open embedded frontend: %w", err)
 	}
-	e, err := newServer(logger, cfg, api, dist)
+	e, err := newServer(logger, cfg, dist)
 	if err != nil {
 		return err
 	}
@@ -64,7 +63,7 @@ func runServer(ctx context.Context, cfg config.Config) error {
 
 // newServer builds Echo with its middleware and the one route table. It has
 // no side effects, so tests build it too.
-func newServer(logger *slog.Logger, cfg config.Config, api *handlers.API, dist fs.FS) (*echo.Echo, error) {
+func newServer(logger *slog.Logger, cfg config.Config, dist fs.FS) (*echo.Echo, error) {
 	e := echo.NewWithConfig(echo.Config{
 		Logger:           logger,
 		HTTPErrorHandler: handlers.ErrorHandler(logger),
@@ -106,9 +105,6 @@ func newServer(logger *slog.Logger, cfg config.Config, api *handlers.API, dist f
 	e.GET("/healthz", handlers.Healthz)
 
 	apiGroup := e.Group("/api", csrf)
-	apiGroup.GET("/notes", api.Notes)
-	apiGroup.POST("/notes", api.CreateNote)
-	apiGroup.DELETE("/notes/:id", api.DeleteNote)
 	apiGroup.RouteNotFound("/*", func(*echo.Context) error { return echo.ErrNotFound })
 
 	handlers.RegisterSPA(e, dist)
