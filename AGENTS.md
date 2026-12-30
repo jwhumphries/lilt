@@ -1,5 +1,8 @@
 # Lilt
 
+Read [SPEC.md](SPEC.md) first: it is the source of truth for behaviour, look,
+schema and API. `docs/reference/` holds the analysis rules and test vectors.
+
 Go (Echo v5, cobra, viper, slog, GORM + SQLite) JSON API serving a React 19
 SPA (Vite, react-router, TanStack Query, Tailwind 4, DaisyUI 5). Built from
 the app-base `spa/` template.

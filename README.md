@@ -1,7 +1,8 @@
 # Lilt
 
 A React SPA (Vite) served by a Go JSON API (Echo v5), from the app-base
-`spa/` template. It ships one worked resource, notes, end to end.
+`spa/` template. An editor for lyrics and poems; [SPEC.md](SPEC.md) says what it
+does and how it is built.
 
 Host tools: git, docker, [go-task](https://taskfile.dev), dagger and Go.
 bun runs only in containers.
@@ -74,9 +75,7 @@ requests run `.github/workflows/ci.yml` (verify-or-run only). Setup: app-base
 | `frontend/src/api/` | the fetch client, API types and TanStack Query hooks |
 | `frontend/src/pages/` | one route element per file |
 
-Authentication is not in the template. The planned add-on is argon2id
-password hashing with server-side sessions in the database (BandWidth's
-approach). CSRF protection is Echo's `Sec-Fetch-Site` check on `/api`, with
+CSRF protection is Echo's `Sec-Fetch-Site` check on `/api`, with
 no tokens. Browsers send that header only to https or localhost origins, so
 in dev open `http://localhost:8080`, not a LAN address; non-browser clients
 send `Sec-Fetch-Site: same-origin` on writes.

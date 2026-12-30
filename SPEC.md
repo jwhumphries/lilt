@@ -770,11 +770,15 @@ provider before Phase 4 starts.
 - Initial JavaScript under 250 KB gzipped, not counting the dictionary, which
   loads after first paint.
 - One commit per coherent change, subject of 80 characters or less, no body
-  beyond attribution. Pull requests target `dev`, 300 words or less.
+  beyond attribution. Pull requests target `dev`, 300 words or less, and are
+  pushed through the hook that `task setup` installs, so CI verifies the signed
+  result instead of running the checks again.
 
 ## 13. Tasks
 
 Each task owns the files named. Do not edit another task's files; ask instead.
+The scaffold already contains every Phase 1 package, so no task changes
+`package.json`. Tasks 1.2 and 1.5 are built together, as are 1.3 and 1.4.
 
 ### Phase 1
 
@@ -784,7 +788,7 @@ Each task owns the files named. Do not edit another task's files; ask instead.
 | 1.2 | Theme, fonts, layout, bottom bar shell, view transitions (7) | `index.css`, `index.html`, `components/` except Scratchpad, `lib/transition.ts` | 1.1 | Matches the mockup in both themes |
 | 1.3 | Analysis (5, 6.1 to 6.7) | `analysis/` | 1.1 | Every vector passes; speed budget measured |
 | 1.4 | Dictionary asset, worker, client (6.2, 6.8) | `dictionary/`, `assets/`, `api/dictionary.ts` | 1.1, `lookup` from 1.3 | Real words resolve in a browser; failure path works |
-| 1.5 | Draft and settings storage (8.8) | `storage/` | 1.1 | Survives reload, bad data and a full disk |
+| 1.5 | Draft and settings storage (8.8), replacing the template's `useTheme` | `storage/`, `hooks/` | 1.1 | Survives reload, bad data and a full disk |
 | 1.6 | Editor, overlays, gutters, vim (8.1 to 8.4) | `editor/`, `pages/EditorPage.tsx` | 1.2, 1.3, 1.4, 1.5 | Vim list in 8.4 tested; no lag at 500 lines |
 | 1.7 | Commands and keys (8.3, 8.7) | `commands/` | 1.6 | Every action reachable by key and palette |
 | 1.8 | Reorder (8.5) | `reorder/` | 1.6 | Every key and drag works; undo crosses modes |
