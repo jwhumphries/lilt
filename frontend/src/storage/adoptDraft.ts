@@ -1,7 +1,7 @@
 import {createDocument} from '../api/document';
 import type {Document} from '../api/types';
 import {clearDraft, loadDraft, storeDraft} from './draft';
-import {heldKey, writeHeld} from './heldText';
+import {heldKey, readHeld, writeHeld} from './heldText';
 import {fingerprint, isBlank, randomKey, sameText, textOf} from './text';
 
 interface AdoptOptions {
@@ -39,8 +39,9 @@ export async function adoptDraft({
     }
     // Typed on in the meantime. The document takes the later text along, as
     // text it has yet to save, unless someone has changed it already.
-    if (sameText(document, draft)) {
-      const held = writeHeld(heldKey(document.id), {
+    const key = heldKey(document.id);
+    if (sameText(document, draft) && !readHeld(key, userId)) {
+      const held = writeHeld(key, {
         ...textOf(now),
         userId,
         revision: document.revision,

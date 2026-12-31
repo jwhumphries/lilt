@@ -67,6 +67,18 @@ describe('adoptDraft', () => {
     expect(draft()).toBeNull();
   });
 
+  it('never writes over what another tab holds for the document', async () => {
+    write('one');
+    const adopting = adopt();
+    write('one two');
+    const other = {v: 1, userId: 1, title: '', content: 'from the other tab'};
+    const more = {scratchpad: '', revision: 1, grewFrom: []};
+    localStorage.setItem('lilt:doc:1', JSON.stringify({...other, ...more}));
+    expect(await adopting).toMatchObject({id: 2, content: 'one two'});
+    expect(localStorage.getItem('lilt:doc:1')).toContain('from the other tab');
+    expect(draft()).toBeNull();
+  });
+
   it('keeps the draft when the last change could not be stored', async () => {
     write('one');
     let stored = true;
