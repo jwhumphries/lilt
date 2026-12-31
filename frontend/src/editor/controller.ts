@@ -1,8 +1,9 @@
 import {isolateHistory, redo, undo} from '@codemirror/commands';
 import {EditorSelection, EditorState, Transaction} from '@codemirror/state';
-import type {TransactionSpec} from '@codemirror/state';
+import type {Extension, TransactionSpec} from '@codemirror/state';
 import {EditorView} from '@codemirror/view';
 import type {Lexicon, LineAnalysis} from '../analysis';
+import type {Command} from '../commands/registry';
 import {createDictionary} from '../dictionary/client';
 import {createDraftSaver, loadDraft} from '../storage/draft';
 import type {Draft} from '../storage/draft';
@@ -20,12 +21,10 @@ import {
   overlaysField,
   setOverlays,
 } from './analysis';
-import {baseExtensions, clearHistory, hasVim, setVim} from './base';
-import {createKeys} from './bindings';
+import {baseExtensions, clearHistory, setVim, waitForVim} from './base';
 import {smallestChange} from './change';
 import {lineGutters} from './gutters';
 import {holdLine} from './holdLine';
-import type {AppKey} from './keys';
 import {
   fits,
   maxContentBytes,
@@ -38,6 +37,7 @@ import {pageMouse} from './pageMouse';
 import {showTitle} from './showTitle';
 import {lyricsTheme} from './theme';
 import {upToTitle} from './titleKeys';
+import type {vimKeys} from './vim';
 
 export interface ReplaceOptions {
   /** Offsets in the new text. Without it the cursor moves with the text. */
@@ -46,10 +46,13 @@ export interface ReplaceOptions {
   userEvent: string;
 }
 
+type VimStatus = 'off' | 'loading' | 'failed' | 'on';
+type OnVimMode = (name: string | null) => void;
 type Saver = ReturnType<typeof createDraftSaver>;
 type Dictionary = ReturnType<typeof createDictionary>;
 
 const notSaved = 'Not saved in this browser. Copy your text to keep it.';
+const noVim = 'Vim keys unavailable. Reload to try again.';
 const noRhymes = 'Rhymes unavailable. Reload to try again.';
 const refused = {
   title: `That title is over ${maxTitleLength} characters. The last change was not added.`,
@@ -64,8 +67,6 @@ const refused = {
  * `useSyncExternalStore` snapshots: see `useEditorValue`.
  */
 export class EditorController {
-  readonly keys: AppKey[];
-
   private view: EditorView | null = null;
   private unmountedState: EditorState;
   private titleInput: HTMLInputElement | null = null;
@@ -76,35 +77,40 @@ export class EditorController {
   private titleText: string;
   private scratchpadText: string;
   private contentCache: {doc: EditorState['doc']; text: string} | null = null;
+  private readonly runCommand: (command: Command) => void;
+  private loadCount = 0;
+  private vim: VimStatus;
+  private makeVim: typeof vimKeys | null = null;
   private vimMode: string | null = null;
   private zenOn = false;
   private saveFailed = false;
   private dictionaryFailed = false;
   private notice: string | null = null;
+  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor() {
+  /** `runCommand` is for vim's `:` commands. */
+  constructor(runCommand: (command: Command) => void = () => {}) {
+    this.runCommand = runCommand;
     const draft = loadDraft();
     this.titleText = oneLine(draft?.title ?? '');
     this.scratchpadText = normalizeNewlines(draft?.scratchpad ?? '');
-    this.keys = createKeys(this);
 
     const lexicon: Lexicon = {
       get: word => this.dictionary?.lexicon.get(word),
     };
     const settings = getSettings();
+    this.vim = settings.vim ? 'loading' : 'off';
     this.unmountedState = EditorState.create({
       doc: normalizeNewlines(draft?.content ?? ''),
       extensions: [
         // Before the base theme, as the first of two themes wins.
         lyricsTheme,
         baseExtensions({
-          editor: this,
           label: 'Lyrics',
           placeholder: 'Start writing',
           maxBytes: maxContentBytes,
           onRefused: () => this.refuse('content'),
-          vim: settings.vim,
-          onVimMode: this.setVimMode,
+          vim: this.vimFor(this.setVimMode),
         }),
         upToTitle(() => this.focusTitle()),
         lexiconField.init(() => lexicon),
@@ -193,6 +199,11 @@ export class EditorController {
     return this.scratchpadText;
   }
 
+  /** Goes up when text from elsewhere replaces all three texts. */
+  get loads(): number {
+    return this.loadCount;
+  }
+
   /** One entry per line of `content`. */
   get analysis(): LineAnalysis[] {
     return this.state.field(analysisField);
@@ -223,14 +234,30 @@ export class EditorController {
 
   /** The bar's name for the current mode. */
   get mode(): string {
-    return this.vimMode ?? (this.zenOn ? 'Zen' : 'Write');
+    if (this.vimMode !== null) return this.vimMode;
+    if (this.zenOn) return 'Zen';
+    return this.vim === 'loading' ? 'Loading vim' : 'Write';
+  }
+
+  /** When this changes, other editors have to `setVim(vimFor(onMode))`. */
+  get vimStatus(): VimStatus {
+    return this.vim;
+  }
+
+  /** What an editor needs now for the vim setting. `onMode` is its own. */
+  vimFor(onMode: OnVimMode): Extension {
+    if (this.vim === 'loading') return waitForVim;
+    if (this.vim !== 'on' || !this.makeVim) return [];
+    return this.makeVim({onMode, runCommand: this.runCommand});
   }
 
   /** What the bar has to tell the writer, most serious first. */
   get status(): string | undefined {
     if (this.saveFailed) return notSaved;
     if (this.notice !== null) return this.notice;
-    return this.dictionaryFailed && !this.zenOn ? noRhymes : undefined;
+    if (this.zenOn) return undefined;
+    if (this.vim === 'failed') return noVim;
+    return this.dictionaryFailed ? noRhymes : undefined;
   }
 
   /** False when the title is too long and was refused. */
@@ -333,6 +360,23 @@ export class EditorController {
     this.saver?.flush();
   }
 
+  /** Erases all three texts and the undo history. */
+  startOver() {
+    this.load({title: '', content: '', scratchpad: ''});
+    this.textChanged();
+    this.saveNow();
+  }
+
+  /** Says something in the bar for a few seconds. */
+  notify(message: string) {
+    this.setNotice(message);
+    this.emit();
+    this.noticeTimer = setTimeout(() => {
+      this.setNotice(null);
+      this.emit();
+    }, 4000);
+  }
+
   private get state(): EditorState {
     return this.view?.state ?? this.unmountedState;
   }
@@ -362,7 +406,7 @@ export class EditorController {
   }
 
   private textChanged() {
-    this.notice = null;
+    this.setNotice(null);
     this.saver?.update({
       title: this.titleText,
       content: this.content,
@@ -376,16 +420,22 @@ export class EditorController {
   }
 
   private refuse(part: keyof typeof refused): false {
-    this.notice = refused[part];
+    this.setNotice(refused[part]);
     this.emit();
     return false;
+  }
+
+  private setNotice(notice: string | null) {
+    clearTimeout(this.noticeTimer);
+    this.notice = notice;
   }
 
   /**
    * Text from another tab is a new starting point: undo stops there, because
    * older steps would bring back text the other tab has already replaced.
    */
-  private load(draft: Draft) {
+  private load(draft: Pick<Draft, 'title' | 'content' | 'scratchpad'>) {
+    this.loadCount += 1;
     this.titleText = oneLine(draft.title);
     this.scratchpadText = normalizeNewlines(draft.scratchpad);
     const text = normalizeNewlines(draft.content);
@@ -408,7 +458,7 @@ export class EditorController {
     for (const spec of clearHistory()) this.dispatch(spec);
   }
 
-  private setVimMode = (name: string | null) => {
+  private setVimMode: OnVimMode = name => {
     if (name === this.vimMode) return;
     this.vimMode = name;
     this.emit();
@@ -416,15 +466,33 @@ export class EditorController {
 
   private applySettings = () => {
     const {vim, overlays} = getSettings();
-    if (vim !== hasVim(this.state)) {
-      this.dispatch({effects: setVim(vim, this.setVimMode)});
-    }
+    if (!vim) this.changeVim('off');
+    else if (this.vim === 'off') this.changeVim('loading');
+    if (this.vim === 'loading') void this.loadVim();
     const next = this.zenOn ? noOverlays : overlays;
     if (next === this.state.field(overlaysField)) return;
     const show = () => this.dispatch({effects: setOverlays.of(next)});
     if (this.view) holdLine(this.view, show);
     else show();
   };
+
+  private async loadVim() {
+    let next: VimStatus = 'failed';
+    try {
+      ({vimKeys: this.makeVim} = await import('./vim'));
+      next = 'on';
+    } catch {
+      // The bar says so.
+    }
+    // It may have been turned off in the meantime.
+    if (this.vim === 'loading') this.changeVim(next);
+  }
+
+  private changeVim(vim: VimStatus) {
+    if (vim === this.vim) return;
+    this.vim = vim;
+    this.dispatch({effects: setVim(this.vimFor(this.setVimMode))});
+  }
 
   private focusTitle(): boolean {
     this.titleInput?.focus();

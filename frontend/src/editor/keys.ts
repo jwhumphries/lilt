@@ -1,31 +1,9 @@
-import {Prec} from '@codemirror/state';
-import type {Extension} from '@codemirror/state';
-import {EditorView} from '@codemirror/view';
-
-export interface AppKey {
-  /** CodeMirror's notation: 'Alt-1', 'Alt-s', 'Mod-k', 'Mod-Shift-z'. */
-  key: string;
-  run: () => void;
-}
-
-/** Keys that work while an editor has focus, ahead of vim and its keymaps. */
-export function appKeys(keys: AppKey[]): Extension {
-  return Prec.highest(
-    EditorView.domEventHandlers({keydown: event => handleAppKey(event, keys)}),
-  );
-}
-
-/** Runs the matching key, if any, and stops the browser's own action. */
-export function handleAppKey(event: KeyboardEvent, keys: AppKey[]): boolean {
+/**
+ * Whether an event is this key, in CodeMirror's notation: 'Alt-1', 'Alt-s',
+ * 'Mod-k', 'Mod-Shift-z'.
+ */
+export function matchesKey(event: KeyboardEvent, key: string): boolean {
   if (event.isComposing) return false;
-  const match = keys.find(({key}) => matches(event, key));
-  if (!match) return false;
-  event.preventDefault();
-  match.run();
-  return true;
-}
-
-function matches(event: KeyboardEvent, key: string): boolean {
   const [name = '', ...modifiers] = key.split('-').reverse();
   const mac = isMac();
   const mod = modifiers.includes('Mod');
@@ -46,9 +24,13 @@ function matches(event: KeyboardEvent, key: string): boolean {
   );
 }
 
+const arrows: Record<string, string> = {ArrowUp: '↑', ArrowDown: '↓'};
+
 /** 'Alt-1' as '⌥1' on a Mac and 'Alt+1' elsewhere. */
 export function keyHint(key: string): string {
-  const parts = key.split('-').map(part => part.replace(/^[a-z]$/, upper));
+  const parts = key
+    .split('-')
+    .map(part => arrows[part] ?? part.replace(/^[a-z]$/, upper));
   if (!isMac()) return parts.join('+').replace('Mod', 'Ctrl');
   return parts
     .join('')

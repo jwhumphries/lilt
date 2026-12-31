@@ -14,8 +14,7 @@ const props = {
     {id: 'palette', label: 'Commands', keyHint: '⌘K'},
   ],
   zen: false,
-  onToggle: () => {},
-  onAction: () => {},
+  onPress: () => {},
 };
 
 describe('BottomBar', () => {
@@ -36,20 +35,18 @@ describe('BottomBar', () => {
 
   it('reports clicks by id and leaves focus in the text', async () => {
     const user = userEvent.setup();
-    const onToggle = vi.fn();
-    const onAction = vi.fn();
+    const onPress = vi.fn();
     render(
       <>
         <textarea aria-label="Lyrics" />
-        <BottomBar {...props} onToggle={onToggle} onAction={onAction} />
+        <BottomBar {...props} onPress={onPress} />
       </>,
     );
     await user.click(screen.getByLabelText('Lyrics'));
     await user.click(screen.getByRole('button', {name: 'Words'}));
     await user.click(screen.getByRole('button', {name: 'Commands'}));
 
-    expect(onToggle.mock.calls).toEqual([['words']]);
-    expect(onAction.mock.calls).toEqual([['palette']]);
+    expect(onPress.mock.calls).toEqual([['words'], ['palette']]);
     expect(screen.getByLabelText('Lyrics')).toHaveFocus();
   });
 

@@ -72,11 +72,11 @@ describe('EditorPage', () => {
     }
   });
 
-  it('shows the overlays in the bar, and no buttons without an action', async () => {
+  it('shows the overlays and Commands in the bar', async () => {
     const user = userEvent.setup();
     open();
     const names = screen.getAllByRole('button').map(b => b.textContent);
-    expect(names).toHaveLength(6);
+    expect(names).toHaveLength(7);
     const stress = screen.getByRole('button', {name: 'Stress'});
     await user.click(stress);
     expect(stress).toHaveAttribute('aria-pressed', 'true');

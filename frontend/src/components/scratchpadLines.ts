@@ -7,9 +7,7 @@ const scratchpads = new WeakMap<EditorController, ScratchpadEditor>();
 export function scratchpadFor(editor: EditorController): ScratchpadEditor {
   let scratchpad = scratchpads.get(editor);
   if (!scratchpad) {
-    scratchpad = new ScratchpadEditor(editor, [
-      {key: 'Alt-s', run: () => bringBack(editor)},
-    ]);
+    scratchpad = new ScratchpadEditor(editor);
     scratchpads.set(editor, scratchpad);
   }
   return scratchpad;

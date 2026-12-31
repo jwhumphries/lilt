@@ -1,0 +1,102 @@
+import {getSettings, updateSettings} from '../storage/settings';
+import type {OverlayId, ThemeSetting} from '../storage/settings';
+import type {AppContext} from './app';
+import {copyAllText} from './copyAllText';
+
+export interface Command {
+  id: string;
+  /** Its name in the bar, the shortcuts and, without a `title`, the palette. */
+  label: string;
+  /** Its name in the palette, when that depends on what it would do now. */
+  title?: (app: AppContext) => string;
+  /** Works in the text, in the title and on the page: see `matchesKey`. */
+  key?: string;
+  /** Vim's `:name`. `prefix` is the shortest form that runs it. */
+  ex?: {name: string; prefix: string};
+  bar?: 'toggle' | 'action';
+  /** Whether its button in the bar is on. */
+  pressed?: () => boolean;
+  run: (app: AppContext) => void;
+}
+
+/** Every action in the app. The palette, bar, keys and `:` commands use it. */
+export const commands: Command[] = [
+  overlay('rhyme', 'Rhyme', 'Alt-1'),
+  overlay('lineSyllables', 'Line syllables', 'Alt-2'),
+  overlay('wordSyllables', 'Word syllables', 'Alt-3'),
+  overlay('words', 'Words', 'Alt-4'),
+  overlay('alliteration', 'Alliteration', 'Alt-5'),
+  overlay('stress', 'Stress', 'Alt-6'),
+  {
+    id: 'zen',
+    label: 'Zen',
+    title: ({editor}) => (editor.zen ? 'Leave zen' : 'Hide everything (zen)'),
+    key: 'Alt-0',
+    ex: {name: 'zen', prefix: 'zen'},
+    run: ({editor}) => editor.toggleZen(),
+  },
+  {
+    id: 'copy',
+    label: 'Copy all text',
+    run: ({editor}) => void copyAllText(editor),
+  },
+  {
+    id: 'save',
+    label: 'Save now',
+    ex: {name: 'write', prefix: 'w'},
+    run: ({editor}) => editor.saveNow(),
+  },
+  {
+    id: 'vim',
+    label: 'Vim keys',
+    title: () => (getSettings().vim ? 'Turn off vim keys' : 'Turn on vim keys'),
+    run: () => updateSettings({vim: !getSettings().vim}),
+  },
+  theme('light', 'Light theme'),
+  theme('dark', 'Dark theme'),
+  theme('system', 'System theme'),
+  {
+    id: 'shortcuts',
+    label: 'Keyboard shortcuts',
+    run: ({openDialog}) => openDialog('shortcuts'),
+  },
+  {
+    id: 'startOver',
+    label: 'Start over',
+    run: ({openDialog}) => openDialog('startOver'),
+  },
+  {
+    id: 'palette',
+    label: 'Commands',
+    key: 'Mod-k',
+    bar: 'action',
+    run: ({openDialog}) => openDialog('palette'),
+  },
+];
+
+export function commandTitle({label, title}: Command, app: AppContext) {
+  return title?.(app) ?? label;
+}
+
+function overlay(id: OverlayId, label: string, key: string): Command {
+  return {
+    id: `overlay.${id}`,
+    label,
+    title: ({editor}) => {
+      const shown = getSettings().overlays[id] && !editor.zen;
+      return `${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`;
+    },
+    key,
+    bar: 'toggle',
+    pressed: () => getSettings().overlays[id],
+    run: ({editor}) => editor.toggleOverlay(id),
+  };
+}
+
+function theme(setting: ThemeSetting, label: string): Command {
+  return {
+    id: `theme.${setting}`,
+    label,
+    run: () => updateSettings({theme: setting}),
+  };
+}

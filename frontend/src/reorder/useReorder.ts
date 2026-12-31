@@ -8,7 +8,7 @@ import {
 } from 'react';
 import {parseStanzas, serializeStanzas} from '../analysis';
 import {useEditor, useEditorValue} from '../editor/context';
-import {handleAppKey} from '../editor/keys';
+import {matchesKey} from '../editor/keys';
 import {describe} from './describe';
 import {
   cleanName,
@@ -253,12 +253,12 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
     if (event.target instanceof Element && event.target.closest(elsewhere)) {
       return;
     }
-    const undoKeys = [
-      {key: 'Mod-z', run: actions.undo},
-      {key: 'Mod-Shift-z', run: actions.redo},
-    ];
-    if (handleAppKey(event, undoKeys)) {
+    const isUndo = matchesKey(event, 'Mod-z');
+    if (isUndo || matchesKey(event, 'Mod-Shift-z')) {
+      event.preventDefault();
       wantsFocusRef.current = true;
+      if (isUndo) actions.undo();
+      else actions.redo();
       return;
     }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {

@@ -145,19 +145,34 @@ describe.each(['mounted', 'not mounted'])('EditorController, %s', where => {
     expect(editor.content).toBe(theirs);
   });
 
-  it('turns vim on and off without losing text, cursor or undo', () => {
+  it('turns vim on and off without losing text, cursor or undo', async () => {
     const editor = start();
     editor.replaceContent(`${song}!`, {userEvent: 'input'});
     editor.setCursorLine(1);
     updateSettings({vim: true});
+    expect(editor.mode).toBe('Loading vim');
+    const mode = where === 'mounted' ? 'Normal' : 'Write';
+    await vi.waitFor(() => expect(editor.mode).toBe(mode));
     expect(editor.cursorLine).toBe(1);
-    expect(editor.mode).toBe(where === 'mounted' ? 'Normal' : 'Write');
     updateSettings({vim: false});
     expect(editor.mode).toBe('Write');
     expect(editor.content).toBe(`${song}!`);
     expect(editor.cursorLine).toBe(1);
     editor.undo();
     expect(editor.content).toBe(song);
+  });
+
+  it('starts over with nothing left to undo, and saves that', () => {
+    const editor = start();
+    editor.setTitle('Porch');
+    editor.setScratchpad('spare');
+    editor.replaceContent(`${song}!`, {userEvent: 'input'});
+    editor.saveNow();
+    editor.startOver();
+    expect(editor.undo()).toBe(false);
+    const empty = {title: '', content: '', scratchpad: ''};
+    expect(editor).toMatchObject(empty);
+    expect(saved()).toMatchObject(empty);
   });
 
   it('refuses text over the limit and says so until the next change', () => {
@@ -172,6 +187,24 @@ describe.each(['mounted', 'not mounted'])('EditorController, %s', where => {
 });
 
 describe('EditorController', () => {
+  it('erases a title and scratchpad that have no lyrics', () => {
+    store({title: 'Porch', scratchpad: 'spare'});
+    const editor = new EditorController();
+    cleanups.push(editor.start());
+    editor.startOver();
+    expect(saved()).toMatchObject({title: '', scratchpad: ''});
+  });
+
+  it('says something for a few seconds', () => {
+    vi.useFakeTimers();
+    const editor = open();
+    editor.notify('Copied');
+    expect(editor.status).toBe('Copied');
+    vi.advanceTimersByTime(4000);
+    expect(editor.status).toBeUndefined();
+    vi.useRealTimers();
+  });
+
   it('normalises line ends and keeps the stored text otherwise', () => {
     const editor = open('one\r\ntwo\rthree\n');
     expect(editor.content).toBe('one\ntwo\nthree\n');

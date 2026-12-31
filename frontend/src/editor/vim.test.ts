@@ -2,7 +2,8 @@ import {EditorView} from '@codemirror/view';
 import {getCM, Vim} from '@replit/codemirror-vim';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {defaultSettings, updateSettings} from '../storage/settings';
-import {EditorController} from './controller';
+import {createApp} from '../commands/app';
+import type {EditorController} from './controller';
 
 vi.mock('../api/dictionary', () => ({
   fetchDictionary: vi.fn(() => Promise.resolve('love L AH1 V\n')),
@@ -24,10 +25,10 @@ function keys(typed: string) {
   }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   updateSettings({...defaultSettings, vim: true});
-  editor = new EditorController();
+  ({editor} = createApp(() => {}));
   const stop = editor.start();
   const parent = document.body.appendChild(document.createElement('div'));
   const unmount = editor.mount(parent, document.createElement('header'));
@@ -36,6 +37,7 @@ beforeEach(() => {
     stop();
     parent.remove();
   };
+  await vi.waitUntil(() => editor.mode === 'Normal');
   editor.replaceContent(song, {selection: {anchor: 0}, userEvent: 'input'});
 });
 

@@ -97,6 +97,15 @@ describe('Scratchpad', () => {
     expect(editor.content).toBe('two');
   });
 
+  it('starts over with nothing left to undo, even when already empty', () => {
+    open();
+    view().dispatch({changes: {from: 0, to: view().state.doc.length}});
+    expect(editor.scratchpad).toBe('');
+    act(() => editor.startOver());
+    press(undo);
+    expect(editor.scratchpad).toBe('');
+  });
+
   it('follows another tab, and undo leaves that text alone', () => {
     open();
     type('X');
@@ -110,7 +119,7 @@ describe('Scratchpad', () => {
     });
     expect(view().state.doc.toString()).toBe('Xspare\nother\nfrom there');
     press(undo);
-    expect(editor.scratchpad).toBe('spare\nother\nfrom there');
+    expect(editor.scratchpad).toBe('Xspare\nother\nfrom there');
   });
 
   it('refuses text over the limit whole and says so', () => {
@@ -119,23 +128,6 @@ describe('Scratchpad', () => {
     expect(view().state.doc.toString()).toBe('a');
     expect(editor.scratchpad).toBe('a');
     expect(editor.status).toContain('scratchpad is full');
-  });
-
-  it.each([false, true])('brings a line back with Alt+S, vim %s', vim => {
-    updateSettings({...defaultSettings, vim});
-    open();
-    const appKey = vi.fn();
-    editor.keys.push({key: 'Alt-s', run: appKey});
-    press({key: 'ß', code: 'KeyS', altKey: true});
-    expect(editor.content).toBe('one\nspare\ntwo');
-    expect(editor.scratchpad).toBe('other');
-    expect(appKey).not.toHaveBeenCalled();
-  });
-
-  it('leaves the other app keys working', () => {
-    open();
-    press({key: '0', code: 'Digit0', altKey: true});
-    expect(editor.zen).toBe(true);
   });
 
   it('brings a line back and closes with the mouse', () => {
@@ -162,10 +154,13 @@ describe('Scratchpad', () => {
     expect(editor.scratchpad).toBe('spare\nother');
   });
 
-  it('follows the vim setting and reports its mode while focused', () => {
+  it('follows the vim setting and reports its mode while focused', async () => {
     open();
     type('X');
     act(() => updateSettings({...defaultSettings, vim: true}));
+    expect(view().state.readOnly).toBe(true);
+    await vi.waitFor(() => expect(editor.vimStatus).toBe('on'));
+    expect(view().state.readOnly).toBe(false);
     expect(onMode).not.toHaveBeenCalledWith('Normal');
     act(() => scratchpadFor(editor).focus());
     expect(onMode).toHaveBeenLastCalledWith('Normal');

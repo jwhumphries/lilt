@@ -1,40 +1,31 @@
 import type {MouseEvent} from 'react';
 
-export interface BarToggle<Id extends string = string> {
-  id: Id;
-  label: string;
-  keyHint: string;
-  pressed: boolean;
-}
-
-export interface BarAction<Id extends string = string> {
-  id: Id;
+export interface BarItem {
+  id: string;
   label: string;
   keyHint?: string;
   pressed?: boolean;
 }
 
-interface BottomBarProps<ToggleId extends string, ActionId extends string> {
+interface BottomBarProps {
   mode: string;
-  toggles: Array<BarToggle<ToggleId>>;
-  actions: Array<BarAction<ActionId>>;
+  toggles: BarItem[];
+  actions: BarItem[];
   hint?: string;
   status?: string;
   zen: boolean;
-  onToggle: (id: ToggleId) => void;
-  onAction: (id: ActionId) => void;
+  onPress: (id: string) => void;
 }
 
-export function BottomBar<ToggleId extends string, ActionId extends string>({
+export function BottomBar({
   mode,
   toggles,
   actions,
   hint,
   status,
   zen,
-  onToggle,
-  onAction,
-}: BottomBarProps<ToggleId, ActionId>) {
+  onPress,
+}: BottomBarProps) {
   return (
     <footer className="bar">
       <p role="status" className="bar-status">
@@ -53,7 +44,7 @@ export function BottomBar<ToggleId extends string, ActionId extends string>({
                 <BarButton
                   key={toggle.id}
                   {...toggle}
-                  onClick={() => onToggle(toggle.id)}
+                  onClick={() => onPress(toggle.id)}
                 />
               ))}
             </div>
@@ -64,7 +55,7 @@ export function BottomBar<ToggleId extends string, ActionId extends string>({
               <BarButton
                 key={action.id}
                 {...action}
-                onClick={() => onAction(action.id)}
+                onClick={() => onPress(action.id)}
               />
             ))}
           </div>
@@ -74,10 +65,7 @@ export function BottomBar<ToggleId extends string, ActionId extends string>({
   );
 }
 
-interface BarButtonProps {
-  label: string;
-  keyHint?: string;
-  pressed?: boolean;
+interface BarButtonProps extends Omit<BarItem, 'id'> {
   onClick: () => void;
 }
 
