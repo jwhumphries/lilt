@@ -94,6 +94,19 @@ describe('EditorPage', () => {
     expect(screen.getByRole('textbox', {name: 'Lyrics'})).toHaveFocus();
   });
 
+  it('keeps Write pinned beside Commands in Reorder', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(screen.getByRole('button', {name: 'Reorder'}));
+    const write = await screen.findByRole('button', {name: 'Write'});
+    expect(write.nextElementSibling).toBe(
+      screen.getByRole('button', {name: 'Commands'}),
+    );
+    await user.click(write);
+    const reorder = await screen.findByRole('button', {name: 'Reorder'});
+    expect(reorder.nextElementSibling).toBeNull();
+  });
+
   it('says why a long title was refused', () => {
     open();
     const title = screen.getByRole('textbox', {name: 'Title'});

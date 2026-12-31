@@ -8,6 +8,7 @@ import {keyHint} from '../editor/keys';
 import {useSettings} from '../hooks/useSettings';
 import {holdHint, pickHint, touchHint} from '../reorder/hints';
 import {BottomBar} from './BottomBar';
+import type {BarItem} from './BottomBar';
 
 interface EditorBarProps {
   app: AppContext;
@@ -27,6 +28,10 @@ export function EditorBar({app, scratchpadMode, holding}: EditorBarProps) {
 
   const zen = zenInWrite && !reordering;
   const reorderMode = holding ? 'Moving' : 'Reorder';
+  const actions = buttons('action', app);
+  // A phone has no Escape, so the way back to Write stays in reach.
+  const isPinned = ({id}: BarItem) => reordering && id === 'reorder';
+  const pinned = [...actions.filter(isPinned), ...buttons('pinned', app)];
 
   function run(id: string) {
     commands.find(command => command.id === id)?.run(app);
@@ -42,8 +47,8 @@ export function EditorBar({app, scratchpadMode, holding}: EditorBarProps) {
       <BottomBar
         mode={scratchpadMode ?? (reordering ? reorderMode : mode)}
         toggles={buttons('toggle', app)}
-        actions={buttons('action', app)}
-        pinned={zen ? [leaveZen] : buttons('pinned', app)}
+        actions={actions.filter(item => !isPinned(item))}
+        pinned={zen ? [leaveZen] : pinned}
         hint={reordering ? (holding ? holdHint : pickHint) : undefined}
         touchHint={reordering ? touchHint : undefined}
         status={status}

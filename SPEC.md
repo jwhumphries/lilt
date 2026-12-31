@@ -346,9 +346,10 @@ The title is a plain input above the text. Counts never move while typing.
 overlay toggles with their keys. Right: Scratchpad, Reorder or Write,
 Commands. In vim, the mode name shows Normal, Insert, Visual, Visual line,
 Visual block or Replace. Below 760px, hide key hints and let the bar scroll
-sideways, with Commands pinned at its right. In Reorder the overlays give way
-to a hint: its keys, or "Tap to pick. Hold to drag." below 760px and on a
-coarse pointer. The mode name is then Reorder, or Moving while something is held.
+sideways, with Commands, and in Reorder also Write, pinned at its right. In
+Reorder the overlays give way to a hint: its keys, or "Hold to drag." below
+760px and on a coarse pointer. The mode name is then Reorder, or Moving while
+something is held.
 
 **Motion.** Switching Write and Reorder: view transition, 12px slide and fade,
 200ms. Changing pages: 30px, 350ms. Easing `cubic-bezier(0.4, 0, 0.2, 1)`; the
