@@ -43,5 +43,5 @@ type Ceremony struct {
 	UserID    *uint     `gorm:"index" json:"-"`
 	User      *User     `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 	Data      []byte    `gorm:"not null" json:"-"`
-	ExpiresAt time.Time `gorm:"not null" json:"-"`
+	ExpiresAt time.Time `gorm:"not null;index" json:"-"`
 }

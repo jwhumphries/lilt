@@ -111,6 +111,21 @@ func TestConsumeCeremony(t *testing.T) {
 	}
 }
 
+func TestNewCeremoniesReplaceExpiredOnes(t *testing.T) {
+	repo := testRepo(t)
+	for _, hash := range []string{"a", "b", "c"} {
+		seedCeremony(t, repo, nil, hash, -time.Millisecond)
+	}
+	if n := countRows(t, repo, "ceremonies"); n != 1 {
+		t.Errorf("%d expired ceremonies are kept, want only the newest", n)
+	}
+	seedCeremony(t, repo, nil, "live", time.Hour)
+	seedCeremony(t, repo, nil, "live too", time.Hour)
+	if n := countRows(t, repo, "ceremonies"); n != 2 {
+		t.Errorf("%d ceremonies, want both live ones", n)
+	}
+}
+
 func TestTokensAreUsedOnceUnderConcurrency(t *testing.T) {
 	repo := openRepo(t, filepath.Join(t.TempDir(), "test.db"))
 	ctx := t.Context()
