@@ -269,7 +269,7 @@ export function Documents() {
           </ul>
         </section>
       </div>
-      <div className={isMac() ? 'contents [--bar-width:1200px]' : 'contents'}>
+      <div className={isMac() ? 'contents [--bar-width:1240px]' : 'contents'}>
         <BottomBar
           mode="Documents"
           toggles={[]}

@@ -1,6 +1,5 @@
 import {useEffect, useState} from 'react';
-import {AppContext} from '../commands/app';
-import type {Screen} from '../commands/app';
+import type {AppContext, Screen} from '../commands/app';
 import {CommandPalette} from '../commands/CommandPalette';
 import {sendFromReorder, toggleScratchpad} from '../commands/scratchpad';
 import {loadReorder, toggleReorder} from '../commands/screens';
@@ -14,8 +13,13 @@ import {EditorContext} from '../editor/context';
 import {EditorPane} from '../editor/EditorPane';
 import {whenIdle} from '../lib/whenIdle';
 
-export function EditorPage() {
-  const [app] = useState(() => new AppContext());
+interface EditorPageProps {
+  app: AppContext;
+  /** What the page has to say when the editor has nothing. */
+  notice?: string;
+}
+
+export function EditorPage({app, notice}: EditorPageProps) {
   const {dialog, scratchpad, screen, shown} = useAppView(app);
   const [scratchpadMode, setScratchpadMode] = useState<string | null>(null);
   const [holding, setHolding] = useState(false);
@@ -64,7 +68,12 @@ export function EditorPage() {
           />
         )}
       </div>
-      <EditorBar app={app} scratchpadMode={scratchpadMode} holding={holding} />
+      <EditorBar
+        app={app}
+        scratchpadMode={scratchpadMode}
+        holding={holding}
+        notice={notice}
+      />
       {dialog === 'palette' && (
         <CommandPalette app={app} onClose={closeDialog} />
       )}

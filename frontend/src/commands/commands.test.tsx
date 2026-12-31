@@ -2,13 +2,13 @@ import {EditorView} from '@codemirror/view';
 import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {EditorPage} from '../pages/EditorPage';
+import {HomePage} from '../pages/HomePage';
 import {
   defaultSettings,
   getSettings,
   updateSettings,
 } from '../storage/settings';
-import {renderWithProviders} from '../test/utils';
+import {renderWithProviders, stubSignedOut} from '../test/utils';
 
 vi.mock('../api/dictionary', () => ({
   fetchDictionary: vi.fn(() => Promise.resolve('')),
@@ -28,7 +28,7 @@ function open(
   localStorage.setItem('lilt:draft', JSON.stringify({...draft, ...text}));
   // userEvent.setup replaces the clipboard, so tests stub it after this.
   const user = userEvent.setup();
-  renderWithProviders(<EditorPage />);
+  renderWithProviders(<HomePage />);
   return user;
 }
 
@@ -47,6 +47,7 @@ document.addEventListener('selectionchange', event =>
 );
 
 beforeEach(() => {
+  stubSignedOut();
   localStorage.clear();
   updateSettings(defaultSettings);
   // happy-dom calls every Alt key AltGraph, as Firefox does on a Mac.

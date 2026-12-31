@@ -7,8 +7,8 @@ import {
   getSettings,
   updateSettings,
 } from '../storage/settings';
-import {renderWithProviders} from '../test/utils';
-import {EditorPage} from './EditorPage';
+import {renderWithProviders, stubSignedOut} from '../test/utils';
+import {HomePage} from './HomePage';
 
 vi.mock('../api/dictionary', () => ({
   fetchDictionary: vi.fn(() => Promise.resolve('love L AH1 V\n')),
@@ -17,12 +17,13 @@ vi.mock('../api/dictionary', () => ({
 function open() {
   return renderWithProviders(
     <StrictMode>
-      <EditorPage />
+      <HomePage />
     </StrictMode>,
   );
 }
 
 beforeEach(() => {
+  stubSignedOut();
   localStorage.clear();
   updateSettings(defaultSettings);
 });

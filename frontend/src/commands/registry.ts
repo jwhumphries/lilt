@@ -1,7 +1,9 @@
 import {getSettings, updateSettings} from '../storage/settings';
 import type {OverlayId, ThemeSetting} from '../storage/settings';
+import type {SaveState} from '../storage/store';
 import type {AppContext} from './app';
 import {copyAllText} from './copyAllText';
+import {newDocument, saveAsNew} from './documents';
 import {inScratchpad, moveLines, toggleScratchpad} from './scratchpad';
 import {toggleReorder} from './screens';
 import {addStanza, copyStanza} from './stanzas';
@@ -20,7 +22,8 @@ export interface Command {
   key?: string;
   /** Vim's `:name`. `prefix` is the shortest form that runs it. */
   ex?: {name: string; prefix: string};
-  bar?: 'toggle' | 'action' | 'pinned';
+  /** `choice` stands beside the message in the bar that asks for it. */
+  bar?: 'toggle' | 'action' | 'pinned' | 'choice';
   /** Whether its button in the bar is on. */
   pressed?: (app: AppContext) => boolean;
   run: (app: AppContext) => void;
@@ -87,6 +90,50 @@ export const commands: Command[] = [
     run: ({editor}) => editor.saveNow(),
   },
   {
+    id: 'keepMine',
+    label: 'Keep mine',
+    bar: 'choice',
+    when: needs('choice'),
+    run: ({store}) => {
+      if (store.kind === 'document') void store.keepMine();
+    },
+  },
+  {
+    id: 'loadOther',
+    label: 'Load the other version',
+    bar: 'choice',
+    when: needs('choice'),
+    run: ({store}) => {
+      if (store.kind === 'document') void store.loadOther();
+    },
+  },
+  {
+    id: 'saveAsNew',
+    label: 'Save as a new document',
+    bar: 'choice',
+    when: needs('newDocument'),
+    run: app => void saveAsNew(app),
+  },
+  {
+    id: 'signIn',
+    label: 'Sign in',
+    bar: 'choice',
+    when: needs('signIn'),
+    run: ({nav}) => nav?.open('/login'),
+  },
+  {
+    id: 'documents',
+    label: 'Documents',
+    when: isSignedIn,
+    run: ({nav}) => nav?.open('/documents'),
+  },
+  {
+    id: 'newDocument',
+    label: 'New document',
+    when: isSignedIn,
+    run: app => void newDocument(app),
+  },
+  {
     id: 'vim',
     label: 'Vim keys',
     title: () => (getSettings().vim ? 'Turn off vim keys' : 'Turn on vim keys'),
@@ -103,6 +150,7 @@ export const commands: Command[] = [
   {
     id: 'startOver',
     label: 'Start over',
+    when: ({store}) => store.kind === 'draft',
     run: app => app.show({dialog: 'startOver'}),
   },
   {
@@ -125,6 +173,14 @@ export function commandTitle({label, title}: Command, app: AppContext) {
 // Reorder always shows rhymes and nothing else, so overlays and zen wait.
 function inWrite({view}: AppContext) {
   return view.screen === 'write';
+}
+
+function isSignedIn({nav}: AppContext) {
+  return nav?.signedIn ?? false;
+}
+
+function needs(need: SaveState['needs']) {
+  return ({store}: AppContext) => store.state.needs === need;
 }
 
 function overlay(id: OverlayId, label: string, key: string): Command {
