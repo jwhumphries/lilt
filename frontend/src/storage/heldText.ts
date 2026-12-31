@@ -72,6 +72,17 @@ export function holdsText(userId: number): boolean {
   }
 }
 
+/** For an account that is gone. */
+export function dropHeldOf(userId: number) {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(heldKey('')) && readHeld(key, userId)) dropHeld(key);
+    }
+  } catch {
+    // Storage is blocked, so nothing was held either.
+  }
+}
+
 /** Where tabs that could not share `heldKey(id)` put their text. */
 export function strayKeys(id: number): string[] {
   try {

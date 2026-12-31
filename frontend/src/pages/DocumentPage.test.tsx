@@ -61,8 +61,9 @@ describe('/documents/:id', () => {
   it('sends someone signed out to sign in', async () => {
     server.user = null;
     open('/documents/1');
-    // The sign-in page is not built yet.
-    expect(await screen.findByText('Page not found')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', {name: 'Sign in'}),
+    ).toBeInTheDocument();
   });
 
   it('keeps the page of someone signed out while writing', async () => {
