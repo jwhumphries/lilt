@@ -13,6 +13,11 @@ kill_timeout = "60s"
   LILT_SECURE_COOKIES = "true"
   LILT_BASE_URL = "https://lilt.jwhlabs.dev"
   LILT_CLIENT_IP_HEADER = "Fly-Client-IP"
+  # The password, LILT_SMTP_PASS, is a fly secret.
+  LILT_SMTP_HOST = "smtp.resend.com"
+  LILT_SMTP_PORT = "587"
+  LILT_SMTP_USER = "resend"
+  LILT_SMTP_FROM = "Lilt <noreply@send.jwhlabs.dev>"
   LITESTREAM_PATH = "lilt"
   AWS_REGION = "auto"
 
