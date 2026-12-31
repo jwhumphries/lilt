@@ -43,3 +43,13 @@ func TestFixtureMatchesReference(t *testing.T) {
 		t.Error("testdata/counts.json differs from docs/reference/counts.json; copy it again")
 	}
 }
+
+func TestLineEnds(t *testing.T) {
+	const text = "a\r\nb\rc\n\r\nd\n"
+	if got, want := NormalizeNewlines(text), "a\nb\nc\n\nd\n"; got != want {
+		t.Errorf("NormalizeNewlines(%q) = %q, want %q", text, got, want)
+	}
+	if got, want := OneLine(text), "a b c d "; got != want {
+		t.Errorf("OneLine(%q) = %q, want %q", text, got, want)
+	}
+}
