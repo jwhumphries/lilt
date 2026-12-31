@@ -1,7 +1,9 @@
-import {Prec} from '@codemirror/state';
+import {Facet, Prec} from '@codemirror/state';
 import type {Extension} from '@codemirror/state';
 import {EditorView} from '@codemirror/view';
-import {vimIsBusy} from './vim';
+
+/** Set by vim for when it needs the arrow keys itself. */
+export const needsArrows = Facet.define<(view: EditorView) => boolean>();
 
 /** Up on the top row of the text goes to the title, in vim too. */
 export function upToTitle(focusTitle: () => boolean): Extension {
@@ -12,7 +14,7 @@ export function upToTitle(focusTitle: () => boolean): Extension {
         event.key === 'ArrowUp' &&
         !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) &&
         onTopRow(view) &&
-        !vimIsBusy(view) &&
+        !view.state.facet(needsArrows).some(needed => needed(view)) &&
         focusTitle(),
     }),
   );

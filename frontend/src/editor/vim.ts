@@ -3,17 +3,28 @@ import type {Extension} from '@codemirror/state';
 import {ViewPlugin} from '@codemirror/view';
 import type {EditorView} from '@codemirror/view';
 import {getCM, Vim, vim} from '@replit/codemirror-vim';
-import {exCommands} from './bindings';
-import type {EditorController} from './controller';
+import {commands} from '../commands/registry';
+import type {Command} from '../commands/registry';
+import {needsArrows} from './titleKeys';
 
-/** Which document `:` commands act on. Vim's own registry is global. */
-export const exTarget = Facet.define<EditorController>();
+type RunCommand = (command: Command) => void;
 
-for (const {name, prefix, run} of exCommands) {
-  Vim.defineEx(name, prefix, cm => {
+interface VimOptions {
+  /** Told the name of vim's mode, and null when vim goes away. */
+  onMode: (name: string | null) => void;
+  runCommand: RunCommand;
+}
+
+// Vim's own registry of `:` commands is global, so each editor says who runs
+// them. The plugin already has `:noh`.
+const exRunner = Facet.define<RunCommand>();
+
+for (const command of commands) {
+  if (!command.ex) continue;
+  Vim.defineEx(command.ex.name, command.ex.prefix, cm => {
     const {state} = cm.cm6 as EditorView;
-    const [editor] = state.facet(exTarget);
-    if (editor) run(editor);
+    // Vim focuses the text once this returns; the command may focus elsewhere.
+    queueMicrotask(() => state.facet(exRunner)[0]?.(command));
   });
 }
 
@@ -31,8 +42,8 @@ const modeNames: Record<string, string> = {
   'visual blockwise': 'Visual block',
 };
 
-/** Reports the name of vim's mode, and null when vim goes away. */
-export function vimKeys(onMode: (name: string | null) => void): Extension {
+/** Load this file with `import()`: most writers never need it. */
+export function vimKeys({onMode, runCommand}: VimOptions): Extension {
   const watchMode = ViewPlugin.define(view => {
     const cm = getCM(view);
     const onChange = ({mode, subMode}: ModeChange) =>
@@ -46,11 +57,11 @@ export function vimKeys(onMode: (name: string | null) => void): Extension {
       },
     };
   });
-  return [vim(), watchMode];
+  return [vim(), watchMode, exRunner.of(runCommand), needsArrows.of(vimIsBusy)];
 }
 
 /** True while vim is part way through a command or has a selection. */
-export function vimIsBusy(view: EditorView): boolean {
+function vimIsBusy(view: EditorView): boolean {
   const state = getCM(view)?.state.vim;
   return Boolean(state && (state.status || state.visualMode));
 }

@@ -72,14 +72,25 @@ describe('EditorPage', () => {
     }
   });
 
-  it('shows the overlays in the bar, and no buttons without an action', async () => {
+  it('shows the overlays and actions in the bar', async () => {
     const user = userEvent.setup();
     open();
     const names = screen.getAllByRole('button').map(b => b.textContent);
-    expect(names).toHaveLength(6);
+    expect(names).toHaveLength(9);
     const stress = screen.getByRole('button', {name: 'Stress'});
     await user.click(stress);
     expect(stress).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('textbox', {name: 'Lyrics'})).toHaveFocus();
+  });
+
+  it('leaves zen by touch, where there may be no keyboard', async () => {
+    const user = userEvent.setup();
+    open();
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh');
+    fireEvent.keyDown(document.body, {key: '0', code: 'Digit0', altKey: true});
+    expect(screen.queryByRole('button', {name: 'Commands'})).toBeNull();
+    await user.click(screen.getByRole('button', {name: 'Leave zen'}));
+    expect(screen.getByRole('button', {name: 'Commands'})).toBeVisible();
     expect(screen.getByRole('textbox', {name: 'Lyrics'})).toHaveFocus();
   });
 

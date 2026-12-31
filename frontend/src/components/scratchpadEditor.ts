@@ -2,13 +2,10 @@ import {isolateHistory} from '@codemirror/commands';
 import {EditorState, Transaction} from '@codemirror/state';
 import type {StateEffect, TransactionSpec} from '@codemirror/state';
 import {EditorView} from '@codemirror/view';
-import {baseExtensions, hasVim, setVim} from '../editor/base';
+import {baseExtensions, clearHistory, setVim} from '../editor/base';
 import {smallestChange} from '../editor/change';
 import type {EditorController} from '../editor/controller';
-import {appKeys} from '../editor/keys';
-import type {AppKey} from '../editor/keys';
 import {fits, maxScratchpadBytes} from '../editor/limits';
-import {getSettings, subscribeSettings} from '../storage/settings';
 
 type OnMode = (name: string | null) => void;
 
@@ -31,19 +28,21 @@ export class ScratchpadEditor {
   /** Where the panel is scrolled to when it opens. */
   private scrollTo: StateEffect<unknown> | undefined;
   private text: string;
+  private loads: number;
+  private vim: EditorController['vimStatus'];
   private vimMode: string | null = null;
   private focused = false;
   private onMode: OnMode | null = null;
 
-  constructor(editor: EditorController, keys: AppKey[]) {
+  constructor(editor: EditorController) {
     this.editor = editor;
     this.text = editor.scratchpad;
+    this.loads = editor.loads;
+    this.vim = editor.vimStatus;
     this.unmountedState = EditorState.create({
       doc: this.text,
       extensions: [
         theme,
-        // Ahead of the app's keys, so these win.
-        appKeys(keys),
         // The controller refuses the same text, and tells the writer.
         EditorState.changeFilter.of(
           tr =>
@@ -52,12 +51,10 @@ export class ScratchpadEditor {
             editor.setScratchpad(tr.newDoc.toString()),
         ),
         baseExtensions({
-          editor,
           label: 'Scratchpad',
           maxBytes: Infinity,
           onRefused: () => {},
-          vim: getSettings().vim,
-          onVimMode: this.setVimMode,
+          vim: editor.vimFor(this.setVimMode),
         }),
       ],
     });
@@ -77,8 +74,6 @@ export class ScratchpadEditor {
       },
     });
     this.view = view;
-    this.applyVim();
-    const unsubscribe = subscribeSettings(this.applyVim);
     const onFocus = () => this.setFocused(true);
     const onBlur = ({relatedTarget}: FocusEvent) =>
       this.setFocused(
@@ -90,7 +85,6 @@ export class ScratchpadEditor {
     return () => {
       parent.removeEventListener('focusin', onFocus);
       parent.removeEventListener('focusout', onBlur);
-      unsubscribe();
       this.setFocused(false);
       this.onMode = null;
       this.unmountedState = view.state;
@@ -173,21 +167,24 @@ export class ScratchpadEditor {
     this.followController();
   }
 
-  /** Text from elsewhere, such as another tab. Undo here does not revert it. */
   private followController = () => {
-    const {scratchpad} = this.editor;
-    if (scratchpad === this.text) return;
-    this.dispatch({
-      changes: smallestChange(this.text, scratchpad),
-      annotations: Transaction.addToHistory.of(false),
-      filter: false,
-    });
-  };
-
-  private applyVim = () => {
-    const {vim} = getSettings();
-    if (vim !== hasVim(this.state)) {
-      this.dispatch({effects: setVim(vim, this.setVimMode)});
+    const {scratchpad, loads, vimStatus} = this.editor;
+    if (vimStatus !== this.vim) {
+      this.vim = vimStatus;
+      const vim = this.editor.vimFor(this.setVimMode);
+      this.dispatch({effects: setVim(vim)});
+    }
+    if (scratchpad !== this.text) {
+      this.dispatch({
+        changes: smallestChange(this.text, scratchpad),
+        annotations: Transaction.addToHistory.of(false),
+        filter: false,
+      });
+    }
+    if (loads !== this.loads) {
+      // As in the lyrics, undo must not bring back what was replaced.
+      this.loads = loads;
+      for (const spec of clearHistory()) this.dispatch(spec);
     }
   };
 

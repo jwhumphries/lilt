@@ -1,16 +1,12 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {handleAppKey, keyHint} from './keys';
+import {keyHint, matchesKey} from './keys';
 
 function press(init: KeyboardEventInit, key: string, altGraph = false) {
-  const run = vi.fn();
-  const event = new KeyboardEvent('keydown', {cancelable: true, ...init});
+  const event = new KeyboardEvent('keydown', init);
   vi.spyOn(event, 'getModifierState').mockImplementation(
     name => altGraph && name === 'AltGraph',
   );
-  const handled = handleAppKey(event, [{key, run}]);
-  expect(run).toHaveBeenCalledTimes(handled ? 1 : 0);
-  expect(event.defaultPrevented).toBe(handled);
-  return handled;
+  return matchesKey(event, key);
 }
 
 function onPlatform(userAgent: string) {
@@ -24,7 +20,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('handleAppKey', () => {
+describe('matchesKey', () => {
   it('matches Alt keys by position, whatever character Option types', () => {
     onPlatform(mac);
     expect(press({key: '¡', code: 'Digit1', altKey: true}, 'Alt-1')).toBe(true);
@@ -74,6 +70,7 @@ describe('keyHint', () => {
       '⌘K',
       '⌘/',
     ]);
+    expect(keyHint('Alt-ArrowUp')).toBe('⌥↑');
     onPlatform(linux);
     expect(['Alt-1', 'Mod-k', 'Mod-/'].map(keyHint)).toEqual([
       'Alt+1',

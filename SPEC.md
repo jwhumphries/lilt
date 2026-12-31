@@ -346,13 +346,16 @@ The title is a plain input above the text. Counts never move while typing.
 overlay toggles with their keys. Right: Scratchpad, Reorder or Write,
 Commands. In vim, the mode name shows Normal, Insert, Visual, Visual line,
 Visual block or Replace. Below 760px, hide key hints and let the bar scroll
-sideways.
+sideways, with Commands pinned at its right. In Reorder the overlays give way
+to a hint: its keys, or "Tap to pick. Hold to drag." below 760px and on a
+coarse pointer. The mode name is then Reorder, or Moving while something is held.
 
 **Motion.** Switching Write and Reorder: view transition, 12px slide and fade,
 200ms. Changing pages: 30px, 350ms. Easing `cubic-bezier(0.4, 0, 0.2, 1)`; the
-bar holds still (`view-transition-name`). Update a ref that key handlers read
-before starting the transition, so keys pressed during it act on the new screen;
-React state changes inside it (`runTransition`). Typing,
+bar holds still (`view-transition-name`). The new screen is mounted under the
+old one and focused before the transition starts, so keys pressed during it act
+on the new screen; the transition only brings it to the top (`runTransition`).
+Typing,
 overlays and the palette do not animate. With `prefers-reduced-motion`,
 nothing does.
 
@@ -361,12 +364,12 @@ nothing does.
 ### 8.1 Write
 
 CodeMirror extensions, in this order: vim (in a `Compartment`, first),
-app keys, `history()`, `drawSelection()`, `EditorView.lineWrapping`,
+`history()`, `drawSelection()`, `EditorView.lineWrapping`,
 `placeholder('Start writing')`, `keymap.of([...defaultKeymap,
 ...historyKeymap])`, the analysis field, overlay marks, both gutters. Spell
-check on, autocorrect and autocapitalise off, `aria-label="Lyrics"`. The vim
-plugin reads keydown before any keymap, so app keys are DOM handlers at
-`Prec.highest`; that is what lets them win (8.3).
+check on, autocorrect and autocapitalise off, `aria-label="Lyrics"`. App
+keys are not CodeMirror's: one capturing `keydown` listener on `window` reads
+them before any editor or vim does, which is what lets them win (8.3).
 
 - **Analysis field.** A `StateField` holds `LineAnalysis[]`. It recomputes on
   document changes and on a `lexiconReady` effect sent from `onReady` (6.8).
@@ -397,7 +400,9 @@ plugin reads keydown before any keymap, so app keys are DOM handlers at
 
 Leaving zen restores the previous overlays. An overlay key pressed in zen
 leaves it with that overlay on. Zen is not remembered. With vim on, the bar
-shows vim's mode, in zen too.
+shows vim's mode, in zen too. Below 760px and on a coarse pointer, zen keeps
+one button, Leave zen. Overlays and zen belong to Write: in Reorder their keys
+and commands do nothing, and zen is back on returning.
 
 ### 8.3 Keys
 
@@ -410,11 +415,12 @@ macOS and Ctrl elsewhere.
 | Mod+K | Commands |
 | Mod+E | Switch Write and Reorder |
 | Mod+/ | Show or hide the scratchpad; focus follows |
-| Alt+S | Send the current line, or the selected lines, to the scratchpad |
+| Alt+S | Send the current line, or the selected lines, to the scratchpad; inside it, bring back |
 | Alt+Up / Alt+Down | Move the line (CodeMirror default) |
 | Mod+Z / Mod+Shift+Z | Undo / redo |
 
-App keys win over vim's. On Windows and Linux, vim users lose Ctrl+E and
+A key held down runs its command once. An open dialog blocks app keys. App
+keys win over vim's. On Windows and Linux, vim users lose Ctrl+E and
 Ctrl+K; everything else in vim is untouched.
 
 ### 8.4 Vim
@@ -425,6 +431,10 @@ with `drawSelection`. Read the mode from `getCM(view)` and its
 `vim-mode-change` event (`{mode, subMode}`). Ex commands: `:w` saves now,
 `:reorder`, `:zen`, `:scratch`, `:noh`. The scratchpad uses vim too.
 
+The plugin loads the first time vim is on. Until it has, the editors are read
+only and the bar says "Loading vim", so no command is typed as text. If it
+fails to load, the editors work without it and the bar says so.
+
 Required, because the plain-text format promises it: `dap`, `yap`, `{`, `}`,
 `dd`, `p`, `.`, counts, visual line and `u` work on lyrics and stanzas.
 
@@ -434,7 +444,8 @@ Shows stanzas as groups of line blocks, with rhyme colours and letters updated
 live. The editor's state stays the only copy of the text: a drop or action
 becomes one CodeMirror transaction, so undo in either mode covers both.
 Opening Reorder selects the line the cursor was on; leaving puts the cursor on
-the selected line.
+the selected line and focuses the lyrics. Leaving with something held puts it
+back. The lyrics stay mounted, hidden, underneath.
 
 | Key | Action |
 |---|---|
@@ -458,7 +469,9 @@ Mouse and touch: drag lines and stanzas with dnd-kit (mouse sensor, 5px;
 touch sensor, 200ms hold; the pointer sensor would turn a swipe into a drag).
 The selected item shows a small menu button with the same actions, plus move
 up, move down and undo. The code loads on demand, fetched when the page is
-idle. Announce moves in a live region: "Line 3 of 4, Chorus".
+idle; if it fails, Write stays and the bar says so. While something is held the
+letters come from analysing the text as it would be. Announce moves in a live
+region: "Line 3 of 4, Chorus".
 `moves.ts` holds the pure functions over `Stanza[]`; test it on its own.
 
 ### 8.6 Scratchpad
@@ -478,19 +491,29 @@ bar, keys and ex commands all call it.
 
 ```ts
 interface Command {
-  id: string;              // 'overlay.rhyme'
-  title: string;           // 'Show rhyme'
-  key?: string;            // 'Alt-1'
-  when?: (c: AppContext) => boolean;
-  run: (c: AppContext) => void;
+  id: string;              // 'reorder'
+  label: string;           // in the shortcuts list, and the default elsewhere
+  barLabel?: (app: AppContext) => string;
+  title?: (app: AppContext) => string;   // in the palette: 'Back to writing'
+  key?: string;            // 'Mod-e'
+  ex?: {name: string; prefix: string};   // ':reorder'
+  bar?: 'toggle' | 'action' | 'pinned';
+  pressed?: (app: AppContext) => boolean;
+  when?: (app: AppContext) => boolean;   // without it, always
+  run: (app: AppContext) => void;
 }
 ```
+
+`AppContext` holds the editor controller and what is on screen: the dialog, the
+scratchpad and the mode. Palette titles are fixed when it opens, so "Send line"
+or "Bring back" follows where the focus was.
 
 The palette is a `<dialog>` opened with `showModal()`: a filter box, Up and
 Down, Enter, Escape. Match when every typed word is a substring of the title.
 Closing returns focus to where it was. Phase 1 commands: each overlay, zen,
-Reorder or Write, scratchpad, send line, new stanza, duplicate stanza, vim on
-or off, light, dark, system theme, copy all text, start over (asks first),
+Reorder or Write, scratchpad, send line or bring back, new stanza, duplicate
+stanza, vim on or off, light, dark, system theme, save now, copy all text,
+start over (asks first),
 keyboard shortcuts (a dialog listing the registry).
 
 ### 8.8 Draft storage

@@ -11,11 +11,10 @@ const props = {
   ],
   actions: [
     {id: 'scratchpad', label: 'Scratchpad', keyHint: '⌘/', pressed: false},
-    {id: 'palette', label: 'Commands', keyHint: '⌘K'},
   ],
+  pinned: [{id: 'palette', label: 'Commands', keyHint: '⌘K'}],
   zen: false,
-  onToggle: () => {},
-  onAction: () => {},
+  onPress: () => {},
 };
 
 describe('BottomBar', () => {
@@ -36,25 +35,25 @@ describe('BottomBar', () => {
 
   it('reports clicks by id and leaves focus in the text', async () => {
     const user = userEvent.setup();
-    const onToggle = vi.fn();
-    const onAction = vi.fn();
+    const onPress = vi.fn();
     render(
       <>
         <textarea aria-label="Lyrics" />
-        <BottomBar {...props} onToggle={onToggle} onAction={onAction} />
+        <BottomBar {...props} onPress={onPress} />
       </>,
     );
     await user.click(screen.getByLabelText('Lyrics'));
     await user.click(screen.getByRole('button', {name: 'Words'}));
     await user.click(screen.getByRole('button', {name: 'Commands'}));
 
-    expect(onToggle.mock.calls).toEqual([['words']]);
-    expect(onAction.mock.calls).toEqual([['palette']]);
+    expect(onPress.mock.calls).toEqual([['words'], ['palette']]);
     expect(screen.getByLabelText('Lyrics')).toHaveFocus();
   });
 
   it('shows only the mode name and any warning in zen', () => {
-    render(<BottomBar {...props} mode="Zen" status="Not saved" zen />);
+    render(
+      <BottomBar {...props} pinned={[]} mode="Zen" status="Not saved" zen />,
+    );
     expect(screen.getByText('Zen')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Not saved');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

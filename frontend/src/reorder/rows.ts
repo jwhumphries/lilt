@@ -45,25 +45,18 @@ export function toRows(
   }));
 }
 
-/** Hands the letters out again by first appearance, after a move. */
-export function reletter(groups: RowGroup[]): RowGroup[] {
+/** Rhymes the lines again as they stand after a move. */
+export function rhymeAgain(
+  groups: RowGroup[],
+  analyze: (content: string) => LineAnalysis[],
+): RowGroup[] {
   const rows = groups.flatMap(({lines}) => lines);
-  const before = firstRhymes(rows.toSorted((a, b) => a.at - b.at));
-  const after = firstRhymes(rows).map(({letter}) => letter);
+  const analysis = analyze(rows.map(({text}) => text).join('\n'));
+  const rhymes = new Map(rows.map(({id}, i) => [id, analysis[i]!.rhyme]));
   return groups.map(group => ({
     ...group,
-    lines: group.lines.map(row => ({
-      ...row,
-      rhyme: row.rhyme && before[after.indexOf(row.rhyme.letter)]!,
-    })),
+    lines: group.lines.map(row => ({...row, rhyme: rhymes.get(row.id)!})),
   }));
-}
-
-function firstRhymes(rows: Row[]) {
-  const byLetter = new Map(
-    rows.flatMap(({rhyme}) => (rhyme ? [[rhyme.letter, rhyme] as const] : [])),
-  );
-  return [...byLetter.values()];
 }
 
 function createIds() {

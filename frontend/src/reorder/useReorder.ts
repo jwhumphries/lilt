@@ -8,7 +8,7 @@ import {
 } from 'react';
 import {parseStanzas, serializeStanzas} from '../analysis';
 import {useEditor, useEditorValue} from '../editor/context';
-import {handleAppKey} from '../editor/keys';
+import {matchesKey} from '../editor/keys';
 import {describe} from './describe';
 import {
   cleanName,
@@ -25,7 +25,7 @@ import {
   toEdit,
 } from './moves';
 import type {Arrangement, Spot, TextEdit} from './moves';
-import {reletter, toRows} from './rows';
+import {rhymeAgain, toRows} from './rows';
 
 /**
  * What is held is only a pair of places in `content`, and stops counting when
@@ -45,6 +45,8 @@ interface Naming {
 }
 
 export interface ReorderOptions {
+  /** False once the keys belong to another screen. */
+  active: boolean;
   onLeave: () => void;
   onSendLine: (line: number) => void;
 }
@@ -53,7 +55,7 @@ const elsewhere =
   'input, textarea, select, button, a, dialog, [contenteditable="true"], [role="menu"]';
 
 /** The selection is the editor's cursor, so undo and other tabs move it too. */
-export function useReorder({onLeave, onSendLine}: ReorderOptions) {
+export function useReorder({active, onLeave, onSendLine}: ReorderOptions) {
   const editor = useEditor();
   const content = useEditorValue(({content}) => content);
   const analysis = useEditorValue(({analysis}) => analysis);
@@ -62,20 +64,25 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
   const [hold, setHold] = useState<Hold | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [message, setMessage] = useState('');
-  const leavingRef = useRef(false);
   /** Set when an action here means that focus belongs on the selection. */
   const wantsFocusRef = useRef(true);
 
   const stanzas = useMemo(() => parseStanzas(content), [content]);
   const rows = useMemo(() => toRows(stanzas, analysis), [stanzas, analysis]);
-  const held = hold?.content === content ? hold : null;
+  // Once another screen has the keys, releasing the mouse must not drop either.
+  const held = active && hold?.content === content ? hold : null;
   const named = naming?.content === content ? naming : null;
   // Gone for good, even if an undo brings the same text back.
   if (hold !== held) setHold(null);
   if (naming !== named) setNaming(null);
   const groups = useMemo(
-    () => (held ? reletter(move(rows, held.from, held.to)) : rows),
-    [rows, held],
+    () =>
+      held
+        ? rhymeAgain(move(rows, held.from, held.to), text =>
+            editor.analyze(text),
+          )
+        : rows,
+    [rows, held, editor],
   );
   const cursor = useMemo(
     () => spotAt(stanzas, cursorLine),
@@ -202,12 +209,6 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
     }
   }
 
-  function leave() {
-    // The screen can take a moment to change; no key may act on it by then.
-    leavingRef.current = true;
-    onLeave();
-  }
-
   const moves: Record<string, () => void> = {
     ArrowUp: () => step(-1),
     k: () => step(-1),
@@ -238,7 +239,7 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
     l: toLines,
     Enter: grabSelected,
     ' ': grabSelected,
-    Escape: leave,
+    Escape: onLeave,
     s: actions.send,
     d: actions.duplicate,
     x: actions.remove,
@@ -248,17 +249,16 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
   };
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (leavingRef.current || event.defaultPrevented || event.isComposing)
-      return;
+    if (!active || event.defaultPrevented || event.isComposing) return;
     if (event.target instanceof Element && event.target.closest(elsewhere)) {
       return;
     }
-    const undoKeys = [
-      {key: 'Mod-z', run: actions.undo},
-      {key: 'Mod-Shift-z', run: actions.redo},
-    ];
-    if (handleAppKey(event, undoKeys)) {
+    const isUndo = matchesKey(event, 'Mod-z');
+    if (isUndo || matchesKey(event, 'Mod-Shift-z')) {
+      event.preventDefault();
       wantsFocusRef.current = true;
+      if (isUndo) actions.undo();
+      else actions.redo();
       return;
     }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
