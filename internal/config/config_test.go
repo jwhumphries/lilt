@@ -8,6 +8,20 @@ import (
 	"github.com/spf13/afero"
 )
 
+// 32 bytes.
+var testKey = strings.Repeat("A", 43) + "="
+
+func defaults(change func(*Config)) Config {
+	cfg := Config{
+		Addr: ":8080", LogLevel: "info", DBPath: "/data/lilt.db",
+		BaseURL: "http://localhost:8080", SMTPPort: 587,
+	}
+	if change != nil {
+		change(&cfg)
+	}
+	return cfg
+}
+
 func TestLoad(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -18,23 +32,33 @@ func TestLoad(t *testing.T) {
 	}{
 		{
 			name: "defaults",
-			want: Config{Addr: ":8080", LogLevel: "info", DBPath: "/data/lilt.db"},
+			want: defaults(nil),
 		},
 		{
 			name: "environment overrides defaults",
-			env:  map[string]string{"LILT_ADDR": ":9000", "LILT_SECURE_COOKIES": "true", "LILT_LOG_LEVEL": "debug"},
-			want: Config{Addr: ":9000", LogLevel: "debug", DBPath: "/data/lilt.db", SecureCookies: true},
+			env: map[string]string{
+				"LILT_ADDR": ":9000", "LILT_SECURE_COOKIES": "true", "LILT_LOG_LEVEL": "debug",
+				"LILT_COOKIE_KEY": testKey, "LILT_BASE_URL": "https://lilt.test", "LILT_CLIENT_IP_HEADER": "Fly-Client-IP",
+				"LILT_SMTP_HOST": "mail.test", "LILT_SMTP_FROM": "Lilt <lilt@lilt.test>", "LILT_SMTP_PORT": "2525",
+				"LILT_SIGNUPS_OPEN": "true",
+			},
+			want: defaults(func(c *Config) {
+				c.Addr, c.SecureCookies, c.LogLevel = ":9000", true, "debug"
+				c.CookieKey, c.BaseURL, c.ClientIPHeader = testKey, "https://lilt.test", "Fly-Client-IP"
+				c.SMTPHost, c.SMTPFrom, c.SMTPPort = "mail.test", "Lilt <lilt@lilt.test>", 2525
+				c.SignupsOpen = true
+			}),
 		},
 		{
 			name: "yaml file overrides defaults",
 			yaml: "db_path: /tmp/x.db\nlog_level: warn\n",
-			want: Config{Addr: ":8080", LogLevel: "warn", DBPath: "/tmp/x.db"},
+			want: defaults(func(c *Config) { c.LogLevel, c.DBPath = "warn", "/tmp/x.db" }),
 		},
 		{
 			name: "environment beats yaml",
 			env:  map[string]string{"LILT_LOG_LEVEL": "error"},
 			yaml: "log_level: warn\n",
-			want: Config{Addr: ":8080", LogLevel: "error", DBPath: "/data/lilt.db"},
+			want: defaults(func(c *Config) { c.LogLevel = "error" }),
 		},
 		{
 			name:    "bad log level",
@@ -45,6 +69,43 @@ func TestLoad(t *testing.T) {
 			name:    "empty db path",
 			yaml:    "db_path: \"\"\n",
 			wantErr: "db_path is required",
+		},
+		{
+			name:    "base url with a path",
+			env:     map[string]string{"LILT_BASE_URL": "https://lilt.test/"},
+			wantErr: "base_url",
+		},
+		{
+			name: "provider without a cookie key",
+			env: map[string]string{
+				"LILT_SECURE_COOKIES": "true", "LILT_GITHUB_CLIENT_ID": "id", "LILT_GITHUB_CLIENT_SECRET": "secret",
+			},
+			wantErr: "cookie_key is required",
+		},
+		{
+			name: "secure cookies without providers need no key",
+			env:  map[string]string{"LILT_SECURE_COOKIES": "true"},
+			want: defaults(func(c *Config) { c.SecureCookies = true }),
+		},
+		{
+			name:    "short cookie key",
+			env:     map[string]string{"LILT_COOKIE_KEY": "c2hvcnQ="},
+			wantErr: "cookie_key is 5 bytes",
+		},
+		{
+			name:    "client id without its secret",
+			env:     map[string]string{"LILT_GOOGLE_CLIENT_ID": "id"},
+			wantErr: "google_client_secret",
+		},
+		{
+			name:    "mail without a sender",
+			env:     map[string]string{"LILT_SMTP_HOST": "mail.test"},
+			wantErr: "smtp_from is required",
+		},
+		{
+			name:    "mail from something else",
+			env:     map[string]string{"LILT_SMTP_HOST": "mail.test", "LILT_SMTP_FROM": "lilt"},
+			wantErr: `smtp_from "lilt"`,
 		},
 		{
 			name:    "malformed yaml",

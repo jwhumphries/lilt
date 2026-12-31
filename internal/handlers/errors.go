@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -39,9 +40,27 @@ func ErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 	}
 }
 
+// StatusCode is the status the browser gets for err.
+func StatusCode(c *echo.Context, err error) int {
+	if resp, _ := echo.UnwrapResponse(c.Response()); resp != nil && resp.Committed {
+		return resp.Status
+	}
+	code, _ := status(err)
+	return code
+}
+
 func status(err error) (int, string) {
 	if errors.Is(err, repository.ErrNotFound) {
 		return http.StatusNotFound, "not found"
+	}
+	if errors.Is(err, repository.ErrLastLogin) {
+		return http.StatusConflict, "this is your only way to sign in"
+	}
+	if errors.Is(err, repository.ErrPasskeyLimit) {
+		return http.StatusConflict, fmt.Sprintf("you already have %d passkeys: remove one first", repository.MaxPasskeys)
+	}
+	if errors.Is(err, repository.ErrConflict) {
+		return http.StatusConflict, "already exists"
 	}
 	var he *echo.HTTPError
 	if errors.As(err, &he) && he.Code != 0 {

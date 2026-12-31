@@ -9,11 +9,18 @@ export interface MenuItem {
 
 interface ItemMenuProps {
   items: MenuItem[];
+  label?: string;
+  tabIndex?: number;
   /** Runs when the menu closes and focus should go back to the item. */
   onClose: () => void;
 }
 
-export function ItemMenu({items, onClose}: ItemMenuProps) {
+export function ItemMenu({
+  items,
+  label = 'Actions',
+  tabIndex,
+  onClose,
+}: ItemMenuProps) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -55,7 +62,8 @@ export function ItemMenu({items, onClose}: ItemMenuProps) {
     <div className="absolute top-0 left-full h-full" onBlur={onBlur}>
       <button
         type="button"
-        aria-label="Actions"
+        tabIndex={tabIndex}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         className="flex h-full max-h-[49px] w-7 cursor-pointer items-center justify-center text-muted hover:text-base-content focus-visible:-outline-offset-2"
@@ -71,7 +79,7 @@ export function ItemMenu({items, onClose}: ItemMenuProps) {
           ref={menuRef}
           role="menu"
           tabIndex={-1}
-          aria-label="Actions"
+          aria-label={label}
           className="absolute top-full right-0 z-10 w-[230px] scroll-my-4 border-2 border-base-300 bg-raised p-1 font-display text-[14px]"
           onKeyDown={onKeyDown}
           onMouseDown={keepFocus}

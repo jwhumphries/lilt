@@ -28,6 +28,8 @@ var (
 	ErrConflict = errors.New("conflict")
 	// ErrLastLogin is returned when removing a user's only way to sign in.
 	ErrLastLogin = errors.New("last way to sign in")
+	// ErrPasskeyLimit is returned when a user already has MaxPasskeys.
+	ErrPasskeyLimit = errors.New("too many passkeys")
 )
 
 // dsnOptions fixes the width of stored times so that comparing them as text
@@ -127,7 +129,8 @@ func now() time.Time {
 	return time.Now().UTC()
 }
 
-func normalizeEmail(email string) string {
+// NormalizeEmail is how emails are stored and compared.
+func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 

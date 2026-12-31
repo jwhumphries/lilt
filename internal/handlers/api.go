@@ -3,10 +3,37 @@
 package handlers
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
+
+	"github.com/jwhumphries/app-base/auth"
+
+	"github.com/jwhumphries/lilt/internal/mail"
+	"github.com/jwhumphries/lilt/internal/repository"
 )
+
+// API holds what the JSON handlers share.
+type API struct {
+	Repo   *repository.Repo
+	Logger *slog.Logger
+	// SecureCookies limits cookies to HTTPS.
+	SecureCookies bool
+	Hasher        *auth.Hasher
+	Passkeys      *auth.Passkeys
+	// Mail is nil when mail is off.
+	Mail *mail.Outbox
+	// BaseURL starts every emailed link.
+	BaseURL string
+	// SignupsOpen allows new accounts, however they are made.
+	SignupsOpen bool
+	// Google and GitHub say which providers are configured.
+	Google, GitHub bool
+
+	mailLimit *middleware.RateLimiterMemoryStore
+}
 
 // Healthz reports liveness only; it does not touch the database.
 func Healthz(c *echo.Context) error {

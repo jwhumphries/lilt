@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/afero"
 
 	"github.com/jwhumphries/lilt/internal/config"
+	"github.com/jwhumphries/lilt/internal/repository"
 )
 
 type testApp struct {
@@ -26,7 +27,15 @@ func newTestApp(t *testing.T) testApp {
 	logs := &bytes.Buffer{}
 	logger := slog.New(slog.NewJSONHandler(logs, nil))
 	dist := fstest.MapFS{"index.html": {Data: []byte("<html>app shell</html>")}}
-	e, err := newServer(logger, config.Config{Addr: ":0", LogLevel: "info", DBPath: ":memory:"}, dist)
+	repo, err := repository.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open repository: %v", err)
+	}
+	t.Cleanup(func() { _ = repo.Close() })
+	cfg := config.Config{
+		Addr: ":0", LogLevel: "info", DBPath: ":memory:", BaseURL: "http://localhost:8080", SignupsOpen: true, GitHubClientID: "id",
+	}
+	e, err := newServer(logger, cfg, repo, nil, dist)
 	if err != nil {
 		t.Fatalf("newServer: %v", err)
 	}
@@ -79,6 +88,17 @@ func TestUnknownAPIPathIsJSON404(t *testing.T) {
 	}
 }
 
+func TestFeaturesFollowTheConfig(t *testing.T) {
+	app := newTestApp(t)
+
+	rec := app.do(http.MethodGet, "/api/features", "", nil)
+
+	want := `{"google":false,"github":true,"email":false,"signups":true}`
+	if got := strings.TrimSpace(rec.Body.String()); rec.Code != http.StatusOK || got != want {
+		t.Fatalf("features = %d %s, want 200 %s", rec.Code, got, want)
+	}
+}
+
 func TestSPAFallbackServesIndex(t *testing.T) {
 	app := newTestApp(t)
 
@@ -96,6 +116,17 @@ func TestRequestsAreLogged(t *testing.T) {
 
 	if !strings.Contains(app.logs.String(), `"msg":"request","method":"POST","path":"/api/nope","status":404`) {
 		t.Fatalf("request log missing the call: %s", app.logs)
+	}
+}
+
+func TestRequestLogHasTheStatusSent(t *testing.T) {
+	app := newTestApp(t)
+	app.e.GET("/api/gone", func(*echo.Context) error { return repository.ErrNotFound })
+
+	rec := app.do(http.MethodGet, "/api/gone", "", nil)
+
+	if rec.Code != http.StatusNotFound || !strings.Contains(app.logs.String(), `"path":"/api/gone","status":404`) {
+		t.Fatalf("sent %d, logged %s, want 404 in both", rec.Code, app.logs)
 	}
 }
 
@@ -134,6 +165,28 @@ func TestServerErrorIsLoggedWithCause(t *testing.T) {
 	logs := app.logs.String()
 	if !strings.Contains(logs, `"msg":"request failed"`) || !strings.Contains(logs, "disk on fire") {
 		t.Fatalf("5xx not logged with its cause: %s", logs)
+	}
+}
+
+func TestClientIP(t *testing.T) {
+	tests := []struct {
+		name, header, value, want string
+	}{
+		{name: "no header configured", value: "203.0.113.9", want: "192.0.2.1"},
+		{name: "configured", header: "Fly-Client-IP", value: "203.0.113.9", want: "203.0.113.9"},
+		{name: "ipv6", header: "Fly-Client-IP", value: "2001:db8::1", want: "2001:db8::1"},
+		{name: "missing", header: "Fly-Client-IP", want: "192.0.2.1"},
+		{name: "not an address", header: "Fly-Client-IP", value: "nonsense", want: "192.0.2.1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req.Header.Set("X-Forwarded-For", "198.51.100.7, 66.241.0.1")
+			req.Header.Set("Fly-Client-IP", tt.value)
+			if got := clientIP(tt.header)(req); got != tt.want {
+				t.Fatalf("clientIP = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 

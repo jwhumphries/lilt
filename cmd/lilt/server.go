@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"syscall"
@@ -14,14 +15,20 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 
+	"github.com/jwhumphries/app-base/auth"
+
 	"github.com/jwhumphries/lilt/internal/config"
 	"github.com/jwhumphries/lilt/internal/handlers"
+	"github.com/jwhumphries/lilt/internal/mail"
 	"github.com/jwhumphries/lilt/internal/repository"
 	"github.com/jwhumphries/lilt/internal/static"
 	"github.com/jwhumphries/lilt/version"
 )
 
-const maxBodyBytes = 64 * 1024
+const (
+	maxBodyBytes  = 1024 * 1024
+	purgeInterval = 24 * time.Hour
+)
 
 func runServer(ctx context.Context, cfg config.Config) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
@@ -43,7 +50,17 @@ func runServer(ctx context.Context, cfg config.Config) error {
 	if err != nil {
 		return fmt.Errorf("open embedded frontend: %w", err)
 	}
-	e, err := newServer(logger, cfg, dist)
+	go purgeExpired(ctx, repo, logger)
+
+	var outbox *mail.Outbox
+	if cfg.SMTPHost != "" {
+		outbox = mail.NewOutbox(logger, mail.SMTP(mail.Config{
+			Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Pass: cfg.SMTPPass, From: cfg.SMTPFrom,
+		}))
+		defer outbox.Close()
+	}
+
+	e, err := newServer(logger, cfg, repo, outbox, dist)
 	if err != nil {
 		return err
 	}
@@ -62,12 +79,12 @@ func runServer(ctx context.Context, cfg config.Config) error {
 }
 
 // newServer builds Echo with its middleware and the one route table. It has
-// no side effects, so tests build it too.
-func newServer(logger *slog.Logger, cfg config.Config, dist fs.FS) (*echo.Echo, error) {
+// no side effects, so tests build it too. A nil outbox turns mail off.
+func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, outbox *mail.Outbox, dist fs.FS) (*echo.Echo, error) {
 	e := echo.NewWithConfig(echo.Config{
 		Logger:           logger,
 		HTTPErrorHandler: handlers.ErrorHandler(logger),
-		IPExtractor:      echo.ExtractIPFromXFFHeader(),
+		IPExtractor:      clientIP(cfg.ClientIPHeader),
 	})
 
 	requestID, err := middleware.RequestIDConfig{}.ToMiddleware()
@@ -96,6 +113,11 @@ func newServer(logger *slog.Logger, cfg config.Config, dist fs.FS) (*echo.Echo, 
 		return nil, err
 	}
 
+	passkeys, err := handlers.NewPasskeys(cfg.BaseURL)
+	if err != nil {
+		return nil, err
+	}
+
 	e.Use(middleware.Recover())
 	e.Use(requestID)
 	e.Use(requestLogger(logger))
@@ -105,10 +127,55 @@ func newServer(logger *slog.Logger, cfg config.Config, dist fs.FS) (*echo.Echo, 
 	e.GET("/healthz", handlers.Healthz)
 
 	apiGroup := e.Group("/api", csrf)
+	api := &handlers.API{
+		Repo:          repo,
+		Logger:        logger,
+		SecureCookies: cfg.SecureCookies,
+		Hasher:        auth.NewHasher(0),
+		Passkeys:      passkeys,
+		Mail:          outbox,
+		BaseURL:       cfg.BaseURL,
+		SignupsOpen:   cfg.SignupsOpen,
+		Google:        cfg.GoogleClientID != "",
+		GitHub:        cfg.GitHubClientID != "",
+	}
+	api.RegisterAccount(apiGroup)
+	api.RegisterDocuments(apiGroup)
 	apiGroup.RouteNotFound("/*", func(*echo.Context) error { return echo.ErrNotFound })
 
 	handlers.RegisterSPA(e, dist)
 	return e, nil
+}
+
+// clientIP reads the visitor's address from a header the hosting proxy sets.
+// X-Forwarded-For will not do: on fly.io its last entry is the app's own
+// address, so every visitor would share one rate limit.
+func clientIP(header string) echo.IPExtractor {
+	direct := echo.ExtractIPDirect()
+	return func(req *http.Request) string {
+		if header != "" {
+			if ip, err := netip.ParseAddr(req.Header.Get(header)); err == nil {
+				return ip.String()
+			}
+		}
+		return direct(req)
+	}
+}
+
+// purgeExpired deletes rows that can no longer be used, now and then daily.
+func purgeExpired(ctx context.Context, repo *repository.Repo, logger *slog.Logger) {
+	ticker := time.NewTicker(purgeInterval)
+	defer ticker.Stop()
+	for {
+		if err := repo.PurgeExpired(ctx); err != nil && ctx.Err() == nil {
+			logger.Error("purging expired rows", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }
 
 func requestLogger(logger *slog.Logger) echo.MiddlewareFunc {
@@ -122,6 +189,9 @@ func requestLogger(logger *slog.Logger) echo.MiddlewareFunc {
 			method, path, start := req.Method, req.URL.Path, time.Now()
 			err := next(c)
 			_, status := echo.ResolveResponseStatus(c.Response(), err)
+			if err != nil {
+				status = handlers.StatusCode(c, err)
+			}
 			logger.Info("request",
 				"method", method,
 				"path", path,

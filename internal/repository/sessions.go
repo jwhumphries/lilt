@@ -59,11 +59,13 @@ func (r *Repo) DeleteUserSessions(ctx context.Context, userID, keepSessionID uin
 	return nil
 }
 
-// CreateEmailToken stores a token about to be mailed to token.Email.
+// CreateEmailToken stores a token about to be mailed to token.Email. A verify
+// token replaces the user's earlier ones.
 func (r *Repo) CreateEmailToken(ctx context.Context, token model.EmailToken) (model.EmailToken, error) {
-	token.Email = normalizeEmail(token.Email)
-	token.ExpiresAt = token.ExpiresAt.UTC()
-	if err := create(r.db.WithContext(ctx), &token); err != nil {
+	err := r.transaction(ctx, func(tx *gorm.DB) error {
+		return createEmailToken(tx, &token)
+	})
+	if err != nil {
 		return model.EmailToken{}, fmt.Errorf("create email token: %w", err)
 	}
 	return token, nil
@@ -80,10 +82,17 @@ func (r *Repo) ConsumeEmailToken(ctx context.Context, tokenHash string, purpose 
 	return token, nil
 }
 
-// CreateCeremony stores the server's half of a passkey exchange.
+// CreateCeremony stores the server's half of a passkey exchange. It clears out
+// expired ones, since anyone can start a sign-in and leave it.
 func (r *Repo) CreateCeremony(ctx context.Context, ceremony model.Ceremony) (model.Ceremony, error) {
 	ceremony.ExpiresAt = ceremony.ExpiresAt.UTC()
-	if err := create(r.db.WithContext(ctx), &ceremony); err != nil {
+	err := r.transaction(ctx, func(tx *gorm.DB) error {
+		if err := deleteExpiredCeremonies(tx); err != nil {
+			return err
+		}
+		return create(tx, &ceremony)
+	})
+	if err != nil {
 		return model.Ceremony{}, fmt.Errorf("create ceremony: %w", err)
 	}
 	return ceremony, nil
@@ -111,12 +120,31 @@ func (r *Repo) PurgeExpired(ctx context.Context) error {
 		if err := tx.Where("expires_at <= ? OR used_at IS NOT NULL", at).Delete(&model.EmailToken{}).Error; err != nil {
 			return err
 		}
-		return tx.Where("expires_at <= ?", at).Delete(&model.Ceremony{}).Error
+		return deleteExpiredCeremonies(tx)
 	})
 	if err != nil {
 		return fmt.Errorf("purge expired rows: %w", err)
 	}
 	return nil
+}
+
+func deleteExpiredCeremonies(tx *gorm.DB) error {
+	return tx.Where("expires_at <= ?", now()).Delete(&model.Ceremony{}).Error
+}
+
+func createEmailToken(tx *gorm.DB, token *model.EmailToken) error {
+	token.Email = NormalizeEmail(token.Email)
+	token.ExpiresAt = token.ExpiresAt.UTC()
+	if token.Purpose == model.PurposeVerify {
+		if err := verifyTokens(tx, token.UserID).Delete(&model.EmailToken{}).Error; err != nil {
+			return err
+		}
+	}
+	return create(tx, token)
+}
+
+func verifyTokens(tx *gorm.DB, userID uint) *gorm.DB {
+	return tx.Where("user_id = ? AND purpose = ?", userID, model.PurposeVerify)
 }
 
 func consumeEmailToken(db *gorm.DB, tokenHash string, purpose model.EmailPurpose) (model.EmailToken, error) {

@@ -44,8 +44,8 @@ mouse; losing any text.
 | Phase | Result |
 |---|---|
 | 1 | The full editor with every overlay, vim, Reorder, scratchpad and commands. No login. One draft, kept in the browser |
-| 2 | Accounts (Google, GitHub, email and password, passkeys), saved documents, tags, Documents page, backups |
-| 3 | Meter names, slant rhyme, target rhyme schemes, line notes, folders, export |
+| 2 | Accounts (email and password, passkeys), saved documents, tags, Documents page, backups |
+| 3 | Google and GitHub sign-in, meter names, slant rhyme, target rhyme schemes, line notes, folders, export |
 | 4 | AI suggestions, checked by the local analysis |
 
 Writing without an account keeps working in every phase.
@@ -115,8 +115,10 @@ Convention traps in this stack:
 
 A document is a title, a content string and a scratchpad string. Content is
 plain text with `\n` line ends. On load and paste, convert `\r\n` and `\r` to
-`\n`. Limits: title 200 characters, content 200,000 bytes of UTF-8, scratchpad
-100,000 bytes.
+`\n`. A title is one line: each run of line ends in it becomes a space. Limits:
+title 200 characters, content 200,000 bytes of UTF-8, scratchpad 100,000 bytes,
+description 2,000 characters, rhyme scheme 100, tag name 50, `clientKey` 100.
+A character is a Unicode code point. Limits apply after line ends are converted.
 
 A line is one of:
 
@@ -345,8 +347,9 @@ gutter holds the word count (dimmer), then the syllable count, right aligned,
 The title is a plain input above the text. Counts never move while typing.
 
 **Bottom bar.** Always visible, 2px top rule across the window. Its contents
-are centred and at most 1200px wide, or 1320px where the keys are spelled out
-as Alt and Ctrl: room for one row. Left: the mode name. Then the overlay
+are centred and at most 1240px wide, or 1370px where the keys are spelled out
+as Alt and Ctrl: room for one row. Left: the mode name, and for a document
+"Saving" or "Saved" (9.4). Then the overlay
 toggles with their keys. Right: Scratchpad, Reorder or Write, Commands. In vim,
 the mode name shows Normal, Insert, Visual, Visual line, Visual block or
 Replace. Below 760px, hide key hints and let the bar scroll sideways, with
@@ -502,7 +505,7 @@ interface Command {
   title?: (app: AppContext) => string;   // in the palette: 'Back to writing'
   key?: string;            // 'Mod-e'
   ex?: {name: string; prefix: string};   // ':reorder'
-  bar?: 'toggle' | 'action' | 'pinned';
+  bar?: 'toggle' | 'action' | 'pinned' | 'choice'; // choice: beside a message
   pressed?: (app: AppContext) => boolean;
   when?: (app: AppContext) => boolean;   // without it, always
   run: (app: AppContext) => void;
@@ -519,7 +522,11 @@ Closing returns focus to where it was. Phase 1 commands: each overlay, zen,
 Reorder or Write, scratchpad, send line or bring back, new stanza, duplicate
 stanza, vim on or off, light, dark, system theme, save now, copy all text,
 start over (asks first),
-keyboard shortcuts (a dialog listing the registry).
+keyboard shortcuts (a dialog listing the registry). Signed in, also Documents
+and New document; these have no key, as no good one is free in every browser.
+Start over is only for the browser draft. Signed out, "Sign in", and "Sign up"
+while new accounts are open; signed in, "Settings" and "Sign out". When a save
+met a 401, its own "Sign in" takes the place of that one.
 
 ### 8.8 Draft storage
 
@@ -538,7 +545,8 @@ tab has already replaced.
 
 ### 9.1 Sign-in
 
-Anyone can sign in with Google, GitHub, email and password, or a passkey.
+Anyone can sign in with email and password, or a passkey. Google and GitHub
+follow in Phase 3; their rules stay here because they shape the account model.
 
 The reusable parts go into app-base as a Go module,
 `github.com/jwhumphries/app-base/auth`, tagged `auth/vX.Y.Z` as `attest` is. It
@@ -596,10 +604,14 @@ code, then:
 Redirect targets are fixed paths; never redirect to a caller-supplied URL.
 
 **Email and password.** At least 8 characters, at most 200. Emails are
-trimmed and lower-cased. Signup sends a verification link; an unverified user
-can write, and sees one line in Settings. Reset links last one hour and work
-once; confirming one ends every session. Unknown addresses get the same answer
-in the same time: send mail in the background and verify against a dummy hash.
+trimmed and lower-cased. Signup sends a verification link, which lasts a day;
+an unverified user can write, and sees one line in Settings. Only the newest
+verification link works. Reset links last one hour and work once; confirming
+one ends every session. It also proves who owns the address, so if the email
+was unverified it becomes verified and the passkeys, identities, ceremonies and
+other emailed tokens go, as in case 4 above. Setting a password, by reset or in
+Settings, cancels an email change that waits for its link, since a thief may
+have asked for it. Unknown addresses get the same answer in the same time: send mail in the background and verify against a dummy hash.
 With no SMTP configured, email signup still works and reset is hidden.
 
 **Passkeys.** Added in Settings after signing in. Require a resident key,
@@ -608,8 +620,13 @@ prefer user verification, exclude existing credentials. Sign in with
 random bytes per user, not the id. The browser calls
 `startRegistration({optionsJSON})` and `startAuthentication({optionsJSON})`,
 passing the server's `publicKey` object. The relying-party id is the host of
-`LILT_BASE_URL`. Ceremony data is stored server-side for 5 minutes, used once.
-Update the sign count and flags after each sign-in; reject on a clone warning.
+`LILT_BASE_URL`, which therefore cannot be an IP address. Ceremony data is
+stored server-side for 5 minutes and used once, also when the finish fails; each
+new ceremony deletes the expired ones, since anyone can start a sign-in. Update
+the sign count and flags after each sign-in; reject on a clone warning, keep the
+stored credential and log the passkey's id. Every refused sign-in gets the same
+401. A user can have 20 passkeys. Names are trimmed, at most 100 characters; a
+new passkey without one is called "Passkey".
 
 A user must always keep one way in: refuse to remove the last of password,
 passkey or linked provider with 409.
@@ -642,7 +659,7 @@ indexed.
 text (`verify`, `reset`); `email` text; `expires_at`; `used_at` null.
 
 **ceremonies**: `token_hash` text unique; `user_id` null; `data` blob;
-`expires_at`.
+`expires_at` indexed.
 
 **documents**: `user_id` fk; `title` text not null default ''; `description`
 text not null default ''; `content` text not null default ''; `scratchpad` text
@@ -673,28 +690,28 @@ Another user's object is 404. CSRF is Echo's `Sec-Fetch-Site` check. Raise
 
 | Method and path | Body | Answer |
 |---|---|---|
-| GET `/api/features` | | 200 `{google, github, email}` booleans; `email` means mail is on |
-| POST `/api/auth/signup` | `{email, password, displayName}` | 201 User; 409 if taken |
+| GET `/api/features` | | 200 `{google, github, email, signups}` booleans; `email` means mail is on, `signups` that new accounts are allowed |
+| POST `/api/auth/signup` | `{email, password, displayName}` | 201 User, signed in; 409 if taken; 403 while sign-ups are closed |
 | POST `/api/auth/login` | `{email, password}` | 200 User; 401 |
 | POST `/api/auth/logout` | | 204 |
 | GET `/api/auth/oauth/:provider/start` | | 302 |
 | GET `/api/auth/oauth/:provider/callback` | | 302 to `/documents` or `/login?error=code` |
 | POST `/api/auth/passkey/begin` | | 200 `{token, publicKey}` |
 | POST `/api/auth/passkey/finish?token=` | the browser's response | 200 User; 401 |
-| POST `/api/auth/reset` | `{email}` | 204 always; 404 when mail is off |
+| POST `/api/auth/reset` | `{email}` | 204 whether or not it has an account; 422 if malformed; 404 when mail is off |
 | POST `/api/auth/reset/confirm` | `{token, password}` | 204; 400 |
-| POST `/api/auth/verify` | `{token}` | 204; 400 |
+| POST `/api/auth/verify` | `{token}` | 204; 400; 409 if someone else has taken the new address |
 | GET `/api/me` | | 200 User |
-| PATCH `/api/me` | `{displayName?, email?}` | 200 User; with mail on, a new email takes effect when its link is opened, so a typo cannot hand the account to a stranger; with mail off it changes at once, unverified |
+| PATCH `/api/me` | `{displayName?, email?}` | 200 User; with mail on, a new email takes effect when its link is opened, so a typo cannot hand the account to a stranger; with mail off it changes at once, unverified; 409 if taken |
 | DELETE `/api/me` | `{confirm: <email>}` | 204, deletes everything |
-| POST `/api/me/verify` | | 204, sends the link again |
-| PUT `/api/me/password` | `{current?, password}` | 204; `current` needed if one is set; ends other sessions |
+| POST `/api/me/verify` | | 204, sends the link for the current email again; 409 if verified; 404 when mail is off |
+| PUT `/api/me/password` | `{current?, password}` | 204; `current` needed if one is set, else 403; ends other sessions |
 | DELETE `/api/me/password` | | 204; 409 if last way in |
 | GET `/api/me/logins` | | 200 `{hasPassword, identities[], passkeys[]}` |
 | DELETE `/api/me/identities/:id` | | 204; 409 |
-| POST `/api/me/passkeys/begin` | | 200 `{token, publicKey}` |
-| POST `/api/me/passkeys/finish?token=&name=` | the browser's response | 201 Passkey |
-| PATCH, DELETE `/api/me/passkeys/:id` | `{name}` | 200; 204; 409 |
+| POST `/api/me/passkeys/begin` | | 200 `{token, publicKey}`; 409 at 20 passkeys |
+| POST `/api/me/passkeys/finish?token=&name=` | the browser's response | 201 Passkey; 400 if the ceremony or response is refused; 409 if already added, or at 20 passkeys |
+| PATCH, DELETE `/api/me/passkeys/:id` | `{name}` | 200 Passkey; 204; 409 if last way in |
 | GET `/api/documents` | | 200 DocumentSummary[], newest first |
 | POST `/api/documents` | `{title?, content?, scratchpad?, clientKey?}` | 201 Document; 200 with the existing one if `clientKey` repeats |
 | GET `/api/documents/:id` | | 200 Document |
@@ -715,26 +732,71 @@ interface DocumentSummary {
 interface Document extends DocumentSummary {
   content: string; scratchpad: string; rhymeScheme: string; revision: number;
 }
+interface Identity { id: number; createdAt: string; provider: string; email: string }
+interface Passkey { id: number; createdAt: string; name: string; lastUsedAt: string | null }
 ```
 
-Sign-in, signup, reset and verify share a rate limit of 1 per second with a
-burst of 5 per IP. The content PUT updates `WHERE id = ? AND user_id = ? AND
-revision = ?` and adds one; zero rows means 409 or 404. The server counts words
-and lyric lines with the rules in 5 and 6.1; a shared fixture keeps Go and
-TypeScript in agreement. Over-limit text is 422.
+A passkey finish reads at most 16 KB; more is 413.
+
+Sign-in (both passkey routes too), signup, reset and verify share a rate limit
+of 1 per second with a burst of 5 per IP, where an IPv6 /64 counts as one. The
+signed-in routes that hash a password or send mail (PATCH `/api/me`, POST
+`/api/me/verify`, PUT `/api/me/password`) share the same limit per user. Mail
+has its own limit, a burst of 5 and then 1 per minute: per recipient for a
+reset, which still answers 204 and drops the mail, and per user for POST
+`/api/me/verify` and a PATCH `/api/me` that would send a link. Over a limit is
+otherwise 429; invalid input is 422.
+
+The content PUT updates `WHERE id = ? AND user_id = ? AND revision = ?` and adds
+one; zero rows means 409 or 404. The server counts words and lyric lines with
+the rules in 5 and 6.1; a shared fixture keeps Go and TypeScript in agreement.
+Over-limit text is 422, as is a content PUT without all four fields. In a PATCH
+an absent field stays as it is, and a tag's `color` of null clears it. Tag names
+are trimmed and unique in any case.
 
 ### 9.4 Saving
 
 When signed in, save 2 seconds after the last change, at most every 10 seconds
-while typing, and on hide with `keepalive` when the body is under 64 KB. Also
-keep the text in `localStorage` under `lilt:doc:<id>` with its base revision
-until the server confirms, and restore it on load. One save runs at a time.
+while typing, on hide and on leaving the document. `keepalive` is set whenever
+the body is under 64 KB. One save runs at a time and is given up after 30
+seconds. Retry after 2, 4, 8, then every 30 seconds, and at once when the
+browser comes back online or the tab gets the focus. `storage/documentStore.ts`
+does all of this; a document left with unsaved text goes on saving.
 
-The bar shows "Saving", "Saved", or "Offline. Kept in this browser." Retry
-after 2, 4, 8, then every 30 seconds. On 409 with unsaved changes, keep the
-text on screen and offer "Keep mine" (save over the newer revision) or "Load
-the other version". Whichever is not kept becomes a new document titled
-`<title> (other copy)`, so nothing is lost.
+**Held text.** Until the server confirms, the text is also in `localStorage`
+under `lilt:doc:<id>`: `{v: 1, userId, title, content, scratchpad, revision,
+grewFrom}`. It is written 300 ms after a change, on blur, on hide and before
+each save, and removed only when the server has exactly that text. `revision` is
+the server's that the text grew from; `grewFrom` lists fingerprints (53-bit
+hashes) of that revision's text and of each text sent since. On load it is
+restored for the same user only.
+
+**Newer revisions.** On 409, or on restoring held text based on another
+revision, compare the server's text. If it is the same, or this text grew from
+it, as after a save whose response was lost, take its revision and go on.
+Otherwise it is a conflict. With nothing unsaved, just load the newer text.
+
+**Conflict.** The text stays on screen and typing goes on, but nothing is
+saved. The bar and the palette offer "Keep mine" (save over the newer revision)
+and "Load the other version". Whichever is not kept first becomes a new
+document titled `<title> (other copy)`, the title cut to fit 200 characters. If
+that fails, nothing is replaced. If "Keep mine" meets a still newer revision, it
+asks again.
+
+**Tabs.** Tabs share the held text through storage events: a tab with nothing
+unwritten shows what another tab wrote, and the tab that was typed in saves it.
+A save is announced by storing the held text once more with `saved: true` and
+the new revision, then removing it. A tab never writes over held text it has
+not seen; it uses `lilt:doc:<id>:<random>` instead. Opening the document later
+turns such leftovers into copies.
+
+**The bar** shows "Saving" from the first change until all is saved and typing
+has paused for 2 seconds, then "Saved". Otherwise it says what is wrong:
+"Offline. Kept in this browser."; signed out (401), with "Sign in", staying on
+the page; refused (422), with the server's reason, and no retry until the text
+changes; deleted (404), with "Save as a new document". If the browser cannot
+hold the text either, it says "Not saved in this browser. Copy your text to keep
+it." and the browser asks before closing the tab.
 
 ### 9.5 Pages
 
@@ -746,15 +808,60 @@ the other version". Whichever is not kept becomes a new document titled
 | `/login`, `/signup`, `/reset`, `/reset/confirm`, `/verify` | Account pages |
 | `/settings` | Name, email, password, passkeys, linked accounts, delete account |
 
-The first sign-in with a non-empty browser draft creates a document from it
-with a random `clientKey` saved in the draft first, then clears the draft.
+`/` always starts as the browser draft, so writing never waits for `/api/me`.
+Only once the server names a user does it give way, to the last opened document
+(`lilt:last`, `{userId, id}`), the newest one, or `/documents` when there are
+none. While the server is unreachable it stays the draft. `/documents/:id` sends
+someone signed out to `/login`, but never someone who is already writing there.
+
+Signed in with a non-empty browser draft, `/` and `/documents` create a document
+from it and open that. A random `clientKey` is saved in the draft first; it goes
+when the draft's text changes. The draft is cleared once the server has its
+text. What was typed during the create moves along as held text (9.4), with the
+cursor. If anything fails, the draft stays.
 
 **Documents** is a list, as in the mockup: title, tags, line count, updated.
 Keys: J, K and arrows; Enter opens; N new; / filters by title and tag; T edits
-tags; D duplicates; X deletes after a confirm. With none, it says "No
-documents yet. Press N to start one."
+tags; D duplicates; X deletes after a confirm; S opens Settings; W goes back to
+writing (`/`). With none, it says "No documents yet. Press N to start one."
 
-Write each page as a plain controlled form. Say what went wrong and what to do.
+- Every key has a button in the bottom bar, and each row has a menu with Tags,
+  Duplicate and Delete. The bar has no Commands here: those act on the editor.
+- The filter matches when every typed word is in the title or a tag. While
+  typing in it, Up, Down and Enter work on the list. Escape leaves it, and a
+  second Escape clears it.
+- The time is "Just now", "5 min ago", "3 hours ago" or "Yesterday", then a
+  date such as "18 Dec", with the year if it is not this one.
+- Tagging a document counts as a change, so it moves to the top.
+- T opens a dialog to find or create a tag. Enter adds or removes the match.
+  Down goes to the list, where E edits the name and colour and X deletes the
+  tag everywhere, after saying how many documents have it.
+- Only deleting a document and adding or removing a tag show before the server
+  answers. If it refuses, they are undone and the page says so.
+
+**Account pages** look like Documents, with a way back to writing in the bar.
+They are one lazy chunk, fetched when the browser is idle. Each is a plain
+controlled form. Say what went wrong and what to do: one problem at a time, at
+its field, which gets the focus. What was typed stays.
+
+- `/api/features` hides what is off: sign-up links while new accounts are
+  closed, reset and verification without mail. Nothing shows until it answers.
+- `/verify` and `/reset/confirm` take the token out of the address at once and
+  send it only when the button is pressed. Opening a link must do nothing: the
+  address may have been used by somebody else.
+- After signing in or up, go to `/`, which takes care of a browser draft.
+  Someone signed in who opens `/login` or `/signup` goes there too.
+- Settings says that a new email waits for its link only until the page is left:
+  the API does not tell. It never sends the current address, which would cancel
+  the change.
+- Deleting the account asks for its email, and also removes its held text (9.4).
+
+**Signing out** saves first and waits up to 1.5 seconds for that. If text is
+still unsaved it asks; the held text then stays in the browser for the same
+user. It ends at `/login`. If it fails, the page stays and says so.
+
+**Changing user** empties the query cache except for `/api/features`. An answer
+to a request from before the change is dropped (`api/cacheOwner.ts`).
 
 ### 9.6 Running it
 
@@ -763,15 +870,25 @@ production. Passkeys are bound to the hostname, so it must not change after
 launch. The owner adds the Cloudflare DNS record.
 
 Config, prefix `LILT_`: `BASE_URL`, `COOKIE_KEY` (32 random bytes, base64,
-required when `SECURE_COOKIES` is true), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+required when `SECURE_COOKIES` is true and Google or GitHub is set up), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PORT` (587),
 `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
+`SIGNUPS_OPEN` (default false) allows new accounts, by email or through a
+provider; existing users can always sign in.
+Production mail goes through Resend: host `smtp.resend.com`, port 587, user
+`resend`, the API key as password. `SMTP_FROM` may have a display name, as in
+`Lilt <noreply@send.jwhlabs.dev>`. Mail is never sent without STARTTLS.
+`CLIENT_IP_HEADER` names the header that holds the visitor's address, for the
+rate limits: `Fly-Client-IP` on fly.io, which is right only while Cloudflare
+does not proxy the site. `X-Forwarded-For` ends with the app's own address
+there, so using it would put every visitor in one limit.
 
 **Backups.** Litestream 0.5.21 or later copies the database to a Tigris bucket
 continuously (`endpoint=fly.storage.tigris.dev`, `region=auto`) and restores
 when the volume is empty. It wraps the server with `litestream replicate
--exec`. app-base's release image cannot include it today, so that is an
-app-base task. **Do not open sign-ups before a restore has been tested.**
+-exec`; app-base's release image includes it (`litestreamDbVar` in
+`dagger.toml`). **Do not set `SIGNUPS_OPEN` in production before a restore has
+been tested.**
 
 SQLite fits: the server sees only autosaves. The limit is one machine, so
 deploys cause a short gap, which 9.4 hides. Before launch, load test 250 saves
@@ -870,10 +987,9 @@ The scaffold already contains every Phase 1 package, so no task changes
 | 2.2 | app-base: Litestream in the release image (9.6) | | An image replicates and restores |
 | 2.3 | Schema and repositories (9.2) | 1.1 | Tests on real SQLite |
 | 2.4 | Sessions, email sign-in, mail, `/api/me` | 2.1, 2.3 | Every row in 9.3 tested through the router |
-| 2.5 | Google and GitHub | 2.4 | All six callback cases tested |
 | 2.6 | Passkeys | 2.4 | Works in Chrome and Safari |
 | 2.7 | Documents and tags API | 2.3 | Conflict, ownership and limits tested |
-| 2.8 | Account pages and Settings | 2.4 to 2.6 | |
+| 2.8 | Account pages and Settings | 2.4, 2.6 | |
 | 2.9 | Autosave, conflicts, draft adoption (9.4) | 2.7, 1.10 | No text lost offline, on 409 or on reload |
 | 2.10 | Documents page and tags (9.5) | 2.7 | |
 | 2.11 | Deploy, backup restore test, load test | all | A restore has been done for real |
@@ -881,6 +997,7 @@ The scaffold already contains every Phase 1 package, so no task changes
 ### Phases 3 and 4
 
 3.1 meter, 3.2 slant rhyme, 3.3 target scheme, 3.4 line notes, 3.5 folders,
-3.6 export. 4.1 local rhymes, 4.2 AI client and limits, 4.3 lines and
+3.6 export, 3.7 Google and GitHub sign-in (9.1; all six callback cases tested).
+4.1 local rhymes, 4.2 AI client and limits, 4.3 lines and
 completion, 4.4 mood. Each is described in sections 10 and 11; expand them
 into tasks like the above when the phase begins.

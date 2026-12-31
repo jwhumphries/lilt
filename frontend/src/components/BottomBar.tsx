@@ -19,6 +19,10 @@ interface BottomBarProps {
   /** Takes its place where there may be no keyboard. */
   touchHint?: string;
   status?: string;
+  /** What the writer can do about `status`. */
+  choices?: BarItem[];
+  /** How saving goes. Empty keeps its room while `status` says more. */
+  progress?: string;
   zen: boolean;
   onPress: (id: string) => void;
 }
@@ -31,14 +35,21 @@ export function BottomBar({
   hint,
   touchHint,
   status,
+  choices = [],
+  progress,
   zen,
   onPress,
 }: BottomBarProps) {
   return (
     <footer className="bar">
-      <p role="status" className="bar-status">
-        {status}
-      </p>
+      <div className="bar-status">
+        <p role="status">{status}</p>
+        {choices.length > 0 && (
+          <div className="bar-group">
+            <BarButtons items={choices} onPress={onPress} />
+          </div>
+        )}
+      </div>
       <div className="bar-row">
         <div className="bar-scroll">
           <span className="bar-mode">{mode}</span>
@@ -47,6 +58,9 @@ export function BottomBar({
             className="contents"
             style={{visibility: zen ? 'hidden' : undefined}}
           >
+            {progress !== undefined && (
+              <span className="bar-progress">{progress}</span>
+            )}
             {toggles.length > 0 && (
               <div role="group" aria-label="Overlays" className="bar-group">
                 <BarButtons items={toggles} onPress={onPress} />

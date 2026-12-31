@@ -45,6 +45,20 @@ func TestTags(t *testing.T) {
 	wantErr(t, "DeleteTag by another user", repo.DeleteTag(ctx, other.ID, winter.ID), ErrNotFound)
 }
 
+func TestTagNamesConflictInAnyAlphabet(t *testing.T) {
+	repo := testRepo(t)
+	ctx := t.Context()
+	user := seedUser(t, repo, "a@example.com")
+	seedTag(t, repo, user.ID, "Été")
+	other := seedTag(t, repo, user.ID, "Folk")
+	name := "ÉTÉ"
+
+	_, err := repo.CreateTag(ctx, user.ID, name, nil)
+	wantErr(t, "CreateTag", err, ErrConflict)
+	_, err = repo.UpdateTag(ctx, user.ID, other.ID, TagPatch{Name: &name})
+	wantErr(t, "UpdateTag", err, ErrConflict)
+}
+
 func TestDeleteTagKeepsTheDocument(t *testing.T) {
 	repo := testRepo(t)
 	ctx := t.Context()

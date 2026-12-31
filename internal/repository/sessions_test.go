@@ -71,18 +71,18 @@ func TestConsumeEmailToken(t *testing.T) {
 	repo := testRepo(t)
 	ctx := t.Context()
 	user := seedUser(t, repo, "a@example.com")
-	seedToken(t, repo, user, model.PurposeVerify, "v", time.Hour)
-	seedToken(t, repo, user, model.PurposeVerify, "old", -time.Millisecond)
+	seedToken(t, repo, user, model.PurposeReset, "r", time.Hour)
+	seedToken(t, repo, user, model.PurposeReset, "old", -time.Millisecond)
 
-	_, err := repo.ConsumeEmailToken(ctx, "v", model.PurposeReset)
+	_, err := repo.ConsumeEmailToken(ctx, "r", model.PurposeVerify)
 	wantErr(t, "ConsumeEmailToken for another purpose", err, ErrNotFound)
-	token, err := repo.ConsumeEmailToken(ctx, "v", model.PurposeVerify)
+	token, err := repo.ConsumeEmailToken(ctx, "r", model.PurposeReset)
 	noErr(t, "ConsumeEmailToken", err)
 	if token.UserID != user.ID || token.Email != user.Email || token.UsedAt == nil {
 		t.Errorf("token = %+v, want the user, the email and a use time", token)
 	}
-	for _, hash := range []string{"v", "old", "unknown"} {
-		_, err = repo.ConsumeEmailToken(ctx, hash, model.PurposeVerify)
+	for _, hash := range []string{"r", "old", "unknown"} {
+		_, err = repo.ConsumeEmailToken(ctx, hash, model.PurposeReset)
 		wantErr(t, "ConsumeEmailToken "+hash, err, ErrNotFound)
 	}
 }
@@ -108,6 +108,21 @@ func TestConsumeCeremony(t *testing.T) {
 	for _, hash := range []string{"login", "register", "old", "unknown"} {
 		_, err = repo.ConsumeCeremony(ctx, hash)
 		wantErr(t, "ConsumeCeremony "+hash, err, ErrNotFound)
+	}
+}
+
+func TestNewCeremoniesReplaceExpiredOnes(t *testing.T) {
+	repo := testRepo(t)
+	for _, hash := range []string{"a", "b", "c"} {
+		seedCeremony(t, repo, nil, hash, -time.Millisecond)
+	}
+	if n := countRows(t, repo, "ceremonies"); n != 1 {
+		t.Errorf("%d expired ceremonies are kept, want only the newest", n)
+	}
+	seedCeremony(t, repo, nil, "live", time.Hour)
+	seedCeremony(t, repo, nil, "live too", time.Hour)
+	if n := countRows(t, repo, "ceremonies"); n != 2 {
+		t.Errorf("%d ceremonies, want both live ones", n)
 	}
 }
 

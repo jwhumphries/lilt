@@ -16,12 +16,20 @@ interface EditorBarProps {
   scratchpadMode: string | null;
   /** Whether Reorder holds a line or stanza. */
   holding: boolean;
+  /** What the page has to say when the editor has nothing. */
+  notice?: string;
 }
 
-export function EditorBar({app, scratchpadMode, holding}: EditorBarProps) {
+export function EditorBar({
+  app,
+  scratchpadMode,
+  holding,
+  notice,
+}: EditorBarProps) {
   const mode = useEditorValue(({mode}) => mode);
   const zenInWrite = useEditorValue(({zen}) => zen);
   const status = useEditorValue(({status}) => status);
+  const {progress} = useEditorValue(({saveState}) => saveState);
   // `pressed` reads both of these, so they have to render this again.
   const reordering = useAppView(app).screen === 'reorder';
   const [{vim}] = useSettings();
@@ -44,7 +52,7 @@ export function EditorBar({app, scratchpadMode, holding}: EditorBarProps) {
         'contents',
         // Room for vim's longest mode name, so the toggles hold still.
         vim && '[&_.bar-mode]:min-w-[86px]',
-        isMac() && '[--bar-width:1200px]',
+        isMac() && '[--bar-width:1240px]',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -57,7 +65,9 @@ export function EditorBar({app, scratchpadMode, holding}: EditorBarProps) {
         pinned={zen ? [leaveZen] : pinned}
         hint={reordering ? (holding ? holdHint : pickHint) : undefined}
         touchHint={reordering ? touchHint : undefined}
-        status={status}
+        status={status ?? notice}
+        choices={buttons('choice', app)}
+        progress={app.store.kind === 'document' ? (progress ?? '') : undefined}
         zen={zen}
         onPress={run}
       />
