@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -31,7 +32,13 @@ func (r *Repo) ListTags(ctx context.Context, userID uint) ([]model.Tag, error) {
 // same name in any case.
 func (r *Repo) CreateTag(ctx context.Context, userID uint, name string, color *int) (model.Tag, error) {
 	tag := model.Tag{UserID: userID, Name: name, Color: color}
-	if err := create(r.db.WithContext(ctx), &tag); err != nil {
+	err := r.transaction(ctx, func(tx *gorm.DB) error {
+		if err := checkTagName(tx, tag); err != nil {
+			return err
+		}
+		return create(tx, &tag)
+	})
+	if err != nil {
 		return model.Tag{}, fmt.Errorf("create tag: %w", err)
 	}
 	return tag, nil
@@ -46,6 +53,9 @@ func (r *Repo) UpdateTag(ctx context.Context, userID, id uint, patch TagPatch) (
 		}
 		if patch.Name != nil {
 			tag.Name = *patch.Name
+			if err := checkTagName(tx, tag); err != nil {
+				return err
+			}
 		}
 		if patch.SetColor {
 			tag.Color = patch.Color
@@ -63,6 +73,21 @@ func (r *Repo) DeleteTag(ctx context.Context, userID, id uint) error {
 	err := affected(r.db.WithContext(ctx).Where("id = ? AND user_id = ?", id, userID).Delete(&model.Tag{}))
 	if err != nil {
 		return fmt.Errorf("delete tag: %w", err)
+	}
+	return nil
+}
+
+// checkTagName returns ErrConflict if another of the user's tags has the name.
+// SQLite's lower, in the unique index, only knows ASCII.
+func checkTagName(tx *gorm.DB, tag model.Tag) error {
+	var names []string
+	if err := tx.Model(&model.Tag{}).Where("user_id = ? AND id <> ?", tag.UserID, tag.ID).Pluck("name", &names).Error; err != nil {
+		return err
+	}
+	for _, name := range names {
+		if strings.EqualFold(name, tag.Name) {
+			return ErrConflict
+		}
 	}
 	return nil
 }
@@ -90,12 +115,14 @@ func documentTags(scope *gorm.DB) (map[uint][]model.Tag, error) {
 
 func setDocumentTags(tx *gorm.DB, userID, documentID uint, tagIDs []uint) error {
 	tagIDs = slices.Compact(slices.Sorted(slices.Values(tagIDs)))
-	var owned int64
-	if err := tx.Model(&model.Tag{}).Where("user_id = ? AND id IN ?", userID, tagIDs).Count(&owned).Error; err != nil {
+	var owned []uint
+	if err := tx.Model(&model.Tag{}).Where("user_id = ?", userID).Pluck("id", &owned).Error; err != nil {
 		return err
 	}
-	if owned != int64(len(tagIDs)) {
-		return ErrNotFound
+	for _, id := range tagIDs {
+		if !slices.Contains(owned, id) {
+			return ErrNotFound
+		}
 	}
 	if err := tx.Where("document_id = ?", documentID).Delete(&model.DocumentTag{}).Error; err != nil {
 		return err

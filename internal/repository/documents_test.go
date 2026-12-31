@@ -2,6 +2,7 @@ package repository
 
 import (
 	"encoding/json"
+	"math"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -206,6 +207,13 @@ func TestPatchDocument(t *testing.T) {
 
 	_, err = repo.PatchDocument(ctx, user.ID, doc.ID, DocumentPatch{Description: &lost, TagIDs: &[]uint{folk.ID, theirs.ID}})
 	wantErr(t, "PatchDocument with another user's tag", err, ErrNotFound)
+
+	unknown := []uint{math.MaxUint}
+	for id := range uint(40_000) {
+		unknown = append(unknown, id+1000)
+	}
+	_, err = repo.PatchDocument(ctx, user.ID, doc.ID, DocumentPatch{TagIDs: &unknown})
+	wantErr(t, "PatchDocument with more tags than SQLite takes parameters", err, ErrNotFound)
 
 	got, err = repo.PatchDocument(ctx, user.ID, doc.ID, DocumentPatch{})
 	noErr(t, "PatchDocument with nothing", err)
