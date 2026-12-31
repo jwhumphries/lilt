@@ -6,14 +6,16 @@ import {analyze} from '../analysis';
 import type {Lexicon, LineAnalysis} from '../analysis';
 import type {Command} from '../commands/registry';
 import {createDictionary} from '../dictionary/client';
-import {createDraftSaver, loadDraft} from '../storage/draft';
-import type {Draft} from '../storage/draft';
+import {createDraftStore} from '../storage/draft';
 import {
   getSettings,
   subscribeSettings,
   updateSettings,
 } from '../storage/settings';
 import type {OverlayId} from '../storage/settings';
+import type {SaveState, TextStore} from '../storage/store';
+import {sameText} from '../storage/text';
+import type {DocumentText} from '../storage/text';
 import {
   analysisField,
   lexiconField,
@@ -47,9 +49,15 @@ export interface ReplaceOptions {
   userEvent: string;
 }
 
+/** Where the writer is typing. */
+export interface Place {
+  inTitle: boolean;
+  anchor: number;
+  head: number;
+}
+
 type VimStatus = 'off' | 'loading' | 'failed' | 'on';
 type OnVimMode = (name: string | null) => void;
-type Saver = ReturnType<typeof createDraftSaver>;
 type Dictionary = ReturnType<typeof createDictionary>;
 
 const notSaved = 'Not saved in this browser. Copy your text to keep it.';
@@ -72,7 +80,7 @@ export class EditorController {
   private unmountedState: EditorState;
   private titleInput: HTMLInputElement | null = null;
   private readonly listeners = new Set<() => void>();
-  private saver: Saver | null = null;
+  private readonly store: TextStore;
   private dictionary: Dictionary | null = null;
 
   private titleText: string;
@@ -84,17 +92,19 @@ export class EditorController {
   private makeVim: typeof vimKeys | null = null;
   private vimMode: string | null = null;
   private zenOn = false;
-  private saveFailed = false;
   private dictionaryFailed = false;
   private notice: string | null = null;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** `runCommand` is for vim's `:` commands. */
-  constructor(runCommand: (command: Command) => void = () => {}) {
+  constructor(
+    runCommand: (command: Command) => void = () => {},
+    store: TextStore = createDraftStore(),
+  ) {
     this.runCommand = runCommand;
-    const draft = loadDraft();
-    this.titleText = oneLine(draft?.title ?? '');
-    this.scratchpadText = normalizeNewlines(draft?.scratchpad ?? '');
+    this.store = store;
+    this.titleText = oneLine(store.text.title);
+    this.scratchpadText = normalizeNewlines(store.text.scratchpad);
 
     const lexicon: Lexicon = {
       get: word => this.dictionary?.lexicon.get(word),
@@ -102,7 +112,7 @@ export class EditorController {
     const settings = getSettings();
     this.vim = settings.vim ? 'loading' : 'off';
     this.unmountedState = EditorState.create({
-      doc: normalizeNewlines(draft?.content ?? ''),
+      doc: normalizeNewlines(store.text.content),
       extensions: [
         // Before the base theme, as the first of two themes wins.
         lyricsTheme,
@@ -126,7 +136,7 @@ export class EditorController {
     });
   }
 
-  /** Loads the dictionary, saves drafts, follows settings. Returns a stop. */
+  /** Loads the dictionary, saves the text, follows settings. Returns a stop. */
   start(): () => void {
     this.dictionaryFailed = false;
     const dictionary = createDictionary({
@@ -136,24 +146,20 @@ export class EditorController {
         this.emit();
       },
     });
-    const saver = createDraftSaver({
-      onStatus: status => {
-        this.saveFailed = status === 'failed';
-        this.emit();
-      },
-      onExternalChange: draft => this.load(draft),
-    });
     this.dictionary = dictionary;
-    this.saver = saver;
+    if (!sameText(this.store.text, this.text)) this.load(this.store.text);
+    const stopSaving = this.store.start({
+      onText: text => this.load(text),
+      onState: () => this.emit(),
+    });
     const unsubscribe = subscribeSettings(this.applySettings);
     this.applySettings();
 
     return () => {
       unsubscribe();
       dictionary.dispose();
-      saver.dispose();
+      stopSaving();
       this.dictionary = null;
-      this.saver = null;
     };
   }
 
@@ -198,6 +204,10 @@ export class EditorController {
 
   get scratchpad(): string {
     return this.scratchpadText;
+  }
+
+  get saveState(): SaveState {
+    return this.store.state;
   }
 
   /** Goes up when text from elsewhere replaces all three texts. */
@@ -259,8 +269,10 @@ export class EditorController {
 
   /** What the bar has to tell the writer, most serious first. */
   get status(): string | undefined {
-    if (this.saveFailed) return notSaved;
+    const {atRisk, message} = this.store.state;
+    if (atRisk) return notSaved;
     if (this.notice !== null) return this.notice;
+    if (message !== null) return message;
     if (this.zenOn) return undefined;
     if (this.vim === 'failed') return noVim;
     return this.dictionaryFailed ? noRhymes : undefined;
@@ -336,6 +348,33 @@ export class EditorController {
     this.view?.focus();
   }
 
+  get place(): Place {
+    const {anchor, head} = this.state.selection.main;
+    const {titleInput} = this;
+    const inTitle =
+      titleInput !== null && titleInput === document.activeElement;
+    return inTitle
+      ? {
+          inTitle,
+          anchor: titleInput.selectionStart ?? 0,
+          head: titleInput.selectionEnd ?? 0,
+        }
+      : {inTitle, anchor, head};
+  }
+
+  goTo(place: Place) {
+    if (place.inTitle) {
+      this.titleInput?.focus();
+      this.titleInput?.setSelectionRange(place.anchor, place.head);
+      return;
+    }
+    this.dispatch({
+      selection: clampSelection(place, this.state.doc.length),
+      scrollIntoView: true,
+    });
+    this.focus();
+  }
+
   /** From the title: focus the text, on its first line. */
   enterText() {
     this.dispatch({selection: {anchor: 0}, scrollIntoView: true});
@@ -363,7 +402,7 @@ export class EditorController {
   };
 
   saveNow() {
-    this.saver?.flush();
+    this.store.saveNow();
   }
 
   /** Erases all three texts and the undo history. */
@@ -381,6 +420,14 @@ export class EditorController {
       this.setNotice(null);
       this.emit();
     }, 4000);
+  }
+
+  private get text(): DocumentText {
+    return {
+      title: this.titleText,
+      content: this.content,
+      scratchpad: this.scratchpadText,
+    };
   }
 
   private get state(): EditorState {
@@ -413,11 +460,7 @@ export class EditorController {
 
   private textChanged() {
     this.setNotice(null);
-    this.saver?.update({
-      title: this.titleText,
-      content: this.content,
-      scratchpad: this.scratchpadText,
-    });
+    this.store.update(this.text);
     this.emit();
   }
 
@@ -440,7 +483,7 @@ export class EditorController {
    * Text from another tab is a new starting point: undo stops there, because
    * older steps would bring back text the other tab has already replaced.
    */
-  private load(draft: Pick<Draft, 'title' | 'content' | 'scratchpad'>) {
+  private load(draft: DocumentText) {
     this.loadCount += 1;
     this.titleText = oneLine(draft.title);
     this.scratchpadText = normalizeNewlines(draft.scratchpad);
