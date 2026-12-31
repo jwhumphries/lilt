@@ -102,7 +102,10 @@ function createDocumentStore({
    * the server or in localStorage, nothing is lost by replacing it.
    */
   let ancestors = new Set([fingerprint(opened)]);
-  let sent: string[] = [];
+  /** For the held text: see `HeldText`. */
+  let grewFrom = [fingerprint(opened)];
+  /** A save got no answer, so the server may have a text that is not `server`. */
+  let unanswered = false;
   let heldPrint: string | null = null;
 
   let sending = false;
@@ -135,7 +138,7 @@ function createDocumentStore({
     const held = readHeld(sharedKey, userId);
     if (!held || held.saved || sameText(held, opened)) return;
     current = textOf(held);
-    sent = held.grewFrom;
+    grewFrom = held.grewFrom;
     if (
       held.revision !== opened.revision &&
       !held.grewFrom.includes(fingerprint(opened))
@@ -156,15 +159,16 @@ function createDocumentStore({
 
   function rebase(next: DocumentText & {revision: number}) {
     server = {...textOf(next), revision: next.revision};
-    sent = [];
-    ancestors = new Set([fingerprint(next)]);
+    grewFrom = [fingerprint(next)];
+    unanswered = false;
+    ancestors = new Set(grewFrom);
     if (heldPrint) ancestors.add(heldPrint);
     failures = 0;
     problem = null;
   }
 
   function unsaved() {
-    return !sameText(current, server);
+    return unanswered || !sameText(current, server);
   }
 
   function update(text: DocumentText) {
@@ -202,7 +206,7 @@ function createDocumentStore({
       ...current,
       userId,
       revision: server.revision,
-      grewFrom: [fingerprint(server), ...sent],
+      grewFrom,
     });
     holdFailed = !written;
     if (written) {
@@ -248,7 +252,7 @@ function createDocumentStore({
     sending = true;
     waitingSince = null;
     ancestors.add(print);
-    if (!sent.includes(print)) sent = [...sent, print];
+    if (!grewFrom.includes(print)) grewFrom = [...grewFrom, print];
     // Written first, so that a reload knows what may have reached the server.
     if (typedHere) hold();
     refresh();
@@ -289,6 +293,7 @@ function createDocumentStore({
     }
     if (isStatus(error, 404)) {
       problem = 'deleted';
+      unanswered = false;
       return;
     }
     if (isStatus(error, 401)) {
@@ -300,6 +305,7 @@ function createDocumentStore({
       return;
     } else {
       problem = 'offline';
+      unanswered = true;
     }
     retryAt = Date.now() + retryDelays[Math.min(failures, 3)]!;
     failures += 1;
@@ -307,6 +313,7 @@ function createDocumentStore({
 
   /** The server has a newer revision than the one this text grew from. */
   function meet(newer: Document) {
+    unanswered = false;
     if (sameText(newer, current) || ancestors.has(fingerprint(newer))) {
       rebase(newer);
     } else if (unsaved()) {

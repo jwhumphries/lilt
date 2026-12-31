@@ -315,6 +315,20 @@ describe('failures', () => {
     expect(tab.store.state.progress).toBe('Saved');
   });
 
+  it('saves a change taken back after a lost response', async () => {
+    const tab = await openTab();
+    server.next('lost response');
+    tab.type('one two');
+    await wait(2000);
+    expect(content()).toBe('one two');
+    tab.type('one');
+    expect(tab.store.state.progress).not.toBe('Saved');
+    await wait(5000);
+    expect(content()).toBe('one');
+    expect(tab.store.state.progress).toBe('Saved');
+    expect(held()).toBeNull();
+  });
+
   it('is not in conflict on a reload after a lost response', async () => {
     const tab = await openTab();
     server.next('lost response', 'unreachable');
@@ -483,6 +497,20 @@ describe('leaving and coming back', () => {
     expect(puts()).toHaveLength(0);
     expect(content()).toBe('theirs');
     expect(held()?.content).toBe('mine');
+  });
+
+  it('asks again after another reload in the middle of a conflict', async () => {
+    hold('mine');
+    server.change(1, {content: 'theirs'});
+    const tab = await openTab();
+    tab.type('mine too');
+    tab.fire('pagehide');
+
+    const next = await openTab();
+    await wait(60_000);
+    expect(next.screen).toBe('mine too');
+    expect(next.store.state.needs).toBe('choice');
+    expect(content()).toBe('theirs');
   });
 
   it('does not ask when the newer revision has the same text', async () => {
