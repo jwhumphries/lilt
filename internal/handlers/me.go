@@ -37,6 +37,9 @@ func (a *API) updateMe(c *echo.Context) error {
 			return err
 		}
 		if a.Mail != nil && email != user.Email {
+			if !a.allowMail(userKey(c)) {
+				return errTooMuchMail()
+			}
 			var row model.EmailToken
 			token, row = newEmailToken(user.ID, model.PurposeVerify, email)
 			update.VerifyToken = &row

@@ -603,8 +603,9 @@ an unverified user can write, and sees one line in Settings. Only the newest
 verification link works. Reset links last one hour and work once; confirming
 one ends every session. It also proves who owns the address, so if the email
 was unverified it becomes verified and the passkeys, identities, ceremonies and
-other emailed tokens go, as in case 4 above. Unknown addresses get the same answer
-in the same time: send mail in the background and verify against a dummy hash.
+other emailed tokens go, as in case 4 above. Setting a password, by reset or in
+Settings, cancels an email change that waits for its link, since a thief may
+have asked for it. Unknown addresses get the same answer in the same time: send mail in the background and verify against a dummy hash.
 With no SMTP configured, email signup still works and reset is hidden.
 
 **Passkeys.** Added in Settings after signing in. Require a resident key,
@@ -686,7 +687,7 @@ Another user's object is 404. CSRF is Echo's `Sec-Fetch-Site` check. Raise
 | GET `/api/auth/oauth/:provider/callback` | | 302 to `/documents` or `/login?error=code` |
 | POST `/api/auth/passkey/begin` | | 200 `{token, publicKey}` |
 | POST `/api/auth/passkey/finish?token=` | the browser's response | 200 User; 401 |
-| POST `/api/auth/reset` | `{email}` | 204 always; 404 when mail is off |
+| POST `/api/auth/reset` | `{email}` | 204 whether or not it has an account; 422 if malformed; 404 when mail is off |
 | POST `/api/auth/reset/confirm` | `{token, password}` | 204; 400 |
 | POST `/api/auth/verify` | `{token}` | 204; 400; 409 if someone else has taken the new address |
 | GET `/api/me` | | 200 User |
@@ -723,14 +724,20 @@ interface Document extends DocumentSummary {
 ```
 
 Sign-in, signup, reset and verify share a rate limit of 1 per second with a
-burst of 5 per IP. The signed-in routes that hash a password or send mail
-(PATCH `/api/me`, POST `/api/me/verify`, PUT `/api/me/password`) share the same
-limit per user. Over the limit is 429; invalid input is 422. The content PUT updates `WHERE id = ? AND user_id = ? AND
-revision = ?` and adds one; zero rows means 409 or 404. The server counts words
-and lyric lines with the rules in 5 and 6.1; a shared fixture keeps Go and
-TypeScript in agreement. Over-limit text is 422, as is a content PUT without
-all four fields. In a PATCH an absent field stays as it is, and a tag's `color`
-of null clears it. Tag names are trimmed and unique in any case.
+burst of 5 per IP, where an IPv6 /64 counts as one. The signed-in routes that
+hash a password or send mail (PATCH `/api/me`, POST `/api/me/verify`, PUT
+`/api/me/password`) share the same limit per user. Mail has its own limit, a
+burst of 5 and then 1 per minute: per recipient for a reset, which still answers
+204 and drops the mail, and per user for POST `/api/me/verify` and a PATCH
+`/api/me` that would send a link. Over a limit is otherwise 429; invalid input
+is 422.
+
+The content PUT updates `WHERE id = ? AND user_id = ? AND revision = ?` and adds
+one; zero rows means 409 or 404. The server counts words and lyric lines with
+the rules in 5 and 6.1; a shared fixture keeps Go and TypeScript in agreement.
+Over-limit text is 422, as is a content PUT without all four fields. In a PATCH
+an absent field stays as it is, and a tag's `color` of null clears it. Tag names
+are trimmed and unique in any case.
 
 ### 9.4 Saving
 

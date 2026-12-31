@@ -1,9 +1,13 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -100,6 +104,73 @@ func TestResendVerification(t *testing.T) {
 	app.verify(t, http.StatusBadRequest, first)
 	app.verify(t, http.StatusNoContent, second)
 	app.want(t, http.StatusConflict, http.MethodPost, "/api/me/verify", cookie, nil)
+}
+
+func TestResetMailIsLimitedPerRecipient(t *testing.T) {
+	app := newAccountApp(t, true)
+	var logs bytes.Buffer
+	app.api.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+	app.signup(t, "ann@lilt.test")
+	app.signup(t, "bob@lilt.test")
+	var last string
+	for range 5 {
+		last = app.resetLink(t, "ann@lilt.test")
+	}
+	if logs.Len() != 0 {
+		t.Errorf("logs = %s, want none within the limit", &logs)
+	}
+	app.want(t, http.StatusNoContent, http.MethodPost, "/api/auth/reset", nil, object{"email": "Ann@lilt.test"})
+	if got := logs.String(); !strings.Contains(got, "dropping reset mail") || strings.Contains(got, "lilt.test") {
+		t.Errorf("logs = %q, want the drop without the address", got)
+	}
+	// The next mail is bob's, so ann got none.
+	app.resetLink(t, "bob@lilt.test")
+	app.reset(t, http.StatusNoContent, last, "a new password")
+}
+
+func TestVerifyMailIsLimitedPerUser(t *testing.T) {
+	app := newAccountApp(t, true)
+	cookie, _ := app.signup(t, "ann@lilt.test")
+	other, _ := app.signup(t, "bob@lilt.test")
+	user := app.user(t, "ann@lilt.test")
+	for range 5 {
+		if !app.api.allowMail(strconv.FormatUint(uint64(user.ID), 10)) {
+			t.Fatal("limited within the burst")
+		}
+	}
+	pending, row := newEmailToken(user.ID, model.PurposeVerify, "new@lilt.test")
+	if _, err := app.api.Repo.CreateEmailToken(t.Context(), row); err != nil {
+		t.Fatalf("create email token: %v", err)
+	}
+
+	message := "too many emails: wait a few minutes, then try again"
+	wantMessage(t, "resend", sendJSON(t, app.e, http.MethodPost, "/api/me/verify", cookie, nil), http.StatusTooManyRequests, message)
+	wantMessage(t, "change", sendJSON(t, app.e, http.MethodPatch, "/api/me", cookie,
+		object{"email": "else@lilt.test", "displayName": "Grace"}), http.StatusTooManyRequests, message)
+	if name := app.user(t, "ann@lilt.test").DisplayName; name != "Ann" {
+		t.Errorf("name = %q, want the refused change to leave it", name)
+	}
+	app.patchMe(t, http.StatusOK, cookie, object{"displayName": "Grace"})
+	app.want(t, http.StatusNoContent, http.MethodPost, "/api/me/verify", other, nil)
+	app.link(t, "bob@lilt.test", "/verify")
+	app.verify(t, http.StatusNoContent, pending)
+}
+
+func TestNameChangesDoNotUseUpMail(t *testing.T) {
+	app := newAccountApp(t, true)
+	cookie, _ := app.signup(t, "ann@lilt.test")
+	for range 3 {
+		app.patchMe(t, http.StatusOK, cookie, object{"displayName": "Grace", "email": "ann@lilt.test"})
+	}
+	key := strconv.FormatUint(uint64(app.user(t, "ann@lilt.test").ID), 10)
+	for range 5 {
+		if !app.api.allowMail(key) {
+			t.Fatal("changing the name used up mail")
+		}
+	}
+	if app.api.allowMail(key) {
+		t.Error("a sixth mail was allowed")
+	}
 }
 
 func TestFullOutbox(t *testing.T) {

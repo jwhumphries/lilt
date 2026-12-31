@@ -35,6 +35,10 @@ func (a *API) requestReset(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
+	if !a.allowMail(email) {
+		a.Logger.Warn("dropping reset mail: too many to one address")
+		return c.NoContent(http.StatusNoContent)
+	}
 	// The lookup is in the background too, so that the time taken does not
 	// show whether the address has an account. The outbox logs a full queue.
 	_ = a.Mail.Post(func(ctx context.Context) (*mail.Message, error) {
@@ -101,6 +105,9 @@ func (a *API) resendVerification(c *echo.Context) error {
 	user := currentUser(c)
 	if user.EmailVerifiedAt != nil {
 		return echo.NewHTTPError(http.StatusConflict, "your email is already confirmed")
+	}
+	if !a.allowMail(userKey(c)) {
+		return errTooMuchMail()
 	}
 	token, row := newEmailToken(user.ID, model.PurposeVerify, user.Email)
 	if _, err := a.Repo.CreateEmailToken(c.Request().Context(), row); err != nil {

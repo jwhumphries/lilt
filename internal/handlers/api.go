@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 
 	"github.com/jwhumphries/app-base/auth"
 
@@ -29,6 +30,8 @@ type API struct {
 	SignupsOpen bool
 	// Google and GitHub say which providers are configured.
 	Google, GitHub bool
+
+	mailLimit *middleware.RateLimiterMemoryStore
 }
 
 // Healthz reports liveness only; it does not touch the database.

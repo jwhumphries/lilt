@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"net/http"
+	"net/netip"
 	"strconv"
+	"time"
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
@@ -13,7 +15,7 @@ func (a *API) RegisterAccount(g *echo.Group) {
 	g.GET("/features", a.features)
 
 	// One limit for all of these, so that switching routes gains no tries.
-	byIP := rateLimit(func(c *echo.Context) string { return c.RealIP() })
+	byIP := rateLimit(visitor)
 	g.POST("/auth/signup", a.signup, byIP)
 	g.POST("/auth/login", a.login, byIP)
 	g.POST("/auth/reset", a.requestReset, byIP)
@@ -21,8 +23,9 @@ func (a *API) RegisterAccount(g *echo.Group) {
 	g.POST("/auth/verify", a.verifyEmail, byIP)
 	g.POST("/auth/logout", a.logout)
 
-	byUser := rateLimit(func(c *echo.Context) string {
-		return strconv.FormatUint(uint64(currentUser(c).ID), 10)
+	byUser := rateLimit(userKey)
+	a.mailLimit = middleware.NewRateLimiterMemoryStoreWithConfig(middleware.RateLimiterMemoryStoreConfig{
+		Rate: 1.0 / 60, Burst: 5, ExpiresIn: 10 * time.Minute,
 	})
 	me := g.Group("/me", a.RequireUser)
 	me.GET("", a.getMe)
@@ -42,6 +45,33 @@ func (a *API) features(c *echo.Context) error {
 		Email   bool `json:"email"`
 		Signups bool `json:"signups"`
 	}{a.Google, a.GitHub, a.Mail != nil, a.SignupsOpen})
+}
+
+// visitor is the address to limit. One person usually holds a whole IPv6 /64.
+func visitor(c *echo.Context) string {
+	addr, err := netip.ParseAddr(c.RealIP())
+	if err != nil {
+		return c.RealIP()
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	return netip.PrefixFrom(addr.WithZone(""), 64).Masked().String()
+}
+
+func userKey(c *echo.Context) string {
+	return strconv.FormatUint(uint64(currentUser(c).ID), 10)
+}
+
+// allowMail reports whether key, a recipient or a user, may cause another mail.
+func (a *API) allowMail(key string) bool {
+	ok, err := a.mailLimit.Allow(key)
+	return ok && err == nil
+}
+
+func errTooMuchMail() error {
+	return echo.NewHTTPError(http.StatusTooManyRequests, "too many emails: wait a few minutes, then try again")
 }
 
 // rateLimit allows each key 1 request per second with a burst of 5.

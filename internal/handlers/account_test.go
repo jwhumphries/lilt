@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -193,6 +194,44 @@ func TestSignInRoutesShareALimitPerAddress(t *testing.T) {
 	app.want(t, http.StatusNoContent, http.MethodPost, "/api/auth/logout", nil, nil)
 	ip = "203.0.113.2"
 	app.want(t, http.StatusUnauthorized, http.MethodPost, "/api/auth/login", nil, nil)
+}
+
+func TestVisitor(t *testing.T) {
+	for ip, want := range map[string]string{
+		"203.0.113.9":        "203.0.113.9",
+		"::ffff:203.0.113.9": "203.0.113.9",
+		"2001:db8:1:2::1":    "2001:db8:1:2::/64",
+		"2001:db8:1:2:f::9":  "2001:db8:1:2::/64",
+		"2001:db8:1:3::1":    "2001:db8:1:3::/64",
+		"fe80::1%en0":        "fe80::/64",
+		"":                   "",
+	} {
+		e := echo.New()
+		e.IPExtractor = func(*http.Request) string { return ip }
+		var got string
+		e.GET("/", func(c *echo.Context) error {
+			got = visitor(c)
+			return nil
+		})
+		send(t, e, http.MethodGet, "/", nil)
+		if got != want {
+			t.Errorf("visitor for %q = %q, want %q", ip, got, want)
+		}
+	}
+}
+
+func TestSignInLimitCoversAnIPv6Block(t *testing.T) {
+	app := newAccountApp(t, false)
+	ip := ""
+	app.e.IPExtractor = func(*http.Request) string { return ip }
+	for i := range 5 {
+		ip = fmt.Sprintf("2001:db8:1:2::%d", i)
+		app.want(t, http.StatusBadRequest, http.MethodPost, "/api/auth/verify", nil, nil)
+	}
+	ip = "2001:db8:1:2:ffff::1"
+	app.want(t, http.StatusTooManyRequests, http.MethodPost, "/api/auth/verify", nil, nil)
+	ip = "2001:db8:1:3::1"
+	app.want(t, http.StatusBadRequest, http.MethodPost, "/api/auth/verify", nil, nil)
 }
 
 func TestCostlyAccountRoutesShareALimitPerUser(t *testing.T) {
