@@ -462,9 +462,12 @@ the same actions. Announce moves in a live region: "Line 3 of 4, Chorus".
 ### 8.6 Scratchpad
 
 A right panel, 290px, holding a second small CodeMirror with no overlays.
-Lines sent to it are appended, one per line. Below 760px it covers the page.
-"Bring back" (Alt+S inside it) inserts its current line below the editor's
-cursor line and removes it from the scratchpad. Each side has its own undo.
+Sending moves lines: they leave the lyrics and are added at its end, one per
+line. "Bring back" (Alt+S inside it) moves its current or selected lines below
+the lyrics cursor. Blank lines are not carried over. If the receiving side is
+full, neither side changes. Each side has its own undo. Sending opens the panel
+without focusing it; below 760px the panel covers the page, so there sending
+leaves it closed.
 
 ### 8.7 Commands
 
