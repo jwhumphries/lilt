@@ -83,7 +83,15 @@ def key(p):
     return ' '.join(x.rstrip('012') for x in p[i[-1]:]) if i else ' '.join(p)
 TOK=re.compile(r"[’']?[^\W_]+(?:[’'][^\W_]+)*[’']?")
 def words(l): return [norm(x) for x in TOK.findall(l)]
+HEAD=re.compile(r'\s*\[[^\[\]]+\]\s*')
 def scheme(lines):
+    """Letters start again at each blank line and [Heading]."""
+    o='';stanza=[]
+    for l in lines:
+        if l.strip() and not HEAD.fullmatch(l): stanza.append(l);continue
+        o+=rhymes(stanza)+'-';stanza=[]
+    return o+rhymes(stanza)
+def rhymes(lines):
     g={};mem=[];of=[]
     for l in lines:
         ws=words(l)
@@ -158,7 +166,7 @@ def slant(x,y):
 
 WORDS="the i love yellow ghosted lovin' runnin' 'cause café fire hour poem every selfie vibing yeeted bougie tiktok skrrt neighbour's streetlights moonlit rhythm stopped cities’ 7 24 100 1905 1999 2026 12345 1st".split()
 LINES=["The porch light hums a yellow tune","Your coat still hanging by the door","I wrote your name across the moon","And watched it fade along the shore","So stay a little longer, love","The night is not as cold as it seems","And I'll keep singing just above","The quiet edges of your dreams","Shall I compare thee to a summer's day?","But, soft! what light through yonder window breaks?","Tyger Tyger, burning bright,","Once upon a midnight dreary, while I pondered, weak and weary","'Twas the night before Christmas, when all through the house","Because I could not stop for Death","To be, or not to be, that is the question","And the sheen of their spears was like stars on the sea","Picture yourself in a boat on a river","Peter Piper picked a peck","heart-broken, half-awake","Yeah","","   "]
-SCHEMES=[LINES[:4]+[""]+LINES[4:8],["time","sometime","bedtime","heartbreak","lake"],["live","give","five"],["yellow","mellow","orange"],["love","my love","above"],["skrrt","skrrt","melody","me"]]
+SCHEMES=[LINES[:4]+[""]+LINES[4:8],["time","sometime","bedtime","heartbreak","lake"],["live","give","five"],["yellow","mellow","orange"],["love","my love","above"],["skrrt","skrrt","melody","me"],["love","moon","above","tune","","door","love","shore","dove"],["love","...","above","[Chorus]","moon","love","tune"]]
 PAIRS=[p.split() for p in "time mine;love enough;home alone;melody me;road rope;rain days;heart dark;day days;cold road;night light;love move;cat dog;time tune;orange door;running coming;table paper;fire higher".split(";")]
 if __name__=='__main__':
     json.dump({

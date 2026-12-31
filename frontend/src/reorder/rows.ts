@@ -50,9 +50,10 @@ export function rhymeAgain(
   groups: RowGroup[],
   analyze: (content: string) => LineAnalysis[],
 ): RowGroup[] {
-  const rows = groups.flatMap(({lines}) => lines);
-  const analysis = analyze(rows.map(({text}) => text).join('\n'));
-  const rhymes = new Map(rows.map(({id}, i) => [id, analysis[i]!.rhyme]));
+  // A blank line after each stanza, where the letters start again.
+  const rows = groups.flatMap(({lines}) => [...lines, null]);
+  const analysis = analyze(rows.map(row => row?.text ?? '').join('\n'));
+  const rhymes = new Map(rows.map((row, i) => [row?.id, analysis[i]!.rhyme]));
   return groups.map(group => ({
     ...group,
     lines: group.lines.map(row => ({...row, rhyme: rhymes.get(row.id)!})),

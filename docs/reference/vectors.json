@@ -635,7 +635,7 @@
     "And I'll keep singing just above",
     "The quiet edges of your dreams"
    ],
-   "letters": "ABAB-CDCD"
+   "letters": "ABAB-ABAB"
   },
   {
    "lines": [
@@ -679,6 +679,32 @@
     "me"
    ],
    "letters": "AA--"
+  },
+  {
+   "lines": [
+    "love",
+    "moon",
+    "above",
+    "tune",
+    "",
+    "door",
+    "love",
+    "shore",
+    "dove"
+   ],
+   "letters": "ABAB-ABAB"
+  },
+  {
+   "lines": [
+    "love",
+    "...",
+    "above",
+    "[Chorus]",
+    "moon",
+    "love",
+    "tune"
+   ],
+   "letters": "A-A-A-A"
   }
  ],
  "slant": [
