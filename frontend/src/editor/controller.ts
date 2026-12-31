@@ -207,10 +207,13 @@ export class EditorController {
   /** Zero-based. A new object each time, so not a store snapshot. */
   get selectedLines(): {first: number; last: number} {
     const {doc, selection} = this.state;
-    const {from, to} = selection.main;
+    const {from, to, empty} = selection.main;
+    const end = doc.lineAt(to);
+    // Selecting a whole line also selects its line break.
+    const breakOnly = !empty && to === end.from;
     return {
       first: doc.lineAt(from).number - 1,
-      last: doc.lineAt(to).number - 1,
+      last: end.number - (breakOnly ? 2 : 1),
     };
   }
 

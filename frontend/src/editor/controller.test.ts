@@ -61,6 +61,15 @@ describe.each(['mounted', 'not mounted'])('EditorController, %s', where => {
     return editor;
   }
 
+  it('counts a line selected with its line break as one line', () => {
+    const editor = start();
+    editor.replaceContent('one\ntwo\nthree', {
+      selection: {anchor: 4, head: 8},
+      userEvent: 'input',
+    });
+    expect(editor.selectedLines).toEqual({first: 1, last: 1});
+  });
+
   it('replaces the text as one undo step that keeps the cursor', () => {
     const editor = start();
     editor.setCursorLine(3);
