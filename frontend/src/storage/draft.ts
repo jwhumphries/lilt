@@ -1,12 +1,13 @@
-export interface Draft {
-  v: 1;
-  title: string;
-  content: string;
-  scratchpad: string;
-  updatedAt: string;
-}
+import type {SaveState, StoreEvents, TextStore} from './store';
+import {sameText, textOf} from './text';
+import type {DocumentText} from './text';
 
-type DraftText = Omit<Draft, 'v' | 'updatedAt'>;
+export interface Draft extends DocumentText {
+  v: 1;
+  updatedAt: string;
+  /** Set when a document is about to be made from exactly this text. */
+  clientKey?: string;
+}
 
 interface DraftSaverOptions {
   onStatus: (status: 'saved' | 'failed') => void;
@@ -14,8 +15,9 @@ interface DraftSaverOptions {
 }
 
 interface DraftSaver {
-  update: (draft: DraftText) => void;
-  flush: () => void;
+  update: (draft: DocumentText) => void;
+  /** False when the last change could not be stored. */
+  flush: () => boolean;
   dispose: () => void;
 }
 
@@ -31,15 +33,79 @@ export function loadDraft(): Draft | null {
   return draft;
 }
 
+export interface DraftStore extends TextStore {
+  kind: 'draft';
+  saveNow: () => boolean;
+}
+
+/** False when the browser would not store it. */
+export function storeDraft(draft: Draft): boolean {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(draft));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearDraft() {
+  localStorage.removeItem(storageKey);
+}
+
+export function createDraftStore(): DraftStore {
+  let text = textOf(loadDraft() ?? {title: '', content: '', scratchpad: ''});
+  let saver: DraftSaver | null = null;
+  let state: SaveState = {
+    progress: null,
+    message: null,
+    atRisk: false,
+    needs: null,
+  };
+
+  function start({onText, onState}: StoreEvents) {
+    const started = createDraftSaver({
+      onStatus: status => {
+        state = {...state, atRisk: status === 'failed'};
+        onState();
+      },
+      onExternalChange: draft => {
+        text = textOf(draft);
+        onText(text);
+      },
+    });
+    saver = started;
+    return () => {
+      started.dispose();
+      saver = null;
+    };
+  }
+
+  return {
+    kind: 'draft',
+    get text() {
+      return text;
+    },
+    get state() {
+      return state;
+    },
+    start,
+    update: next => {
+      text = next;
+      saver?.update(next);
+    },
+    saveNow: () => saver?.flush() ?? true,
+  };
+}
+
 export function createDraftSaver({
   onStatus,
   onExternalChange,
 }: DraftSaverOptions): DraftSaver {
-  let stored: DraftText | null = parseDraft(readRaw());
-  let unsaved: DraftText | null = null;
+  let stored: DocumentText | null = parseDraft(readRaw());
+  let unsaved: DocumentText | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function update(draft: DraftText) {
+  function update(draft: DocumentText) {
     clearTimeout(timer);
     // Text that came from another tab comes back here once the editor shows
     // it. Saving it again would bounce between the tabs forever.
@@ -52,26 +118,23 @@ export function createDraftSaver({
     timer = setTimeout(flush, saveDelay);
   }
 
-  function flush() {
+  function flush(): boolean {
     clearTimeout(timer);
-    if (!unsaved) return;
-    const {title, content, scratchpad} = unsaved;
+    if (!unsaved) return true;
+    // Without a clientKey: that belongs to the text it was made for.
     const draft: Draft = {
       v: 1,
-      title,
-      content,
-      scratchpad,
+      ...textOf(unsaved),
       updatedAt: new Date().toISOString(),
     };
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
-    } catch {
+    if (!storeDraft(draft)) {
       onStatus('failed');
-      return;
+      return false;
     }
     stored = draft;
     unsaved = null;
     onStatus('saved');
+    return true;
   }
 
   function receive(raw: string | null) {
@@ -151,13 +214,5 @@ function isDraft(value: unknown): value is Draft {
     typeof draft.content === 'string' &&
     typeof draft.scratchpad === 'string' &&
     typeof draft.updatedAt === 'string'
-  );
-}
-
-function sameText(a: DraftText, b: DraftText) {
-  return (
-    a.title === b.title &&
-    a.content === b.content &&
-    a.scratchpad === b.scratchpad
   );
 }

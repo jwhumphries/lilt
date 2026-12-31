@@ -10,6 +10,9 @@ export class ApiError extends Error {
   }
 }
 
+// The browser refuses to finish a larger request once the page is gone.
+const maxKeepalive = 64 * 1024;
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body !== undefined && !headers.has('Content-Type')) {
@@ -51,7 +54,10 @@ export const api = {
     }),
   patch: <T>(path: string, data: unknown) =>
     request<T>(path, {method: 'PATCH', body: JSON.stringify(data)}),
-  put: <T>(path: string, data: unknown) =>
-    request<T>(path, {method: 'PUT', body: JSON.stringify(data)}),
+  put: <T>(path: string, data: unknown, signal?: AbortSignal) => {
+    const body = JSON.stringify(data);
+    const keepalive = new TextEncoder().encode(body).length < maxKeepalive;
+    return request<T>(path, {method: 'PUT', body, keepalive, signal});
+  },
   delete: <T = void>(path: string) => request<T>(path, {method: 'DELETE'}),
 };

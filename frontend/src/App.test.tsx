@@ -1,13 +1,19 @@
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {BrowserRouter} from 'react-router';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {App} from './App';
-import {renderWithProviders} from './test/utils';
+import {renderWithProviders, stubSignedOut} from './test/utils';
 
 vi.mock('./api/dictionary', () => ({
   fetchDictionary: vi.fn(() => Promise.resolve('')),
 }));
+
+beforeEach(() => {
+  stubSignedOut();
+  localStorage.clear();
+});
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'startViewTransition');
@@ -47,9 +53,11 @@ describe('App routes', () => {
     });
     window.history.replaceState(null, '', '/missing');
     render(
-      <BrowserRouter useTransitions={false}>
-        <App />
-      </BrowserRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <BrowserRouter useTransitions={false}>
+          <App />
+        </BrowserRouter>
+      </QueryClientProvider>,
     );
 
     await user.click(screen.getByRole('link', {name: 'Back to writing'}));

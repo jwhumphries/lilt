@@ -347,8 +347,9 @@ gutter holds the word count (dimmer), then the syllable count, right aligned,
 The title is a plain input above the text. Counts never move while typing.
 
 **Bottom bar.** Always visible, 2px top rule across the window. Its contents
-are centred and at most 1200px wide, or 1320px where the keys are spelled out
-as Alt and Ctrl: room for one row. Left: the mode name. Then the overlay
+are centred and at most 1240px wide, or 1370px where the keys are spelled out
+as Alt and Ctrl: room for one row. Left: the mode name, and for a document
+"Saving" or "Saved" (9.4). Then the overlay
 toggles with their keys. Right: Scratchpad, Reorder or Write, Commands. In vim,
 the mode name shows Normal, Insert, Visual, Visual line, Visual block or
 Replace. Below 760px, hide key hints and let the bar scroll sideways, with
@@ -504,7 +505,7 @@ interface Command {
   title?: (app: AppContext) => string;   // in the palette: 'Back to writing'
   key?: string;            // 'Mod-e'
   ex?: {name: string; prefix: string};   // ':reorder'
-  bar?: 'toggle' | 'action' | 'pinned';
+  bar?: 'toggle' | 'action' | 'pinned' | 'choice'; // choice: beside a message
   pressed?: (app: AppContext) => boolean;
   when?: (app: AppContext) => boolean;   // without it, always
   run: (app: AppContext) => void;
@@ -521,7 +522,9 @@ Closing returns focus to where it was. Phase 1 commands: each overlay, zen,
 Reorder or Write, scratchpad, send line or bring back, new stanza, duplicate
 stanza, vim on or off, light, dark, system theme, save now, copy all text,
 start over (asks first),
-keyboard shortcuts (a dialog listing the registry).
+keyboard shortcuts (a dialog listing the registry). Signed in, also Documents
+and New document; these have no key, as no good one is free in every browser.
+Start over is only for the browser draft.
 
 ### 8.8 Draft storage
 
@@ -752,15 +755,46 @@ are trimmed and unique in any case.
 ### 9.4 Saving
 
 When signed in, save 2 seconds after the last change, at most every 10 seconds
-while typing, and on hide with `keepalive` when the body is under 64 KB. Also
-keep the text in `localStorage` under `lilt:doc:<id>` with its base revision
-until the server confirms, and restore it on load. One save runs at a time.
+while typing, on hide and on leaving the document. `keepalive` is set whenever
+the body is under 64 KB. One save runs at a time and is given up after 30
+seconds. Retry after 2, 4, 8, then every 30 seconds, and at once when the
+browser comes back online or the tab gets the focus. `storage/documentStore.ts`
+does all of this; a document left with unsaved text goes on saving.
 
-The bar shows "Saving", "Saved", or "Offline. Kept in this browser." Retry
-after 2, 4, 8, then every 30 seconds. On 409 with unsaved changes, keep the
-text on screen and offer "Keep mine" (save over the newer revision) or "Load
-the other version". Whichever is not kept becomes a new document titled
-`<title> (other copy)`, so nothing is lost.
+**Held text.** Until the server confirms, the text is also in `localStorage`
+under `lilt:doc:<id>`: `{v: 1, userId, title, content, scratchpad, revision,
+grewFrom}`. It is written 300 ms after a change, on blur, on hide and before
+each save, and removed only when the server has exactly that text. `revision` is
+the server's that the text grew from; `grewFrom` lists fingerprints (53-bit
+hashes) of that revision's text and of each text sent since. On load it is
+restored for the same user only.
+
+**Newer revisions.** On 409, or on restoring held text based on another
+revision, compare the server's text. If it is the same, or this text grew from
+it, as after a save whose response was lost, take its revision and go on.
+Otherwise it is a conflict. With nothing unsaved, just load the newer text.
+
+**Conflict.** The text stays on screen and typing goes on, but nothing is
+saved. The bar and the palette offer "Keep mine" (save over the newer revision)
+and "Load the other version". Whichever is not kept first becomes a new
+document titled `<title> (other copy)`, the title cut to fit 200 characters. If
+that fails, nothing is replaced. If "Keep mine" meets a still newer revision, it
+asks again.
+
+**Tabs.** Tabs share the held text through storage events: a tab with nothing
+unwritten shows what another tab wrote, and the tab that was typed in saves it.
+A save is announced by storing the held text once more with `saved: true` and
+the new revision, then removing it. A tab never writes over held text it has
+not seen; it uses `lilt:doc:<id>:<random>` instead. Opening the document later
+turns such leftovers into copies.
+
+**The bar** shows "Saving" from the first change until all is saved and typing
+has paused for 2 seconds, then "Saved". Otherwise it says what is wrong:
+"Offline. Kept in this browser."; signed out (401), with "Sign in", staying on
+the page; refused (422), with the server's reason, and no retry until the text
+changes; deleted (404), with "Save as a new document". If the browser cannot
+hold the text either, it says "Not saved in this browser. Copy your text to keep
+it." and the browser asks before closing the tab.
 
 ### 9.5 Pages
 
@@ -772,8 +806,17 @@ the other version". Whichever is not kept becomes a new document titled
 | `/login`, `/signup`, `/reset`, `/reset/confirm`, `/verify` | Account pages |
 | `/settings` | Name, email, password, passkeys, linked accounts, delete account |
 
-The first sign-in with a non-empty browser draft creates a document from it
-with a random `clientKey` saved in the draft first, then clears the draft.
+`/` always starts as the browser draft, so writing never waits for `/api/me`.
+Only once the server names a user does it give way, to the last opened document
+(`lilt:last`, `{userId, id}`), the newest one, or `/documents` when there are
+none. While the server is unreachable it stays the draft. `/documents/:id` sends
+someone signed out to `/login`, but never someone who is already writing there.
+
+Signed in with a non-empty browser draft, `/` and `/documents` create a document
+from it and open that. A random `clientKey` is saved in the draft first; it goes
+when the draft's text changes. The draft is cleared once the server has its
+text. What was typed during the create moves along as held text (9.4), with the
+cursor. If anything fails, the draft stays.
 
 **Documents** is a list, as in the mockup: title, tags, line count, updated.
 Keys: J, K and arrows; Enter opens; N new; / filters by title and tag; T edits

@@ -175,16 +175,29 @@
   /* Room for one row of buttons and keys: "Ctrl+K" is wider than "⌘K". */
   .bar-status,
   .bar-row {
-    width: min(var(--bar-width, 1320px), 100%);
+    width: min(var(--bar-width, 1370px), 100%);
     margin: 0 auto;
   }
 
   .bar-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
     padding: 7px 14px 0;
     color: var(--color-base-content);
 
-    &:empty {
+    &:has(> p:only-child:empty) {
       padding: 0;
+    }
+
+    & .bar-group {
+      flex-wrap: wrap;
+    }
+
+    & .bar-button {
+      background: var(--wash);
+      color: var(--color-base-content);
     }
   }
 
@@ -251,6 +264,13 @@
     margin-right: 12px;
     color: var(--color-base-content);
     font-weight: 600;
+  }
+
+  /* As wide as "Saving", so the toggles hold still. */
+  .bar-progress {
+    flex: none;
+    min-width: 46px;
+    margin-right: 12px;
   }
 
   .bar-group {

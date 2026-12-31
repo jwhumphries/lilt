@@ -1,5 +1,9 @@
+import type {Document} from '../api/types';
 import {EditorController} from '../editor/controller';
 import type {Reorder, ReorderHandle} from '../reorder/Reorder';
+import type {DocumentStore} from '../storage/documentStore';
+import {createDraftStore} from '../storage/draft';
+import type {DraftStore} from '../storage/draft';
 
 export type DialogName = 'palette' | 'shortcuts' | 'startOver';
 export type Screen = 'write' | 'reorder';
@@ -13,9 +17,18 @@ export interface AppView {
   shown: Screen;
 }
 
+/** Leaving the page. It saves the open text on its way out. */
+export interface AppNavigation {
+  signedIn: boolean;
+  open: (path: string) => void;
+  createDocument: (clientKey: string) => Promise<Document>;
+}
+
 /** What commands act on. `useAppView` renders again when `view` changes. */
 export class AppContext {
-  readonly editor = new EditorController(command => command.run(this));
+  readonly store: DraftStore | DocumentStore;
+  readonly editor: EditorController;
+  private navigation: AppNavigation | null = null;
   /** The Reorder screen, while it is on the page. */
   reorder: ReorderHandle | null = null;
   /** The Reorder component, once it has loaded. */
@@ -27,6 +40,20 @@ export class AppContext {
     shown: 'write',
   };
   private readonly listeners = new Set<() => void>();
+
+  constructor(store: DraftStore | DocumentStore = createDraftStore()) {
+    this.store = store;
+    this.editor = new EditorController(command => command.run(this), store);
+  }
+
+  /** Null until the page is ready. */
+  get nav(): AppNavigation | null {
+    return this.navigation;
+  }
+
+  attachNavigation(navigation: AppNavigation) {
+    this.navigation = navigation;
+  }
 
   get view(): AppView {
     return this.current;
