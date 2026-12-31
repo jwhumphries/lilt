@@ -684,7 +684,9 @@ Unique (`user_id`, `lower(name)`).
 **user_days**: `user_id` fk, `day` text, unique together; `saves` and `bytes`
 int. A row means that the user was active that day. Deleted after 400 days.
 
-**settings**: `name` text unique; `value` text. Holds the sign-up switch.
+**settings**: `name` text unique; `value` text. Holds the sign-up switch, and
+`sizes_counted` once every document has its `size`. After a rollback to a version
+without `size`, delete that row before upgrading again.
 
 There are no `stanzas`, `lines` or `words` tables. Expression and partial
 indexes are created with raw SQL after `AutoMigrate`, using `IF NOT EXISTS`. A
@@ -758,7 +760,9 @@ A passkey finish reads at most 16 KB; more is 413.
 Sign-in (both passkey routes too), signup, reset and verify share a rate limit
 of 1 per second with a burst of 5 per IP, where an IPv6 /64 counts as one. The
 signed-in routes that hash a password or send mail (PATCH `/api/me`, POST
-`/api/me/verify`, PUT `/api/me/password`) share the same limit per user. Mail
+`/api/me/verify`, PUT `/api/me/password`) share the same limit per user. The
+routes for passkeys, linked accounts and removing the password share one of 1
+per second with a burst of 30. Mail
 has its own limit, a burst of 5 and then 1 per minute: per recipient for a
 reset, which still answers 204 and drops the mail, and per user for POST
 `/api/me/verify` and a PATCH `/api/me` that would send a link. Over a limit is

@@ -215,7 +215,12 @@ saving stays fast, and chart details. SPEC.md is updated in the same work.
 
 ## What the limits do not stop
 
-They bound the bill; they do not make the site immune. A patient attacker with
+They bound what documents and tags cost. Signing in and changing an account also
+write a little to the database. Those are held to one per second per visitor or
+account but are not part of the 5 GB, so many addresses together could still
+write more than that.
+
+They do not make the site immune. A patient attacker with
 many accounts can still fill the 700 MB (100 confirmed accounts in a day, or
 accounts that are not confirmed in about a week) or use up the day's 5 GB. Then
 other people cannot save new text to the server until there is room or the next
