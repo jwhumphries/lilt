@@ -167,6 +167,13 @@
     view-transition-name: bar;
   }
 
+  /* Room for one row of buttons and keys: "Ctrl+K" is wider than "⌘K". */
+  .bar-status,
+  .bar-row {
+    width: min(var(--bar-width, 1320px), 100%);
+    margin: 0 auto;
+  }
+
   .bar-status {
     padding: 7px 14px 0;
     color: var(--color-base-content);

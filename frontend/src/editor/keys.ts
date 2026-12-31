@@ -43,6 +43,6 @@ function upper(letter: string) {
   return letter.toUpperCase();
 }
 
-function isMac() {
+export function isMac() {
   return /Mac|iPhone|iPad/.test(navigator.userAgent);
 }
