@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/labstack/echo/v5"
 
@@ -62,6 +63,13 @@ func status(err error) (int, string) {
 	if errors.Is(err, repository.ErrConflict) {
 		return http.StatusConflict, "already exists"
 	}
+	if errors.Is(err, repository.ErrSignupsClosed) {
+		return http.StatusForbidden, "new accounts are closed for now"
+	}
+	var limit *repository.LimitError
+	if errors.As(err, &limit) {
+		return limitStatus(limit)
+	}
 	var he *echo.HTTPError
 	if errors.As(err, &he) && he.Code != 0 {
 		if he.Message != "" {
@@ -73,4 +81,34 @@ func status(err error) (int, string) {
 		return code, http.StatusText(code)
 	}
 	return http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)
+}
+
+func limitStatus(limit *repository.LimitError) (int, string) {
+	var what string
+	switch limit.Reason {
+	case repository.LimitDay:
+		return http.StatusTooManyRequests, "you have saved a lot today: saving goes on tomorrow"
+	case repository.LimitSiteDay:
+		return http.StatusServiceUnavailable, "Lilt cannot save more today"
+	case repository.LimitSiteFull:
+		return http.StatusServiceUnavailable, "Lilt is out of room for now"
+	case repository.LimitDocuments:
+		what = thousands(limit.Max) + " documents"
+	case repository.LimitStored:
+		what = fmt.Sprintf("%d MB of text", limit.Max/1_000_000)
+	case repository.LimitTags:
+		what = thousands(limit.Max) + " tags"
+	}
+	more := " to add more"
+	if limit.Unconfirmed {
+		more = ", or confirm your email for more room"
+	}
+	return http.StatusUnprocessableEntity, fmt.Sprintf("you have reached %s: delete some%s", what, more)
+}
+
+func thousands(n int64) string {
+	if n < 1000 {
+		return strconv.FormatInt(n, 10)
+	}
+	return fmt.Sprintf("%s,%03d", thousands(n/1000), n%1000)
 }

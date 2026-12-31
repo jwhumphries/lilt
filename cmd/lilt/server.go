@@ -28,6 +28,7 @@ import (
 const (
 	maxBodyBytes  = 1024 * 1024
 	purgeInterval = 24 * time.Hour
+	visitInterval = time.Minute
 )
 
 func runServer(ctx context.Context, cfg config.Config) error {
@@ -60,10 +61,18 @@ func runServer(ctx context.Context, cfg config.Config) error {
 		defer outbox.Close()
 	}
 
-	e, err := newServer(logger, cfg, repo, outbox, dist)
+	e, api, err := newServer(logger, cfg, repo, outbox, dist)
 	if err != nil {
 		return err
 	}
+
+	go flushVisits(ctx, api, logger)
+	defer func() {
+		// ctx has been cancelled by now.
+		if err := api.FlushVisits(context.WithoutCancel(ctx)); err != nil {
+			logger.Error("writing visits", "error", err)
+		}
+	}()
 
 	logger.Info("starting server", "addr", cfg.Addr, "version", version.Version)
 	return echo.StartConfig{
@@ -80,7 +89,7 @@ func runServer(ctx context.Context, cfg config.Config) error {
 
 // newServer builds Echo with its middleware and the one route table. It has
 // no side effects, so tests build it too. A nil outbox turns mail off.
-func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, outbox *mail.Outbox, dist fs.FS) (*echo.Echo, error) {
+func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, outbox *mail.Outbox, dist fs.FS) (*echo.Echo, *handlers.API, error) {
 	e := echo.NewWithConfig(echo.Config{
 		Logger:           logger,
 		HTTPErrorHandler: handlers.ErrorHandler(logger),
@@ -89,11 +98,11 @@ func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, ou
 
 	requestID, err := middleware.RequestIDConfig{}.ToMiddleware()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	bodyLimit, err := middleware.BodyLimitConfig{LimitBytes: maxBodyBytes}.ToMiddleware()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	secureCfg := middleware.DefaultSecureConfig
 	if cfg.SecureCookies {
@@ -101,7 +110,7 @@ func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, ou
 	}
 	secure, err := secureCfg.ToMiddleware()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	csrf, err := middleware.CSRFConfig{
 		CookiePath:     "/",
@@ -110,12 +119,12 @@ func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, ou
 		CookieHTTPOnly: true,
 	}.ToMiddleware()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	passkeys, err := handlers.NewPasskeys(cfg.BaseURL)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	e.Use(middleware.Recover())
@@ -125,6 +134,11 @@ func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, ou
 	e.Use(secure)
 
 	e.GET("/healthz", handlers.Healthz)
+
+	if outbox == nil {
+		// Nobody can confirm an email.
+		repo.Limits.Unconfirmed = repo.Limits.Confirmed
+	}
 
 	apiGroup := e.Group("/api", csrf)
 	api := &handlers.API{
@@ -136,15 +150,17 @@ func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, ou
 		Mail:          outbox,
 		BaseURL:       cfg.BaseURL,
 		SignupsOpen:   cfg.SignupsOpen,
+		AdminEmail:    cfg.AdminEmail,
 		Google:        cfg.GoogleClientID != "",
 		GitHub:        cfg.GitHubClientID != "",
 	}
 	api.RegisterAccount(apiGroup)
 	api.RegisterDocuments(apiGroup)
+	api.RegisterUsage(apiGroup)
 	apiGroup.RouteNotFound("/*", func(*echo.Context) error { return echo.ErrNotFound })
 
 	handlers.RegisterSPA(e, dist)
-	return e, nil
+	return e, api, nil
 }
 
 // clientIP reads the visitor's address from a header the hosting proxy sets.
@@ -174,6 +190,22 @@ func purgeExpired(ctx context.Context, repo *repository.Repo, logger *slog.Logge
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+		}
+	}
+}
+
+// flushVisits writes the visits counted every minute.
+func flushVisits(ctx context.Context, api *handlers.API, logger *slog.Logger) {
+	ticker := time.NewTicker(visitInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := api.FlushVisits(ctx); err != nil && ctx.Err() == nil {
+				logger.Error("writing visits", "error", err)
+			}
 		}
 	}
 }

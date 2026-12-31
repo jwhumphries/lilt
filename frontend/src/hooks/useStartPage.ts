@@ -1,6 +1,11 @@
 import {useEffect, useEffectEvent, useState} from 'react';
 import {ApiError} from '../api/client';
-import {isPassing, isStatus, useDocumentCache} from '../api/document';
+import {
+  isPassing,
+  isStatus,
+  useDocumentCache,
+  waitReason,
+} from '../api/document';
 import type {Document, DocumentSummary} from '../api/types';
 import {adoptDraft, DraftNotStoredError} from '../storage/adoptDraft';
 import {lastOpened} from '../storage/lastOpened';
@@ -50,7 +55,7 @@ export function useStartPage({
         if (stopped) return;
         if (isStatus(error, 401)) signedOut();
         else if (isPassing(error) && !(error instanceof DraftNotStoredError)) {
-          setProblem(unreachable);
+          setProblem(passing(error));
           timer = setTimeout(
             () => void run(failures + 1),
             retryDelays[Math.min(failures, 3)],
@@ -97,6 +102,13 @@ function lastPath(documents: DocumentSummary[], userId: number) {
 
 const unreachable =
   'Your documents cannot be reached. This draft is kept in this browser.';
+
+function passing(error: unknown) {
+  const reason = waitReason(error);
+  return reason === null
+    ? unreachable
+    : `This draft is not in your documents yet: ${reason}. It is kept in this browser.`;
+}
 
 function refused(error: unknown) {
   const reason = error instanceof ApiError ? `: ${error.message}` : '';

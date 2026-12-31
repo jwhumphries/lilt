@@ -18,13 +18,15 @@ type DocumentSummary struct {
 // documents without reading them.
 type Document struct {
 	DocumentSummary
-	UserID      uint    `gorm:"not null" json:"-"`
-	User        *User   `gorm:"constraint:OnDelete:CASCADE" json:"-"`
-	RhymeScheme string  `gorm:"not null;default:''" json:"rhymeScheme"`
-	Revision    int     `gorm:"not null;default:1" json:"revision"`
-	ClientKey   *string `json:"-"`
-	Content     string  `gorm:"not null;default:''" json:"content"`
-	Scratchpad  string  `gorm:"not null;default:''" json:"scratchpad"`
+	UserID      uint   `gorm:"not null" json:"-"`
+	User        *User  `gorm:"constraint:OnDelete:CASCADE" json:"-"`
+	RhymeScheme string `gorm:"not null;default:''" json:"rhymeScheme"`
+	Revision    int    `gorm:"not null;default:1" json:"revision"`
+	// Size is the bytes of title, content, scratchpad and description.
+	Size       int64   `gorm:"not null;default:0" json:"-"`
+	ClientKey  *string `json:"-"`
+	Content    string  `gorm:"not null;default:''" json:"content"`
+	Scratchpad string  `gorm:"not null;default:''" json:"scratchpad"`
 }
 
 // Tag labels a user's documents. Color is a rhyme colour, 1 to 6.

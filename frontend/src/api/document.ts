@@ -105,6 +105,13 @@ export function isPassing(error: unknown): boolean {
   return error.status >= 500 || error.status === 408 || error.status === 429;
 }
 
+/** What Lilt says when it takes nothing for now, as when a limit is reached. */
+export function waitReason(error: unknown): string | null {
+  const waits = isStatus(error, 429) || isStatus(error, 503);
+  // Without a body it is a proxy that answers.
+  return waits && error.body !== null ? error.message : null;
+}
+
 async function fetchDocument(id: number): Promise<Document> {
   return checkDocument(await api.get<unknown>(`/api/documents/${id}`));
 }

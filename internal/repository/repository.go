@@ -42,6 +42,8 @@ const dsnOptions = "?_txlock=immediate" +
 // Repo provides all database operations.
 type Repo struct {
 	db *gorm.DB
+	// Limits may be changed before the first use.
+	Limits Limits
 }
 
 // Open opens the SQLite database at path, creating it if needed, and migrates
@@ -72,7 +74,7 @@ func Open(path string) (*Repo, error) {
 		_ = sqlDB.Close()
 		return nil, fmt.Errorf("migrate database: %w", err)
 	}
-	return &Repo{db: db}, nil
+	return &Repo{db: db, Limits: DefaultLimits()}, nil
 }
 
 // Close releases the database connections.
@@ -105,6 +107,9 @@ func migrate(db *gorm.DB) error {
 			&model.Document{},
 			&model.Tag{},
 			&model.DocumentTag{},
+			&model.SiteDay{},
+			&model.UserDay{},
+			&model.Setting{},
 		); err != nil {
 			return err
 		}
@@ -112,12 +117,30 @@ func migrate(db *gorm.DB) error {
 			"CREATE INDEX IF NOT EXISTS idx_documents_user_updated ON documents (user_id, updated_at DESC)",
 			"CREATE UNIQUE INDEX IF NOT EXISTS idx_documents_user_client_key ON documents (user_id, client_key) WHERE client_key IS NOT NULL",
 			"CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_user_name ON tags (user_id, lower(name))",
+			"CREATE INDEX IF NOT EXISTS idx_documents_user_size ON documents (user_id, size)",
 		} {
 			if err := tx.Exec(index).Error; err != nil {
 				return err
 			}
 		}
-		return nil
+		return countOldSizes(tx)
+	})
+}
+
+// countOldSizes gives documents from before there was a size their own. It
+// reads them all, so it does that only once.
+func countOldSizes(db *gorm.DB) error {
+	const name = "sizes_counted"
+	var done int64
+	if err := db.Model(&model.Setting{}).Where("name = ?", name).Count(&done).Error; err != nil || done > 0 {
+		return err
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`UPDATE documents SET size =
+			octet_length(title) + octet_length(content) + octet_length(scratchpad) + octet_length(description)`).Error; err != nil {
+			return err
+		}
+		return create(tx, &model.Setting{Name: name, Value: "true"})
 	})
 }
 

@@ -30,14 +30,14 @@ func TestCreateUser(t *testing.T) {
 	wantErr(t, "UserByID", err, ErrNotFound)
 }
 
-func TestUserJSON(t *testing.T) {
+func TestUserJSONHasNothing(t *testing.T) {
 	hash, at := "secret", time.Now()
 	user := model.User{ID: 1, Email: "a@example.com", DisplayName: "Ada", PasswordHash: &hash, WebAuthnID: []byte("x"), EmailVerifiedAt: &at}
 	for _, v := range []any{user, &user} {
 		got, err := json.Marshal(v)
 		noErr(t, "Marshal", err)
-		if want := `{"id":1,"email":"a@example.com","emailVerified":true,"displayName":"Ada"}`; string(got) != want {
-			t.Errorf("json = %s, want %s", got, want)
+		if string(got) != "{}" {
+			t.Errorf("json = %s, want {}: the handlers choose what to send", got)
 		}
 	}
 }

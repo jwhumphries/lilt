@@ -181,6 +181,19 @@ describe('a new document', () => {
     expect(await screen.findByText('At /documents/9')).toBeInTheDocument();
   });
 
+  it('says when Lilt takes no more', async () => {
+    api.on('POST /api/documents', () =>
+      jsonResponse({message: 'Lilt is out of room for now'}, 503),
+    );
+    const user = await showList();
+    await user.keyboard('n');
+    expect(
+      await screen.findByText(
+        'There is no new document. The server said: Lilt is out of room for now.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('reports a failure, and tries again with the same key', async () => {
     api.on('POST /api/documents', lost);
     const user = await showList();
@@ -407,8 +420,15 @@ describe('tags', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'You already have a tag called “new”. Use another name.',
     );
-    api.on('POST /api/tags', () => jsonResponse({message: 'long'}, 422));
+    const message = 'you have reached 200 tags: delete some to add more';
+    api.on('POST /api/tags', () => jsonResponse({message}, 422));
     await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        `The tag was not saved. The server said: ${message}.`,
+      ),
+    );
+    await user.keyboard(`${'w'.repeat(48)}{Enter}`);
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(
         'A tag name can have at most 50 characters. Use a shorter one.',

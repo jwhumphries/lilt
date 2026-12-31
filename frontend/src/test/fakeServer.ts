@@ -28,7 +28,7 @@ type Fault =
 export class FakeServer {
   readonly documents = new Map<number, Document>();
   readonly requests: Request[] = [];
-  user: {id: number} | null = {id: 1};
+  user: {id: number; admin?: boolean} | null = {id: 1};
   /** Who the next sign-in is. */
   signsIn: {id: number} = {id: 1};
   down = false;

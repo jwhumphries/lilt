@@ -30,6 +30,8 @@ type Config struct {
 	SecureCookies bool   `mapstructure:"secure_cookies"`
 	// SignupsOpen allows new accounts, by email or through a provider.
 	SignupsOpen bool `mapstructure:"signups_open"`
+	// AdminEmail may open /admin, once confirmed. Empty means nobody.
+	AdminEmail string `mapstructure:"admin_email"`
 	// BaseURL is the address people open, without a trailing slash.
 	BaseURL string `mapstructure:"base_url"`
 	// CookieKey is base64; use CookieKeyBytes.
@@ -64,7 +66,7 @@ func Load(fsys afero.Fs, file string) (Config, error) {
 	v.SetDefault("smtp_port", 587)
 	// Unmarshal sees an environment variable only if its key has a default.
 	for _, key := range []string{
-		"cookie_key", "client_ip_header",
+		"admin_email", "cookie_key", "client_ip_header",
 		"google_client_id", "google_client_secret", "github_client_id", "github_client_secret",
 		"smtp_host", "smtp_user", "smtp_pass", "smtp_from",
 	} {
@@ -113,6 +115,12 @@ func (c Config) Validate() error {
 	base, err := url.Parse(c.BaseURL)
 	if err != nil || base.Host == "" || (base.Scheme != "http" && base.Scheme != "https") || base.Path != "" {
 		return fmt.Errorf("base_url %q: want an address like https://lilt.example.com", c.BaseURL)
+	}
+	if c.AdminEmail != "" {
+		// The error must not repeat the address: it ends up in logs.
+		if address, err := mail.ParseAddress(c.AdminEmail); err != nil || address.Address != c.AdminEmail {
+			return errors.New("admin_email: want an address like ann@example.com")
+		}
 	}
 	if err := c.validateCookieKey(); err != nil {
 		return err

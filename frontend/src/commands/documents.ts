@@ -1,3 +1,4 @@
+import {whyNot} from '../components/account/problems';
 import {randomKey} from '../storage/text';
 import type {AppContext} from './app';
 
@@ -5,8 +6,8 @@ export async function newDocument({nav, editor}: AppContext) {
   try {
     const document = await nav?.createDocument(randomKey());
     if (document) nav?.open(`/documents/${document.id}`);
-  } catch {
-    editor.notify('A new document could not be made. Try again.');
+  } catch (error) {
+    editor.notify(`A new document could not be made. ${whyNot(error)}`);
   }
 }
 

@@ -527,7 +527,8 @@ start over (asks first),
 keyboard shortcuts (a dialog listing the registry). Signed in, also Documents
 and New document; these have no key, as no good one is free in every browser.
 Start over is only for the browser draft. Signed out, "Sign in", and "Sign up"
-while new accounts are open; signed in, "Settings" and "Sign out". When a save
+while new accounts are open; signed in, "Settings" and "Sign out", and "Admin"
+for the admin. When a save
 met a 401, its own "Sign in" takes the place of that one.
 
 ### 8.8 Draft storage
@@ -666,8 +667,9 @@ text (`verify`, `reset`); `email` text; `expires_at`; `used_at` null.
 **documents**: `user_id` fk; `title` text not null default ''; `description`
 text not null default ''; `content` text not null default ''; `scratchpad` text
 not null default ''; `rhyme_scheme` text not null default ''; `word_count` int;
-`line_count` int; `revision` int not null default 1; `client_key` text null;
-`updated_at`. Index (`user_id`, `updated_at` desc). Unique (`user_id`,
+`line_count` int; `revision` int not null default 1; `size` int, the bytes of
+the four texts; `client_key` text null; `updated_at`. Indexes (`user_id`,
+`updated_at` desc) and (`user_id`, `size`). Unique (`user_id`,
 `client_key`) where not null.
 
 **tags**: `user_id` fk; `name` text; `color` int null (1 to 6, a rhyme colour).
@@ -675,6 +677,16 @@ Unique (`user_id`, `lower(name)`).
 
 **document_tags**: `document_id` fk, `tag_id` fk indexed; primary key both; no
 `id`.
+
+**site_days**: `day` text unique, a UTC day such as `2026-12-31`; `visits`,
+`visitors`, `signups`, `bytes` written, all int. Kept for good.
+
+**user_days**: `user_id` fk, `day` text, unique together; `saves` and `bytes`
+int. A row means that the user was active that day. Deleted after 400 days.
+
+**settings**: `name` text unique; `value` text. Holds the sign-up switch, and
+`sizes_counted` once every document has its `size`. After a rollback to a version
+without `size`, delete that row before upgrading again.
 
 There are no `stanzas`, `lines` or `words` tables. Expression and partial
 indexes are created with raw SQL after `AutoMigrate`, using `IF NOT EXISTS`. A
@@ -686,7 +698,8 @@ would only slow down sign-up.
 ### 9.3 API
 
 JSON under `/api`. Errors are `{"message": "..."}`. Everything except the
-`/api/auth` sign-in routes and `/api/features` needs a session, else 401.
+`/api/auth` sign-in routes, `/api/features` and `/api/visit` needs a session,
+else 401.
 Another user's object is 404. CSRF is Echo's `Sec-Fetch-Site` check. Raise
 `maxBodyBytes` to 1 MiB. Times are RFC 3339.
 
@@ -696,6 +709,10 @@ Another user's object is 404. CSRF is Echo's `Sec-Fetch-Site` check. Raise
 | POST `/api/auth/signup` | `{email, password, displayName}` | 201 User, signed in; 409 if taken; 403 while sign-ups are closed |
 | POST `/api/auth/login` | `{email, password}` | 200 User; 401 |
 | POST `/api/auth/logout` | | 204 |
+| POST `/api/visit` | `{first}` | 204, always (9.7) |
+| GET `/api/admin/stats` | | 200 Stats; 404 for all but the admin, as for the next two |
+| GET `/api/admin/users` | | 200 UserUsage[] |
+| PUT `/api/admin/signups` | `{open}` | 200 the sign-up state; 409 while the server's settings keep them closed |
 | GET `/api/auth/oauth/:provider/start` | | 302 |
 | GET `/api/auth/oauth/:provider/callback` | | 302 to `/documents` or `/login?error=code` |
 | POST `/api/auth/passkey/begin` | | 200 `{token, publicKey}` |
@@ -725,7 +742,7 @@ Another user's object is 404. CSRF is Echo's `Sec-Fetch-Site` check. Raise
 | PATCH, DELETE `/api/tags/:id` | `{name?, color?}` | 200 Tag; 204 |
 
 ```ts
-interface User { id: number; email: string; emailVerified: boolean; displayName: string }
+interface User { id: number; email: string; emailVerified: boolean; displayName: string; admin: boolean }
 interface Tag { id: number; name: string; color: number | null }
 interface DocumentSummary {
   id: number; title: string; description: string; tags: Tag[];
@@ -743,11 +760,14 @@ A passkey finish reads at most 16 KB; more is 413.
 Sign-in (both passkey routes too), signup, reset and verify share a rate limit
 of 1 per second with a burst of 5 per IP, where an IPv6 /64 counts as one. The
 signed-in routes that hash a password or send mail (PATCH `/api/me`, POST
-`/api/me/verify`, PUT `/api/me/password`) share the same limit per user. Mail
+`/api/me/verify`, PUT `/api/me/password`) share the same limit per user. The
+routes for passkeys, linked accounts and removing the password share one of 1
+per second with a burst of 30. Mail
 has its own limit, a burst of 5 and then 1 per minute: per recipient for a
 reset, which still answers 204 and drops the mail, and per user for POST
 `/api/me/verify` and a PATCH `/api/me` that would send a link. Over a limit is
-otherwise 429; invalid input is 422.
+otherwise 429; invalid input is 422. Changes to documents and tags have a limit
+of 2 per second with a burst of 30 per user. For limits on size see 9.7.
 
 The content PUT updates `WHERE id = ? AND user_id = ? AND revision = ?` and adds
 one; zero rows means 409 or 404. The server counts words and lyric lines with
@@ -796,7 +816,7 @@ turns such leftovers into copies.
 has paused for 2 seconds, then "Saved". Otherwise it says what is wrong:
 "Offline. Kept in this browser."; signed out (401), with "Sign in", staying on
 the page; refused (422), with the server's reason, and no retry until the text
-changes; deleted (404), with "Save as a new document". If the browser cannot
+changes; not taken for now (429, 503), with the server's reason, and retried; deleted (404), with "Save as a new document". If the browser cannot
 hold the text either, it says "Not saved in this browser. Copy your text to keep
 it." and the browser asks before closing the tab.
 
@@ -809,6 +829,7 @@ it." and the browser asks before closing the tab.
 | `/documents/:id` | The editor |
 | `/login`, `/signup`, `/reset`, `/reset/confirm`, `/verify` | Account pages |
 | `/settings` | Name, email, password, passkeys, linked accounts, delete account |
+| `/admin` | For the admin (9.7); for others, "Page not found" |
 
 `/` always starts as the browser draft, so writing never waits for `/api/me`.
 Only once the server names a user does it give way, to the last opened document
@@ -877,8 +898,10 @@ Config, prefix `LILT_`: `BASE_URL`, `COOKIE_KEY` (32 random bytes, base64,
 required when `SECURE_COOKIES` is true and Google or GitHub is set up), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PORT` (587),
 `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
-`SIGNUPS_OPEN` (default false) allows new accounts, by email or through a
-provider; existing users can always sign in.
+`SIGNUPS_OPEN` (default false) lets the admin's switch (9.7) decide about new
+accounts, by email or through a provider; without it there are none. Existing
+users can always sign in. `ADMIN_EMAIL` names the admin (9.7); in production it
+is a secret, because `fly.toml` is public.
 Production mail goes through Resend: host `smtp.resend.com`, port 587, user
 `resend`, the API key as password. `SMTP_FROM` may have a display name, as in
 `Lilt <noreply@send.jwhlabs.dev>`. Mail is never sent without STARTTLS.
@@ -897,6 +920,40 @@ been tested.**
 SQLite fits: the server sees only autosaves. The limit is one machine, so
 deploys cause a short gap, which 9.4 hides. Before launch, load test 250 saves
 per second.
+
+### 9.7 Admin and limits
+
+The reasons are in `docs/superpowers/specs/2026-12-31-admin-portal-design.md`.
+
+**The admin** is the user whose confirmed email is `LILT_ADMIN_EMAIL`. Without
+the setting there is none. `/admin` shows 30 days of visitors, visits and
+sign-ups, how much is stored and written, usage per user, and the switch for new
+accounts. No admin route sends a title or any other text of a document.
+
+**Counting.** The browser posts `/api/visit` after loading, and again when the tab
+is looked at on a new UTC day. `first` is true once a day per browser, which
+remembers the day under `lilt:visit`. No address or identifier is stored. The
+server adds visits up in memory and writes them every minute and on shutdown.
+The admin's own are left out.
+
+**Limits** are in `internal/repository/limits.go`.
+
+| | Confirmed email | Not confirmed |
+|---|---|---|
+| Documents | 1,000 | 20 |
+| Text stored | 10 MB | 1 MB |
+| Written per UTC day | 300 MB | 30 MB |
+| Tags | 200 | 200 |
+
+For the whole site: 100 new accounts and 5 GB written per UTC day, and a
+database of 700 MB. Each change counts as the size of its document, at least
+8 KB, since the backup keeps whole pages of every change for a week. Without mail
+everyone counts as confirmed.
+
+At a limit on size (documents, text, database) only what adds text is refused.
+At a limit on writing every save waits, also a shorter one. Deleting always
+works. Documents, text and tags answer 422, writing 429 or, for the whole site,
+503, a full database 503, and new accounts 403.
 
 ## 10. Phase 3
 

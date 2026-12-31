@@ -207,6 +207,25 @@ describe('/', () => {
     expect(localStorage.getItem('lilt:draft')).toContain('My draft');
   });
 
+  it('says why a draft has to wait', async () => {
+    writeDraft('one', 'My draft');
+    const message = 'Lilt is out of room for now';
+    vi.mocked(fetch).mockImplementation((_path, init) =>
+      Promise.resolve(
+        init?.method === 'POST'
+          ? new Response(JSON.stringify({message}), {status: 503})
+          : new Response('{"id":1}'),
+      ),
+    );
+    open('/');
+    await waitFor(() =>
+      expect(bar()).toHaveTextContent(
+        `This draft is not in your documents yet: ${message}. It is kept in this browser.`,
+      ),
+    );
+    expect(localStorage.getItem('lilt:draft')).toContain('My draft');
+  });
+
   it('adopts the draft from /documents too', async () => {
     writeDraft('one', 'My draft');
     open('/documents');

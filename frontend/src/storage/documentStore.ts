@@ -4,6 +4,7 @@ import {
   isPassing,
   isStatus,
   saveDocument,
+  waitReason,
 } from '../api/document';
 import type {SavedText} from '../api/document';
 import {ApiError} from '../api/client';
@@ -34,7 +35,6 @@ const messages = {
     'You were signed out. Your text is kept in this browser. Sign in again to save it.',
   deleted: 'This document was deleted. Your text is kept in this browser.',
   conflict: 'This document was also changed somewhere else.',
-  copyFailed: 'The copy could not be saved, so nothing was replaced.',
 };
 
 interface DocumentStoreOptions extends PageEvents {
@@ -117,8 +117,9 @@ function createDocumentStore({
 
   let sending = false;
   let choosing = false;
-  let copyFailed = false;
-  let problem: 'offline' | 'signedOut' | 'deleted' | null = null;
+  let copyProblem: string | null = null;
+  let problem: 'offline' | 'waiting' | 'signedOut' | 'deleted' | null = null;
+  let waitsFor: string | null = null;
   let refusal: string | null = null;
   let failures = 0;
   let retryAt = 0;
@@ -309,10 +310,13 @@ function createDocumentStore({
       if (events) page.onSignedOut();
     } else if (error instanceof ApiError && !isPassing(error)) {
       if (sameText(text, current)) refusal = error.message;
+      problem = null;
+      failures = 0;
       return;
     } else {
-      problem = 'offline';
-      unanswered = true;
+      waitsFor = waitReason(error);
+      problem = waitsFor === null ? 'offline' : 'waiting';
+      if (waitsFor === null) unanswered = true;
     }
     retryAt = Date.now() + retryDelays[Math.min(failures, 3)]!;
     failures += 1;
@@ -406,12 +410,12 @@ function createDocumentStore({
   async function choose<T>(run: () => Promise<T>): Promise<T | null> {
     if (choosing) return null;
     choosing = true;
-    copyFailed = false;
+    copyProblem = null;
     refresh();
     try {
       return await run();
     } catch (error) {
-      copyFailed = true;
+      copyProblem = whyNoCopy(error);
       if (isStatus(error, 401)) {
         problem = 'signedOut';
         page.onSignedOut();
@@ -498,12 +502,13 @@ function createDocumentStore({
 
   function currentMessage() {
     if (problem === 'signedOut') return messages.signedOut;
-    if (copyFailed && (other || problem === 'deleted')) {
-      return messages.copyFailed;
-    }
+    if (copyProblem && (other || problem === 'deleted')) return copyProblem;
     if (other) return messages.conflict;
     if (refusal !== null) {
       return `Not saved: ${refusal}. Your text is kept in this browser.`;
+    }
+    if (problem === 'waiting') {
+      return `Not saved yet: ${waitsFor}. Your text is kept in this browser.`;
     }
     return problem && messages[problem];
   }
@@ -638,6 +643,13 @@ function createDocumentStore({
     saveAsNew,
   };
   return store;
+}
+
+function whyNoCopy(error: unknown) {
+  const reason = isStatus(error, 422) ? error.message : waitReason(error);
+  return reason === null
+    ? 'The copy could not be saved, so nothing was replaced.'
+    : `The copy could not be saved: ${reason}. Nothing was replaced.`;
 }
 
 /** Creates a document from text, once however often it is tried. */
