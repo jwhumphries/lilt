@@ -195,6 +195,29 @@ func TestResetPasswordOfAVerifiedEmailKeepsOtherLogins(t *testing.T) {
 	}
 }
 
+func TestNewPasswordCancelsAnEmailChange(t *testing.T) {
+	for name, change := range map[string]func(*Repo, model.User) error{
+		"SetPassword":   func(r *Repo, u model.User) error { return r.SetPassword(t.Context(), u.ID, "new", 0) },
+		"ResetPassword": func(r *Repo, _ model.User) error { return r.ResetPassword(t.Context(), "r", "new") },
+	} {
+		for _, tt := range []struct {
+			email string
+			want  error
+		}{{"thief@example.com", ErrNotFound}, {"a@example.com", nil}} {
+			repo := testRepo(t)
+			user := seedUser(t, repo, "a@example.com")
+			seedToken(t, repo, user, model.PurposeVerify, "first", time.Hour)
+			noErr(t, "VerifyEmail", repo.VerifyEmail(t.Context(), "first"))
+			seedToken(t, repo, user, model.PurposeReset, "r", time.Hour)
+			user.Email = tt.email
+			seedToken(t, repo, user, model.PurposeVerify, "v", time.Hour)
+
+			noErr(t, name, change(repo, user))
+			wantErr(t, name+", then VerifyEmail for "+tt.email, repo.VerifyEmail(t.Context(), "v"), tt.want)
+		}
+	}
+}
+
 func TestHeldEmailChange(t *testing.T) {
 	repo := testRepo(t)
 	ctx := t.Context()

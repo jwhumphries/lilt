@@ -117,7 +117,8 @@ func (r *Repo) DeleteUser(ctx context.Context, id uint) error {
 }
 
 // SetPassword sets or replaces a password, ends every session except
-// keepSessionID (0 keeps none) and cancels unused reset links.
+// keepSessionID (0 keeps none) and cancels reset links and email changes, which
+// someone else may have asked for.
 func (r *Repo) SetPassword(ctx context.Context, userID uint, passwordHash string, keepSessionID uint) error {
 	err := r.transaction(ctx, func(tx *gorm.DB) error {
 		return setPassword(tx, userID, passwordHash, keepSessionID)
@@ -215,6 +216,10 @@ func setPassword(tx *gorm.DB, userID uint, passwordHash string, keepSessionID ui
 		return err
 	}
 	if err := tx.Where("user_id = ? AND purpose = ?", userID, model.PurposeReset).
+		Delete(&model.EmailToken{}).Error; err != nil {
+		return err
+	}
+	if err := verifyTokens(tx, userID).Where("email <> (SELECT email FROM users WHERE id = ?)", userID).
 		Delete(&model.EmailToken{}).Error; err != nil {
 		return err
 	}
