@@ -524,7 +524,9 @@ stanza, vim on or off, light, dark, system theme, save now, copy all text,
 start over (asks first),
 keyboard shortcuts (a dialog listing the registry). Signed in, also Documents
 and New document; these have no key, as no good one is free in every browser.
-Start over is only for the browser draft.
+Start over is only for the browser draft. Signed out, "Sign in", and "Sign up"
+while new accounts are open; signed in, "Settings" and "Sign out". When a save
+met a 401, its own "Sign in" takes the place of that one.
 
 ### 8.8 Draft storage
 
@@ -820,8 +822,8 @@ cursor. If anything fails, the draft stays.
 
 **Documents** is a list, as in the mockup: title, tags, line count, updated.
 Keys: J, K and arrows; Enter opens; N new; / filters by title and tag; T edits
-tags; D duplicates; X deletes after a confirm. With none, it says "No
-documents yet. Press N to start one."
+tags; D duplicates; X deletes after a confirm; S opens Settings; W goes back to
+writing (`/`). With none, it says "No documents yet. Press N to start one."
 
 - Every key has a button in the bottom bar, and each row has a menu with Tags,
   Duplicate and Delete. The bar has no Commands here: those act on the editor.
@@ -837,7 +839,29 @@ documents yet. Press N to start one."
 - Only deleting a document and adding or removing a tag show before the server
   answers. If it refuses, they are undone and the page says so.
 
-Write each page as a plain controlled form. Say what went wrong and what to do.
+**Account pages** look like Documents, with a way back to writing in the bar.
+They are one lazy chunk, fetched when the browser is idle. Each is a plain
+controlled form. Say what went wrong and what to do: one problem at a time, at
+its field, which gets the focus. What was typed stays.
+
+- `/api/features` hides what is off: sign-up links while new accounts are
+  closed, reset and verification without mail. Nothing shows until it answers.
+- `/verify` and `/reset/confirm` take the token out of the address at once and
+  send it only when the button is pressed. Opening a link must do nothing: the
+  address may have been used by somebody else.
+- After signing in or up, go to `/`, which takes care of a browser draft.
+  Someone signed in who opens `/login` or `/signup` goes there too.
+- Settings says that a new email waits for its link only until the page is left:
+  the API does not tell. It never sends the current address, which would cancel
+  the change.
+- Deleting the account asks for its email, and also removes its held text (9.4).
+
+**Signing out** saves first and waits up to 1.5 seconds for that. If text is
+still unsaved it asks; the held text then stays in the browser for the same
+user. It ends at `/login`. If it fails, the page stays and says so.
+
+**Changing user** empties the query cache except for `/api/features`. An answer
+to a request from before the change is dropped (`api/cacheOwner.ts`).
 
 ### 9.6 Running it
 
