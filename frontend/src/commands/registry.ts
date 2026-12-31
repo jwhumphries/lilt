@@ -3,13 +3,19 @@ import type {OverlayId, ThemeSetting} from '../storage/settings';
 import type {AppContext} from './app';
 import {copyAllText} from './copyAllText';
 import {inScratchpad, moveLines, toggleScratchpad} from './scratchpad';
+import {toggleReorder} from './screens';
+import {addStanza, copyStanza} from './stanzas';
 
 export interface Command {
   id: string;
   /** Its name in the bar, the shortcuts and, without a `title`, the palette. */
   label: string;
+  /** Its name in the bar, when that depends on what it would do now. */
+  barLabel?: (app: AppContext) => string;
   /** Its name in the palette, when that depends on what it would do now. */
   title?: (app: AppContext) => string;
+  /** Without it, always. */
+  when?: (app: AppContext) => boolean;
   /** Works in the text, in the title and on the page: see `matchesKey`. */
   key?: string;
   /** Vim's `:name`. `prefix` is the shortest form that runs it. */
@@ -34,8 +40,11 @@ export const commands: Command[] = [
     title: ({editor}) => (editor.zen ? 'Leave zen' : 'Hide everything (zen)'),
     key: 'Alt-0',
     ex: {name: 'zen', prefix: 'zen'},
+    when: inWrite,
     run: ({editor}) => editor.toggleZen(),
   },
+  {id: 'newStanza', label: 'New stanza', run: addStanza},
+  {id: 'duplicateStanza', label: 'Duplicate stanza', run: copyStanza},
   {
     id: 'scratchpad',
     label: 'Scratchpad',
@@ -45,6 +54,16 @@ export const commands: Command[] = [
     bar: 'action',
     pressed: ({view}) => view.scratchpad,
     run: toggleScratchpad,
+  },
+  {
+    id: 'reorder',
+    label: 'Switch Write and Reorder',
+    barLabel: app => (inWrite(app) ? 'Reorder' : 'Write'),
+    title: app => (inWrite(app) ? 'Reorder lines' : 'Back to writing'),
+    key: 'Mod-e',
+    ex: {name: 'reorder', prefix: 'reorder'},
+    bar: 'action',
+    run: toggleReorder,
   },
   {
     id: 'moveLines',
@@ -95,8 +114,17 @@ export const commands: Command[] = [
   },
 ];
 
+export function isAvailable({when}: Command, app: AppContext) {
+  return when?.(app) ?? true;
+}
+
 export function commandTitle({label, title}: Command, app: AppContext) {
   return title?.(app) ?? label;
+}
+
+// Reorder always shows rhymes and nothing else, so overlays and zen wait.
+function inWrite({view}: AppContext) {
+  return view.screen === 'write';
 }
 
 function overlay(id: OverlayId, label: string, key: string): Command {
@@ -109,6 +137,7 @@ function overlay(id: OverlayId, label: string, key: string): Command {
     },
     key,
     bar: 'toggle',
+    when: inWrite,
     pressed: () => getSettings().overlays[id],
     run: ({editor}) => editor.toggleOverlay(id),
   };

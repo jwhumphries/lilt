@@ -27,6 +27,7 @@ function open(content = song, cursorLine = 1) {
     <StrictMode>
       <EditorContext value={editor}>
         <Reorder
+          active
           onLeave={onLeave}
           onSendLine={onSendLine}
           onHoldingChange={onHoldingChange}
@@ -65,12 +66,6 @@ describe('Reorder', () => {
     expect(editor.cursorLine).toBe(5);
     await press('{Escape}');
     expect(onLeave).toHaveBeenCalledOnce();
-  });
-
-  it('acts on no key once it is leaving', async () => {
-    const {editor, press} = open();
-    await press('{Escape}x');
-    expect(editor.content).toBe(song);
   });
 
   it('moves a held line across stanzas, as one undo step on the drop', async () => {

@@ -16,6 +16,8 @@ interface BottomBarProps {
   /** On a narrow page these stay in reach while the rest scrolls. */
   pinned: BarItem[];
   hint?: string;
+  /** Takes its place where there may be no keyboard. */
+  touchHint?: string;
   status?: string;
   zen: boolean;
   onPress: (id: string) => void;
@@ -27,6 +29,7 @@ export function BottomBar({
   actions,
   pinned,
   hint,
+  touchHint,
   status,
   zen,
   onPress,
@@ -49,7 +52,8 @@ export function BottomBar({
                 <BarButtons items={toggles} onPress={onPress} />
               </div>
             )}
-            {hint && <span>{hint}</span>}
+            {hint && <span className="bar-hint">{hint}</span>}
+            {touchHint && <span className="bar-touch-hint">{touchHint}</span>}
             <div className="bar-group ml-auto">
               <BarButtons items={actions} onPress={onPress} />
             </div>

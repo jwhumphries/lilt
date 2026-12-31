@@ -210,6 +210,22 @@
     }
   }
 
+  .bar-hint {
+    flex: 1;
+
+    @media (width < 760px), (pointer: coarse) {
+      display: none;
+    }
+  }
+
+  .bar-touch-hint {
+    display: none;
+
+    @media (width < 760px), (pointer: coarse) {
+      display: inline;
+    }
+  }
+
   .bar-touch {
     visibility: hidden;
 

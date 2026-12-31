@@ -1,26 +1,32 @@
 import type {MouseEvent} from 'react';
 import type {AppContext} from '../commands/app';
-import {commands} from '../commands/registry';
+import {commands, isAvailable} from '../commands/registry';
 import type {Command} from '../commands/registry';
 import {useAppView} from '../commands/useAppView';
 import {useEditorValue} from '../editor/context';
 import {keyHint} from '../editor/keys';
 import {useSettings} from '../hooks/useSettings';
+import {holdHint, pickHint, touchHint} from '../reorder/hints';
 import {BottomBar} from './BottomBar';
 
 interface EditorBarProps {
   app: AppContext;
   /** Vim's mode in the scratchpad while that has the focus. */
   scratchpadMode: string | null;
+  /** Whether Reorder holds a line or stanza. */
+  holding: boolean;
 }
 
-export function EditorBar({app, scratchpadMode}: EditorBarProps) {
+export function EditorBar({app, scratchpadMode, holding}: EditorBarProps) {
   const mode = useEditorValue(({mode}) => mode);
-  const zen = useEditorValue(({zen}) => zen);
+  const zenInWrite = useEditorValue(({zen}) => zen);
   const status = useEditorValue(({status}) => status);
   // `pressed` reads both of these, so they have to render this again.
-  useAppView(app);
+  const reordering = useAppView(app).screen === 'reorder';
   const [{vim}] = useSettings();
+
+  const zen = zenInWrite && !reordering;
+  const reorderMode = holding ? 'Moving' : 'Reorder';
 
   function run(id: string) {
     commands.find(command => command.id === id)?.run(app);
@@ -34,10 +40,12 @@ export function EditorBar({app, scratchpadMode}: EditorBarProps) {
       onMouseDown={keepFocus}
     >
       <BottomBar
-        mode={scratchpadMode ?? mode}
+        mode={scratchpadMode ?? (reordering ? reorderMode : mode)}
         toggles={buttons('toggle', app)}
         actions={buttons('action', app)}
         pinned={zen ? [leaveZen] : buttons('pinned', app)}
+        hint={reordering ? (holding ? holdHint : pickHint) : undefined}
+        touchHint={reordering ? touchHint : undefined}
         status={status}
         zen={zen}
         onPress={run}
@@ -51,10 +59,10 @@ const leaveZen = {id: 'zen', label: 'Leave zen', touchOnly: true};
 
 function buttons(place: Command['bar'], app: AppContext) {
   return commands
-    .filter(({bar}) => bar === place)
-    .map(({id, label, key, pressed}) => ({
+    .filter(command => command.bar === place && isAvailable(command, app))
+    .map(({id, label, barLabel, key, pressed}) => ({
       id,
-      label,
+      label: barLabel?.(app) ?? label,
       keyHint: key && keyHint(key),
       pressed: pressed?.(app),
     }));

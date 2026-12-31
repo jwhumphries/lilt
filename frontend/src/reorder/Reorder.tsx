@@ -1,4 +1,5 @@
-import {useLayoutEffect, useRef} from 'react';
+import {useImperativeHandle, useLayoutEffect, useRef} from 'react';
+import type {FocusEvent, Ref} from 'react';
 import {useEditorValue} from '../editor/context';
 import {DragArea} from './DragArea';
 import {ItemMenu} from './ItemMenu';
@@ -11,7 +12,18 @@ import {StanzaBlock} from './StanzaBlock';
 import {StanzaFace} from './StanzaFace';
 import {useReorder} from './useReorder';
 
+/** For commands that act on what is selected here. */
+export interface ReorderHandle {
+  focus: () => void;
+  /** Opens the box for its name. */
+  addStanza: () => void;
+  send: () => void;
+}
+
 interface ReorderProps {
+  ref?: Ref<ReorderHandle>;
+  /** False once the keys belong to another screen. */
+  active: boolean;
   onLeave: () => void;
   /** Zero-based document line. The parent does the sending. */
   onSendLine: (line: number) => void;
@@ -19,9 +31,15 @@ interface ReorderProps {
   onHoldingChange?: (holding: boolean) => void;
 }
 
-export function Reorder({onLeave, onSendLine, onHoldingChange}: ReorderProps) {
+export function Reorder({
+  ref,
+  active,
+  onLeave,
+  onSendLine,
+  onHoldingChange,
+}: ReorderProps) {
   const title = useEditorValue(({title}) => title);
-  const reorder = useReorder({onLeave, onSendLine});
+  const reorder = useReorder({active, onLeave, onSendLine});
   const {groups, selected, heldBy, naming, actions, wantsFocusRef} = reorder;
   const pageRef = useRef<HTMLDivElement>(null);
   const holding = heldBy !== null;
@@ -34,7 +52,7 @@ export function Reorder({onLeave, onSendLine, onHoldingChange}: ReorderProps) {
   const line = selected?.line;
   useLayoutEffect(() => {
     const page = pageRef.current;
-    if (!page || naming || heldBy === 'pointer') return;
+    if (!active || !page || naming || heldBy === 'pointer') return;
     const item =
       page.querySelector<HTMLElement>('[data-selected]') ?? pageRef.current;
     if (!item) return;
@@ -48,7 +66,7 @@ export function Reorder({onLeave, onSendLine, onHoldingChange}: ReorderProps) {
     if (byKey && stanza === 0 && !line) page.scrollTop = 0;
     if (line === null) item.closest('section')?.scrollIntoView(nearest);
     item.scrollIntoView(nearest);
-  }, [groups, stanza, line, heldBy, naming, wantsFocusRef]);
+  }, [active, groups, stanza, line, heldBy, naming, wantsFocusRef]);
 
   const held = holding && selected ? groups[selected.stanza] : undefined;
   const heldLine =
@@ -75,9 +93,28 @@ export function Reorder({onLeave, onSendLine, onHoldingChange}: ReorderProps) {
 
   function focusItem() {
     wantsFocusRef.current = true;
-    pageRef.current
-      ?.querySelector<HTMLElement>('[data-selected]')
-      ?.focus({preventScroll: true});
+    const page = pageRef.current;
+    const item = page?.querySelector<HTMLElement>('[data-selected]') ?? page;
+    item?.focus({preventScroll: true});
+  }
+
+  useImperativeHandle(ref, () => ({
+    focus: focusItem,
+    addStanza: () => {
+      if (holding) reorder.putBack();
+      actions.addStanza();
+    },
+    send: () => {
+      if (holding) return;
+      wantsFocusRef.current = true;
+      actions.send();
+    },
+  }));
+
+  function onBlur({currentTarget, relatedTarget}: FocusEvent) {
+    if (relatedTarget && !currentTarget.contains(relatedTarget)) {
+      wantsFocusRef.current = false;
+    }
   }
 
   const menuFor = (stanza: number, line: number | null) =>
@@ -109,6 +146,7 @@ export function Reorder({onLeave, onSendLine, onHoldingChange}: ReorderProps) {
       ref={pageRef}
       tabIndex={-1}
       className="page relative outline-none"
+      onBlur={onBlur}
       // Pressing anywhere puts down what the keys hold, right where it is.
       onPointerDownCapture={() => {
         if (heldBy === 'keys') reorder.drop();

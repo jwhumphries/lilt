@@ -5,7 +5,7 @@ export type TransitionKind = 'mode' | 'page';
 interface TransitionOptions {
   // 'mode' switches Write and Reorder; 'page' changes the route.
   kind: TransitionKind;
-  // Runs at once. Set what key handlers read here (a ref, not React state).
+  // Runs at once. Give the new screen the keys here, without showing it.
   now?: () => void;
   // Runs once the browser has captured the old screen. Set React state here.
   render: () => void;

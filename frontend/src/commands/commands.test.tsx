@@ -1,6 +1,7 @@
-import {fireEvent, screen, within} from '@testing-library/react';
+import {EditorView} from '@codemirror/view';
+import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {EditorPage} from '../pages/EditorPage';
 import {
   defaultSettings,
@@ -261,6 +262,153 @@ describe('the scratchpad', () => {
   });
 });
 
+describe('Reorder', () => {
+  const press = (key: string, init: KeyboardEventInit = {}) =>
+    fireEvent.keyDown(document.activeElement!, {key, ...init});
+  const toggle = () => press('e', {metaKey: true});
+  const selected = () => document.querySelector('[data-selected]');
+  const mode = () => document.querySelector('.bar-mode')?.textContent;
+  const text = () =>
+    EditorView.findFromDOM(document.body)!.state.doc.toString();
+  const song = '[Verse]\none\ntwo\n\n[Chorus]\nthree';
+
+  async function openReorder(content = song) {
+    const user = open({content});
+    toggle();
+    await waitFor(() => expect(selected()).toHaveFocus());
+    return user;
+  }
+
+  /** As in a browser, which captures the old screen before it changes. */
+  function holdTransitions() {
+    const updates: Array<() => void> = [];
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: (update: () => void) => {
+        updates.push(update);
+        return {ready: Promise.resolve()};
+      },
+    });
+    return () => updates.splice(0).forEach(update => update());
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'startViewTransition');
+  });
+
+  it('opens on the cursor line and returns to the picked one', async () => {
+    await openReorder();
+    expect(selected()).toHaveTextContent('Verse');
+    expect(mode()).toBe('Reorder');
+    press('l');
+    press('j');
+    press('Escape');
+    expect(lyrics()).toHaveFocus();
+    expect(mode()).toBe('Write');
+    const {state} = EditorView.findFromDOM(document.body)!;
+    expect(state.doc.lineAt(state.selection.main.head).text).toBe('two');
+  });
+
+  it.each([
+    ['Escape', () => press('Escape')],
+    ['its key', toggle],
+    ['the bar', () => fireEvent.click(screen.getByText('Write'))],
+  ])('is out of reach of keys once left by %s', async (_, leave) => {
+    await openReorder();
+    const finish = holdTransitions();
+    leave();
+    expect(selected()).toBeInTheDocument();
+    expect(lyrics()).toHaveFocus();
+    press('x');
+    press('d');
+    finish();
+    expect(selected()).not.toBeInTheDocument();
+    expect(lyrics()).toHaveFocus();
+    expect(text()).toBe(song);
+  });
+
+  it('has the keys at once, and copes with fast switching', async () => {
+    await openReorder();
+    const finish = holdTransitions();
+    toggle();
+    toggle();
+    expect(selected()).toHaveFocus();
+    press('l');
+    expect(selected()).toHaveTextContent('one');
+    finish();
+    expect(selected()).toHaveFocus();
+    expect(text()).toBe(song);
+  });
+
+  it('sends the selected line, by its key and by the app key', async () => {
+    await openReorder();
+    press('ß', {code: 'KeyS', altKey: true});
+    expect(text()).toBe(song);
+    press('l');
+    press('ß', {code: 'KeyS', altKey: true});
+    expect(screen.getByRole('textbox', {name: 'Scratchpad'})).toHaveTextContent(
+      'one',
+    );
+    expect(selected()).toHaveFocus();
+    press('s');
+    expect(text()).toBe('[Verse]\n\n[Chorus]\nthree');
+  });
+
+  it('leaves the focus in the scratchpad when a line is brought back', async () => {
+    open({content: song, scratchpad: 'spare'});
+    toggle();
+    await waitFor(() => expect(selected()).toHaveFocus());
+    press('s');
+    press('/', {metaKey: true});
+    const pad = screen.getByRole('textbox', {name: 'Scratchpad'});
+    expect(pad).toHaveFocus();
+    press('ß', {code: 'KeyS', altKey: true});
+    expect(text()).toContain('spare');
+    expect(pad).toHaveFocus();
+  });
+
+  it('puts a held line back when it is left', async () => {
+    await openReorder();
+    press('l');
+    press('Enter');
+    press('j');
+    expect(mode()).toBe('Moving');
+    toggle();
+    expect(text()).toBe(song);
+    toggle();
+    expect(mode()).toBe('Reorder');
+  });
+
+  it('leaves overlays and zen to Write', async () => {
+    await openReorder();
+    press('¡', {code: 'Digit1', altKey: true});
+    press('º', {code: 'Digit0', altKey: true});
+    expect(getSettings().overlays.rhyme).toBe(true);
+    openPalette();
+    expect(options()).not.toContain('Hide rhyme⌥1');
+    expect(options()).toContain('Back to writing⌘E');
+  });
+
+  it('adds and copies stanzas from the palette, in both screens', async () => {
+    const user = await openReorder();
+    openPalette();
+    await user.type(filter(), 'duplicate{Enter}');
+    expect(text()).toBe(`[Verse]\none\ntwo\n\n${song}`);
+    openPalette();
+    await user.type(filter(), 'new stanza{Enter}');
+    const name = screen.getByRole('textbox', {name: 'Stanza name'});
+    await user.type(name, 'Bridge{Enter}');
+    expect(text()).toContain('[Bridge]');
+    press('Escape');
+    openPalette();
+    await user.type(filter(), 'new stanza{Enter}');
+    expect(text()).toContain('[Bridge]\n\n[New stanza]');
+    const {state} = EditorView.findFromDOM(document.body)!;
+    const {from, to} = state.selection.main;
+    expect(state.sliceDoc(from, to)).toBe('New stanza');
+  });
+});
+
 it('lists every key in the shortcuts', async () => {
   const user = open();
   openPalette();
@@ -276,6 +424,7 @@ it('lists every key in the shortcuts', async () => {
     'Stress',
     'Zen',
     'Scratchpad',
+    'Switch Write and Reorder',
     'Send line to scratchpad, or bring it back',
     'Commands',
     'Move the line up',

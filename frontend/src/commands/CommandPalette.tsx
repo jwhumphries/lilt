@@ -4,7 +4,7 @@ import {flushSync} from 'react-dom';
 import {ModalDialog} from '../components/ModalDialog';
 import {keyHint} from '../editor/keys';
 import type {AppContext} from './app';
-import {commands, commandTitle} from './registry';
+import {commands, commandTitle, isAvailable} from './registry';
 import type {Command} from './registry';
 
 interface CommandPaletteProps {
@@ -108,7 +108,7 @@ interface NamedCommand {
 
 function nameCommands(app: AppContext): NamedCommand[] {
   return commands
-    .filter(({id}) => id !== 'palette')
+    .filter(command => command.id !== 'palette' && isAvailable(command, app))
     .map(command => ({command, title: commandTitle(command, app)}));
 }
 

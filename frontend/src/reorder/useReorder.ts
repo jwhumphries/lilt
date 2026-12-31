@@ -45,6 +45,8 @@ interface Naming {
 }
 
 export interface ReorderOptions {
+  /** False once the keys belong to another screen. */
+  active: boolean;
   onLeave: () => void;
   onSendLine: (line: number) => void;
 }
@@ -53,7 +55,7 @@ const elsewhere =
   'input, textarea, select, button, a, dialog, [contenteditable="true"], [role="menu"]';
 
 /** The selection is the editor's cursor, so undo and other tabs move it too. */
-export function useReorder({onLeave, onSendLine}: ReorderOptions) {
+export function useReorder({active, onLeave, onSendLine}: ReorderOptions) {
   const editor = useEditor();
   const content = useEditorValue(({content}) => content);
   const analysis = useEditorValue(({analysis}) => analysis);
@@ -62,13 +64,13 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
   const [hold, setHold] = useState<Hold | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [message, setMessage] = useState('');
-  const leavingRef = useRef(false);
   /** Set when an action here means that focus belongs on the selection. */
   const wantsFocusRef = useRef(true);
 
   const stanzas = useMemo(() => parseStanzas(content), [content]);
   const rows = useMemo(() => toRows(stanzas, analysis), [stanzas, analysis]);
-  const held = hold?.content === content ? hold : null;
+  // Once another screen has the keys, releasing the mouse must not drop either.
+  const held = active && hold?.content === content ? hold : null;
   const named = naming?.content === content ? naming : null;
   // Gone for good, even if an undo brings the same text back.
   if (hold !== held) setHold(null);
@@ -207,12 +209,6 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
     }
   }
 
-  function leave() {
-    // The screen can take a moment to change; no key may act on it by then.
-    leavingRef.current = true;
-    onLeave();
-  }
-
   const moves: Record<string, () => void> = {
     ArrowUp: () => step(-1),
     k: () => step(-1),
@@ -243,7 +239,7 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
     l: toLines,
     Enter: grabSelected,
     ' ': grabSelected,
-    Escape: leave,
+    Escape: onLeave,
     s: actions.send,
     d: actions.duplicate,
     x: actions.remove,
@@ -253,8 +249,7 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
   };
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (leavingRef.current || event.defaultPrevented || event.isComposing)
-      return;
+    if (!active || event.defaultPrevented || event.isComposing) return;
     if (event.target instanceof Element && event.target.closest(elsewhere)) {
       return;
     }
