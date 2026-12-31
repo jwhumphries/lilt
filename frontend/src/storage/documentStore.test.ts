@@ -284,6 +284,44 @@ describe('failures', () => {
     expect(tab.store.state.message).toBeNull();
   });
 
+  it('refused after waiting: keeps to the usual pace', async () => {
+    const tab = await openTab();
+    server.next(
+      {status: 503, message: 'Lilt is out of room for now'},
+      {status: 422, message: 'you have reached 1 MB of text'},
+    );
+    tab.type('one two');
+    await wait(4000);
+    expect(tab.store.state.message).toMatch(
+      /^Not saved: you have reached 1 MB/,
+    );
+    tab.type('three');
+    await wait(1000);
+    expect(tab.store.state.message).toBeNull();
+    expect(puts()).toHaveLength(2);
+    await wait(1000);
+    expect(content()).toBe('three');
+  });
+
+  it.each(['keepMine', 'loadOther'] as const)(
+    '%s says why the copy was not taken',
+    async choice => {
+      const tab = await openTab();
+      server.change(1, {content: 'theirs'});
+      tab.type('mine');
+      await wait(2000);
+      const message = 'you have reached 20 documents: delete some';
+      server.next({status: 422, message});
+      await tab.store[choice]();
+      expect(tab.store.state).toMatchObject({
+        message: `The copy could not be saved: ${message}. Nothing was replaced.`,
+        needs: 'choice',
+      });
+      await tab.store[choice]();
+      expect(tab.store.state.message).toBeNull();
+    },
+  );
+
   it('saves at once when the browser is back online', async () => {
     const tab = await openTab();
     server.down = true;

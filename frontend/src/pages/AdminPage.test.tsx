@@ -132,7 +132,7 @@ it('closes sign-ups, and says when it cannot', async () => {
     'PUT /api/admin/signups',
     refuse(409, 'sign-ups are closed in the server’s settings'),
   );
-  const toggle = await screen.findByRole('switch', {name: 'Open'});
+  const toggle = await screen.findByRole('switch', {name: 'New sign-ups'});
   await user.click(toggle);
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Sign-ups were not changed. The server said: sign-ups are closed',
@@ -144,7 +144,9 @@ it('closes sign-ups, and says when it cannot', async () => {
   );
   await user.click(toggle);
   await waitFor(() =>
-    expect(screen.getByRole('switch', {name: 'Closed'})).not.toBeChecked(),
+    expect(
+      screen.getByRole('switch', {name: 'New sign-ups'}),
+    ).not.toBeChecked(),
   );
   expect(api.bodies('PUT /api/admin/signups')).toEqual([
     {open: false},
@@ -155,7 +157,9 @@ it('closes sign-ups, and says when it cannot', async () => {
 
 it('cannot open sign-ups that the server keeps closed', async () => {
   open({signups: {open: false, locked: true, today: 0, limit: 100}});
-  expect(await screen.findByRole('switch', {name: 'Closed'})).toBeDisabled();
+  expect(
+    await screen.findByRole('switch', {name: 'New sign-ups'}),
+  ).toBeDisabled();
   expect(screen.getByText(/LILT_SIGNUPS_OPEN/)).toBeInTheDocument();
 });
 

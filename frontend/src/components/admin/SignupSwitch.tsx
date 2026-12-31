@@ -14,6 +14,7 @@ export function SignupSwitch({signups}: {signups: SignupState}) {
         <input
           type="checkbox"
           role="switch"
+          aria-label="New sign-ups"
           className="toggle checked:border-primary checked:text-primary"
           checked={open}
           disabled={signups.locked || isPending}

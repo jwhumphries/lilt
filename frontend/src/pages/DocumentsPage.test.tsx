@@ -420,8 +420,15 @@ describe('tags', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'You already have a tag called “new”. Use another name.',
     );
-    api.on('POST /api/tags', () => jsonResponse({message: 'long'}, 422));
+    const message = 'you have reached 200 tags: delete some to add more';
+    api.on('POST /api/tags', () => jsonResponse({message}, 422));
     await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        `The tag was not saved. The server said: ${message}.`,
+      ),
+    );
+    await user.keyboard(`${'w'.repeat(48)}{Enter}`);
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(
         'A tag name can have at most 50 characters. Use a shorter one.',
