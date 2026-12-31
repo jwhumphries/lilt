@@ -72,7 +72,7 @@ export function useStartPage({
     async function adopt(user: number): Promise<string | null> {
       const document = await adoptDraft({userId: user, flush: () => store()});
       if (!document) return null;
-      adopted(document);
+      if (!stopped) adopted(document);
       return `/documents/${document.id}`;
     }
 

@@ -4,6 +4,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
 import {api} from './client';
+import {asUser, changeUser} from './session';
 import type {Logins, Passkey, User} from './types';
 
 interface Ceremony<Options> {
@@ -17,7 +18,8 @@ const loginsKey = ['logins'];
 export function useLogins() {
   return useQuery({
     queryKey: loginsKey,
-    queryFn: () => api.get<Logins>('/api/me/logins'),
+    queryFn: ({client}) => asUser(client, api.get<Logins>('/api/me/logins')),
+    networkMode: 'always',
   });
 }
 
@@ -36,12 +38,7 @@ export function usePasskeySignIn() {
       const query = new URLSearchParams({token});
       return api.post<User>(`/api/auth/passkey/finish?${query}`, response);
     },
-    onSuccess: async user => {
-      // An answer on its way is from before the sign-in.
-      await client.cancelQueries({queryKey: ['me']});
-      client.setQueryData(['me'], user);
-      void client.invalidateQueries({queryKey: loginsKey});
-    },
+    onSuccess: user => changeUser(client, user),
   });
 }
 
@@ -83,13 +80,14 @@ export function isPasskeyCancelled(error: unknown): boolean {
   );
 }
 
-function useLoginsMutation<Input, Result>(
+/** For whatever changes how the user can sign in. */
+export function useLoginsMutation<Input, Result>(
   mutationFn: (input: Input) => Promise<Result>,
 ) {
   const client = useQueryClient();
   return useMutation({
     networkMode: 'always',
-    mutationFn,
+    mutationFn: (input: Input) => asUser(client, mutationFn(input)),
     onSettled: () => {
       void client.invalidateQueries({queryKey: loginsKey});
     },

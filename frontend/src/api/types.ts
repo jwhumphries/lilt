@@ -6,6 +6,15 @@ export interface User {
   displayName: string;
 }
 
+export interface Features {
+  google: boolean;
+  github: boolean;
+  /** Whether the server can send mail. */
+  email: boolean;
+  /** Whether new accounts are allowed. */
+  signups: boolean;
+}
+
 export interface Identity {
   id: number;
   createdAt: string;

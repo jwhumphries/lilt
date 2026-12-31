@@ -1,4 +1,5 @@
 import {queryOptions, useQuery, useQueryClient} from '@tanstack/react-query';
+import {sessionOf} from './cacheOwner';
 import {api, ApiError} from './client';
 import {documentsQuery, refreshDocuments} from './documentList';
 import {meQuery} from './me';
@@ -37,8 +38,12 @@ export function useDocument(id: number) {
 /** What the page does with the cache as a document is saved. */
 export function useDocumentCache() {
   const client = useQueryClient();
+  const session = sessionOf(client);
+  // Saves go on after the page, and can end when someone else is signed in.
+  const isOver = () => sessionOf(client) !== session;
   return {
     saved: (id: number, saved: SavedText) => {
+      if (isOver()) return;
       client.setQueryData<Document>(
         documentKey(id),
         document => document && {...document, ...saved},
@@ -50,12 +55,15 @@ export function useDocumentCache() {
       refreshDocuments(client);
     },
     created: (document: Document) => {
+      if (isOver()) return;
       client.setQueryData(documentKey(document.id), document);
       refreshDocuments(client);
     },
     /** Newest first. */
     list: () => client.query({...documentsQuery, staleTime: 0}),
-    signedOut: () => client.setQueryData(meQuery.queryKey, null),
+    signedOut: () => {
+      if (!isOver()) client.setQueryData(meQuery.queryKey, null);
+    },
   };
 }
 
