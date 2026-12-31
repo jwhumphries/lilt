@@ -454,9 +454,11 @@ A held line moving past the end of a stanza enters the next one: first
 position going down, last going up. A stanza emptied this way keeps its
 heading; with no heading it disappears on drop.
 
-Mouse and touch: drag lines and stanzas with dnd-kit (pointer sensor, 5px;
-touch sensor, 200ms hold). The selected item shows a small menu button with
-the same actions. Announce moves in a live region: "Line 3 of 4, Chorus".
+Mouse and touch: drag lines and stanzas with dnd-kit (mouse sensor, 5px;
+touch sensor, 200ms hold; the pointer sensor would turn a swipe into a drag).
+The selected item shows a small menu button with the same actions, plus move
+up, move down and undo. The code loads on demand, fetched when the page is
+idle. Announce moves in a live region: "Line 3 of 4, Chorus".
 `moves.ts` holds the pure functions over `Stanza[]`; test it on its own.
 
 ### 8.6 Scratchpad
