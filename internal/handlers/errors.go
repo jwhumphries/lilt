@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -45,6 +46,9 @@ func status(err error) (int, string) {
 	}
 	if errors.Is(err, repository.ErrLastLogin) {
 		return http.StatusConflict, "this is your only way to sign in"
+	}
+	if errors.Is(err, repository.ErrPasskeyLimit) {
+		return http.StatusConflict, fmt.Sprintf("you already have %d passkeys: remove one first", repository.MaxPasskeys)
 	}
 	if errors.Is(err, repository.ErrConflict) {
 		return http.StatusConflict, "already exists"

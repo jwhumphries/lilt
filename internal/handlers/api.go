@@ -22,6 +22,7 @@ type API struct {
 	// SecureCookies limits cookies to HTTPS.
 	SecureCookies bool
 	Hasher        *auth.Hasher
+	Passkeys      *auth.Passkeys
 	// Mail is nil when mail is off.
 	Mail *mail.Outbox
 	// BaseURL starts every emailed link.

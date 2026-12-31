@@ -60,6 +60,13 @@ func TestPasskeys(t *testing.T) {
 	if string(found.Data) != `{"count":1}` || found.LastUsedAt == nil || found.User == nil || found.User.ID != user.ID {
 		t.Errorf("PasskeyByCredentialID = %+v, want the new data, a last use and the user", found)
 	}
+	owner, passkeys, err := repo.UserByPasskeyHandle(ctx, user.WebAuthnID)
+	noErr(t, "UserByPasskeyHandle", err)
+	if owner.ID != user.ID || len(passkeys) != 1 || passkeys[0].ID != passkey.ID {
+		t.Errorf("UserByPasskeyHandle = %d with %+v, want %d with their passkey", owner.ID, passkeys, user.ID)
+	}
+	_, _, err = repo.UserByPasskeyHandle(ctx, []byte("nope"))
+	wantErr(t, "UserByPasskeyHandle", err, ErrNotFound)
 	_, err = repo.PasskeyByCredentialID(ctx, []byte("nope"))
 	wantErr(t, "PasskeyByCredentialID", err, ErrNotFound)
 
@@ -70,6 +77,34 @@ func TestPasskeys(t *testing.T) {
 	if list == nil || len(list) != 0 {
 		t.Errorf("ListPasskeys = %#v, want an empty slice", list)
 	}
+}
+
+func TestPasskeyLimit(t *testing.T) {
+	repo := openRepo(t, filepath.Join(t.TempDir(), "test.db"))
+	user, other := seedUser(t, repo, "a@example.com"), seedUser(t, repo, "b@example.com")
+	for i := range MaxPasskeys - 1 {
+		seedPasskey(t, repo, user.ID, string(rune('a'+i)))
+	}
+	errs := make([]error, 5)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Go(func() {
+			_, errs[i] = repo.AddPasskey(t.Context(), model.Passkey{UserID: user.ID, CredentialID: []byte{byte(i)}, Data: []byte("{}")})
+		})
+	}
+	wg.Wait()
+	added := 0
+	for _, err := range errs {
+		if err == nil {
+			added++
+		} else if !errors.Is(err, ErrPasskeyLimit) {
+			t.Errorf("AddPasskey over the limit = %v, want ErrPasskeyLimit", err)
+		}
+	}
+	if added != 1 {
+		t.Errorf("added %d passkeys at once, want only the last one allowed", added)
+	}
+	seedPasskey(t, repo, other.ID, "other")
 }
 
 func TestLoginJSONHidesCredentials(t *testing.T) {

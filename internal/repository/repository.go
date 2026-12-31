@@ -28,6 +28,8 @@ var (
 	ErrConflict = errors.New("conflict")
 	// ErrLastLogin is returned when removing a user's only way to sign in.
 	ErrLastLogin = errors.New("last way to sign in")
+	// ErrPasskeyLimit is returned when a user already has MaxPasskeys.
+	ErrPasskeyLimit = errors.New("too many passkeys")
 )
 
 // dsnOptions fixes the width of stored times so that comparing them as text

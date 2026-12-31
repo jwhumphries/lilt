@@ -10,6 +10,9 @@ import (
 	"github.com/jwhumphries/lilt/internal/model"
 )
 
+// MaxPasskeys is how many passkeys one user can have.
+const MaxPasskeys = 20
+
 // IdentityBySubject returns a provider account with its user, or ErrNotFound.
 func (r *Repo) IdentityBySubject(ctx context.Context, provider, subject string) (model.Identity, error) {
 	var identity model.Identity
@@ -81,9 +84,20 @@ func (r *Repo) UnlinkIdentity(ctx context.Context, userID, id uint) error {
 }
 
 // AddPasskey stores a passkey for passkey.UserID. It returns ErrConflict if
-// the credential is already registered.
+// the credential is already registered, and ErrPasskeyLimit if the user has
+// too many.
 func (r *Repo) AddPasskey(ctx context.Context, passkey model.Passkey) (model.Passkey, error) {
-	if err := create(r.db.WithContext(ctx), &passkey); err != nil {
+	err := r.transaction(ctx, func(tx *gorm.DB) error {
+		var count int64
+		if err := tx.Model(&model.Passkey{}).Where("user_id = ?", passkey.UserID).Count(&count).Error; err != nil {
+			return err
+		}
+		if count >= MaxPasskeys {
+			return ErrPasskeyLimit
+		}
+		return create(tx, &passkey)
+	})
+	if err != nil {
 		return model.Passkey{}, fmt.Errorf("add passkey: %w", err)
 	}
 	return passkey, nil
@@ -96,6 +110,20 @@ func (r *Repo) ListPasskeys(ctx context.Context, userID uint) ([]model.Passkey, 
 		return nil, fmt.Errorf("list passkeys: %w", err)
 	}
 	return passkeys, nil
+}
+
+// UserByPasskeyHandle returns the user whose authenticators know them by
+// handle, with their passkeys, or ErrNotFound.
+func (r *Repo) UserByPasskeyHandle(ctx context.Context, handle []byte) (model.User, []model.Passkey, error) {
+	var user model.User
+	if err := r.db.WithContext(ctx).Where("webauthn_id = ?", handle).First(&user).Error; err != nil {
+		return model.User{}, nil, fmt.Errorf("get user by passkey handle: %w", mapError(err))
+	}
+	passkeys, err := r.ListPasskeys(ctx, user.ID)
+	if err != nil {
+		return model.User{}, nil, err
+	}
+	return user, passkeys, nil
 }
 
 // PasskeyByCredentialID returns a passkey with its user, or ErrNotFound.
