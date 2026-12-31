@@ -6,7 +6,8 @@ export function whyFailed(error: unknown): string {
     return 'Lilt could not be reached. Check your connection.';
   }
   if (error.status === 404) return 'It has been deleted somewhere else.';
-  if (error.status < 500) return `The server said: ${error.message}.`;
+  const waits = error.status === 503 && error.body !== null;
+  if (error.status < 500 || waits) return `The server said: ${error.message}.`;
   return 'The server had a problem.';
 }
 

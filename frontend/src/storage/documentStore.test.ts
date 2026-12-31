@@ -265,6 +265,25 @@ describe('failures', () => {
     expect(held()?.content).toBe('one two');
   });
 
+  it.each([
+    [429, 'you have saved a lot today: saving goes on tomorrow'],
+    [503, 'Lilt is out of room for now'],
+  ])('%d: says why, and goes on trying', async (status, message) => {
+    const tab = await openTab();
+    server.next({status, message}, {status, message});
+    tab.type('one two');
+    await wait(4000);
+    expect(puts()).toHaveLength(2);
+    expect(tab.states).toEqual([
+      'Saving',
+      `Not saved yet: ${message}. Your text is kept in this browser.`,
+    ]);
+    expect(held()?.content).toBe('one two');
+    await wait(4000);
+    expect(content()).toBe('one two');
+    expect(tab.store.state.message).toBeNull();
+  });
+
   it('saves at once when the browser is back online', async () => {
     const tab = await openTab();
     server.down = true;

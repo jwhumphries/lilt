@@ -4,6 +4,7 @@ import {
   isPassing,
   isStatus,
   saveDocument,
+  waitReason,
 } from '../api/document';
 import type {SavedText} from '../api/document';
 import {ApiError} from '../api/client';
@@ -118,7 +119,8 @@ function createDocumentStore({
   let sending = false;
   let choosing = false;
   let copyFailed = false;
-  let problem: 'offline' | 'signedOut' | 'deleted' | null = null;
+  let problem: 'offline' | 'waiting' | 'signedOut' | 'deleted' | null = null;
+  let waitsFor: string | null = null;
   let refusal: string | null = null;
   let failures = 0;
   let retryAt = 0;
@@ -311,8 +313,9 @@ function createDocumentStore({
       if (sameText(text, current)) refusal = error.message;
       return;
     } else {
-      problem = 'offline';
-      unanswered = true;
+      waitsFor = waitReason(error);
+      problem = waitsFor === null ? 'offline' : 'waiting';
+      if (waitsFor === null) unanswered = true;
     }
     retryAt = Date.now() + retryDelays[Math.min(failures, 3)]!;
     failures += 1;
@@ -504,6 +507,9 @@ function createDocumentStore({
     if (other) return messages.conflict;
     if (refusal !== null) {
       return `Not saved: ${refusal}. Your text is kept in this browser.`;
+    }
+    if (problem === 'waiting') {
+      return `Not saved yet: ${waitsFor}. Your text is kept in this browser.`;
     }
     return problem && messages[problem];
   }

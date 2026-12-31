@@ -181,6 +181,19 @@ describe('a new document', () => {
     expect(await screen.findByText('At /documents/9')).toBeInTheDocument();
   });
 
+  it('says when Lilt takes no more', async () => {
+    api.on('POST /api/documents', () =>
+      jsonResponse({message: 'Lilt is out of room for now'}, 503),
+    );
+    const user = await showList();
+    await user.keyboard('n');
+    expect(
+      await screen.findByText(
+        'There is no new document. The server said: Lilt is out of room for now.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('reports a failure, and tries again with the same key', async () => {
     api.on('POST /api/documents', lost);
     const user = await showList();
