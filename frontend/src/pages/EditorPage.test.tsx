@@ -1,0 +1,93 @@
+import {fireEvent, screen} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {StrictMode} from 'react';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {
+  defaultSettings,
+  getSettings,
+  updateSettings,
+} from '../storage/settings';
+import {renderWithProviders} from '../test/utils';
+import {EditorPage} from './EditorPage';
+
+vi.mock('../api/dictionary', () => ({
+  fetchDictionary: vi.fn(() => Promise.resolve('love L AH1 V\n')),
+}));
+
+function open() {
+  return renderWithProviders(
+    <StrictMode>
+      <EditorPage />
+    </StrictMode>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  updateSettings(defaultSettings);
+});
+
+describe('EditorPage', () => {
+  it('mounts one editor under StrictMode, focused and labelled', () => {
+    open();
+    expect(document.querySelectorAll('.cm-editor')).toHaveLength(1);
+    expect(screen.getByRole('textbox', {name: 'Lyrics'})).toHaveFocus();
+    expect(screen.getByPlaceholderText('Untitled')).toHaveValue('');
+  });
+
+  it('keeps the text of a session that ended', async () => {
+    const user = userEvent.setup();
+    const {unmount} = open();
+    await user.type(screen.getByRole('textbox', {name: 'Title'}), 'Porch');
+    unmount();
+    expect(document.querySelector('.cm-editor')).toBeNull();
+
+    open();
+    expect(screen.getByRole('textbox', {name: 'Title'})).toHaveValue('Porch');
+  });
+
+  it('moves from the title into the text with Enter and Down', async () => {
+    const user = userEvent.setup();
+    open();
+    for (const key of ['{Enter}', '{ArrowDown}']) {
+      await user.click(screen.getByRole('textbox', {name: 'Title'}));
+      await user.keyboard(key);
+      expect(screen.getByRole('textbox', {name: 'Lyrics'})).toHaveFocus();
+    }
+  });
+
+  it('toggles an overlay once per key, wherever the focus is', () => {
+    // happy-dom calls every Alt key AltGraph, as Firefox does on a Mac.
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh');
+    open();
+    const places = [
+      screen.getByRole('textbox', {name: 'Lyrics'}),
+      screen.getByRole('textbox', {name: 'Title'}),
+      document.body,
+    ];
+    for (const place of places) {
+      const before = getSettings().overlays.words;
+      fireEvent.keyDown(place, {key: '¢', code: 'Digit4', altKey: true});
+      expect(getSettings().overlays.words).toBe(!before);
+    }
+  });
+
+  it('shows the overlays in the bar, and no buttons without an action', async () => {
+    const user = userEvent.setup();
+    open();
+    const names = screen.getAllByRole('button').map(b => b.textContent);
+    expect(names).toHaveLength(6);
+    const stress = screen.getByRole('button', {name: 'Stress'});
+    await user.click(stress);
+    expect(stress).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('textbox', {name: 'Lyrics'})).toHaveFocus();
+  });
+
+  it('says why a long title was refused', () => {
+    open();
+    const title = screen.getByRole('textbox', {name: 'Title'});
+    fireEvent.change(title, {target: {value: 'a'.repeat(201)}});
+    expect(title).toHaveValue('');
+    expect(screen.getByRole('status')).toHaveTextContent(/over 200 characters/);
+  });
+});
