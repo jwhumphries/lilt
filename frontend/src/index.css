@@ -161,6 +161,11 @@
     line-height: 1.2;
   }
 
+  /* Loading usually ends before there is time to read about it. */
+  .appear-late {
+    animation: appear 0s 400ms both;
+  }
+
   .bar {
     border-top: 2px solid var(--color-base-300);
     color: var(--muted);
@@ -280,6 +285,12 @@
         display: none;
       }
     }
+  }
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
   }
 }
 

@@ -780,6 +780,20 @@ Keys: J, K and arrows; Enter opens; N new; / filters by title and tag; T edits
 tags; D duplicates; X deletes after a confirm. With none, it says "No
 documents yet. Press N to start one."
 
+- Every key has a button in the bottom bar, and each row has a menu with Tags,
+  Duplicate and Delete. The bar has no Commands here: those act on the editor.
+- The filter matches when every typed word is in the title or a tag. While
+  typing in it, Up, Down and Enter work on the list. Escape leaves it, and a
+  second Escape clears it.
+- The time is "Just now", "5 min ago", "3 hours ago" or "Yesterday", then a
+  date such as "18 Dec", with the year if it is not this one.
+- Tagging a document counts as a change, so it moves to the top.
+- T opens a dialog to find or create a tag. Enter adds or removes the match.
+  Down goes to the list, where E edits the name and colour and X deletes the
+  tag everywhere, after saying how many documents have it.
+- Only deleting a document and adding or removing a tag show before the server
+  answers. If it refuses, they are undone and the page says so.
+
 Write each page as a plain controlled form. Say what went wrong and what to do.
 
 ### 9.6 Running it
