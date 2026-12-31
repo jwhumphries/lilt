@@ -70,6 +70,14 @@ describe('signed out', () => {
     expect(await signInPage()).toBeInTheDocument();
   });
 
+  it('has a button for signing in, and none for documents', async () => {
+    renderWithProviders(<App />);
+    const signIn = await screen.findByRole('button', {name: 'Sign in'});
+    expect(screen.queryByRole('button', {name: 'Documents'})).toBeNull();
+    await user.click(signIn);
+    expect(await signInPage()).toBeInTheDocument();
+  });
+
   it('does not offer sign-up while it is closed', async () => {
     const answer = vi.mocked(fetch).getMockImplementation()!;
     vi.mocked(fetch).mockImplementation((path, init) =>
@@ -88,6 +96,19 @@ describe('signed out', () => {
     await run('Save now');
     expect(await screen.findByText(/You were signed out/)).toBeInTheDocument();
     await offers(['Sign in']);
+  });
+});
+
+describe('signed in', () => {
+  it('has a button for documents, and none for signing in', async () => {
+    server.add({title: 'Porch'});
+    renderWithProviders(<App />, {route: '/documents/1'});
+    const documents = await screen.findByRole('button', {name: 'Documents'});
+    expect(screen.queryByRole('button', {name: 'Sign in'})).toBeNull();
+    await user.click(documents);
+    expect(
+      await screen.findByRole('heading', {name: 'Documents'}),
+    ).toBeInTheDocument();
   });
 });
 

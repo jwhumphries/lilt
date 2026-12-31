@@ -57,7 +57,13 @@ export class AppContext {
   }
 
   attachNavigation(navigation: AppNavigation) {
+    const before = this.navigation;
     this.navigation = navigation;
+    // The bar offers signing in or the documents, whichever applies.
+    const changed =
+      before?.signedIn !== navigation.signedIn ||
+      before.user !== navigation.user;
+    if (changed) this.show({});
   }
 
   get view(): AppView {

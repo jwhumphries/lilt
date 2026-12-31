@@ -28,7 +28,7 @@ export function AccountPage({title, children}: AccountPageProps) {
           {children}
         </section>
       </div>
-      <div className={isMac() ? 'contents [--bar-width:1240px]' : 'contents'}>
+      <div className={isMac() ? 'contents [--bar-width:1340px]' : 'contents'}>
         <BottomBar
           mode={title}
           toggles={[]}
