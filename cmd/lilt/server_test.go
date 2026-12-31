@@ -119,6 +119,17 @@ func TestRequestsAreLogged(t *testing.T) {
 	}
 }
 
+func TestRequestLogHasTheStatusSent(t *testing.T) {
+	app := newTestApp(t)
+	app.e.GET("/api/gone", func(*echo.Context) error { return repository.ErrNotFound })
+
+	rec := app.do(http.MethodGet, "/api/gone", "", nil)
+
+	if rec.Code != http.StatusNotFound || !strings.Contains(app.logs.String(), `"path":"/api/gone","status":404`) {
+		t.Fatalf("sent %d, logged %s, want 404 in both", rec.Code, app.logs)
+	}
+}
+
 func TestCSRFRejectsCrossSite(t *testing.T) {
 	app := newTestApp(t)
 
