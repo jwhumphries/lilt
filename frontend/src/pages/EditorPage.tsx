@@ -9,6 +9,7 @@ import {StartOverDialog} from '../commands/StartOverDialog';
 import {useAppKeys} from '../commands/useAppKeys';
 import {useAppView} from '../commands/useAppView';
 import {SignOutDialog} from '../components/account/SignOutDialog';
+import {CornerButtons} from '../components/CornerButtons';
 import {EditorBar} from '../components/EditorBar';
 import {Scratchpad} from '../components/Scratchpad';
 import {EditorContext} from '../editor/context';
@@ -62,6 +63,7 @@ export function EditorPage({app, notice}: EditorPageProps) {
               />
             </div>
           )}
+          <CornerButtons app={app} />
         </div>
         {scratchpad && (
           <Scratchpad

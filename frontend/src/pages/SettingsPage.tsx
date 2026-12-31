@@ -14,7 +14,7 @@ export function SettingsPage() {
 
   if (deleted) {
     return (
-      <AccountPage title="Settings">
+      <AccountPage title="Settings" wide>
         <Outcome>
           <p>Your account and its documents are deleted.</p>
           <PageLink to="/" className="btn btn-primary">
@@ -26,7 +26,7 @@ export function SettingsPage() {
   }
   if (user === null) return <Navigate to="/login" replace />;
   return (
-    <AccountPage title="Settings">
+    <AccountPage title="Settings" wide>
       {user && (
         <Settings
           key={user.id}

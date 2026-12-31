@@ -8,11 +8,16 @@ kill_timeout = "60s"
 [env]
   LILT_DB_PATH = "/data/lilt.db"
   LILT_LOG_LEVEL = "info"
-  # Password hashes use 64 MB each. Litestream reads this too; at 200MiB they fill the machine.
+  # Password hashes use 64 MB each. Litestream reads this too.
   GOMEMLIMIT = "130MiB"
   LILT_SECURE_COOKIES = "true"
   LILT_BASE_URL = "https://lilt.jwhlabs.dev"
   LILT_CLIENT_IP_HEADER = "Fly-Client-IP"
+  # The password, LILT_SMTP_PASS, is a fly secret.
+  LILT_SMTP_HOST = "smtp.resend.com"
+  LILT_SMTP_PORT = "587"
+  LILT_SMTP_USER = "resend"
+  LILT_SMTP_FROM = "Lilt <noreply@send.jwhlabs.dev>"
   LITESTREAM_PATH = "lilt"
   AWS_REGION = "auto"
 
@@ -35,6 +40,7 @@ kill_timeout = "60s"
     path = "/healthz"
 
 [[vm]]
-  memory = "256mb"
+  # With 256mb, 250 saves a second froze the machine: no room was left for its programs.
+  memory = "512mb"
   cpu_kind = "shared"
   cpus = 1

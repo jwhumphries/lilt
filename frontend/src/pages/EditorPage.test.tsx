@@ -100,8 +100,9 @@ describe('EditorPage', () => {
     open();
     await user.click(screen.getByRole('button', {name: 'Reorder'}));
     const write = await screen.findByRole('button', {name: 'Write'});
-    const commands = screen.getByRole('button', {name: 'Commands'});
-    expect(write.parentElement).toBe(commands.parentElement);
+    expect(write.nextElementSibling).toBe(
+      screen.getByRole('button', {name: 'Commands'}),
+    );
     await user.click(write);
     const reorder = await screen.findByRole('button', {name: 'Reorder'});
     expect(reorder.nextElementSibling).toBeNull();

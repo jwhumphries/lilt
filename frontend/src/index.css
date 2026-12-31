@@ -175,7 +175,7 @@
   /* Room for one row of buttons and keys: "Ctrl+K" is wider than "⌘K". */
   .bar-status,
   .bar-row {
-    width: min(var(--bar-width, 1475px), 100%);
+    width: min(var(--bar-width, 1370px), 100%);
     margin: 0 auto;
   }
 
@@ -282,11 +282,6 @@
   .bar-button {
     padding: 5px 10px;
     cursor: pointer;
-
-    /* Keeps the row whole down to 1280px. */
-    @media (760px <= width < 1340px) {
-      padding-inline: 7px;
-    }
 
     &[aria-pressed='true'] {
       background: var(--wash);

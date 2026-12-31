@@ -52,7 +52,7 @@ export function EditorBar({
         'contents',
         // Room for vim's longest mode name, so the toggles hold still.
         vim && '[&_.bar-mode]:min-w-[86px]',
-        isMac() && '[--bar-width:1340px]',
+        isMac() && '[--bar-width:1240px]',
       ]
         .filter(Boolean)
         .join(' ')}
