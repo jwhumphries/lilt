@@ -136,8 +136,8 @@ func (c Config) Validate() error {
 
 func (c Config) validateCookieKey() error {
 	if c.CookieKey == "" {
-		if c.SecureCookies {
-			return errors.New("cookie_key is required with secure_cookies")
+		if c.SecureCookies && (c.GoogleClientID != "" || c.GitHubClientID != "") {
+			return errors.New("cookie_key is required for google and github sign-in")
 		}
 		return nil
 	}

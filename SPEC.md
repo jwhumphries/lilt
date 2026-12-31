@@ -44,8 +44,8 @@ mouse; losing any text.
 | Phase | Result |
 |---|---|
 | 1 | The full editor with every overlay, vim, Reorder, scratchpad and commands. No login. One draft, kept in the browser |
-| 2 | Accounts (Google, GitHub, email and password, passkeys), saved documents, tags, Documents page, backups |
-| 3 | Meter names, slant rhyme, target rhyme schemes, line notes, folders, export |
+| 2 | Accounts (email and password, passkeys), saved documents, tags, Documents page, backups |
+| 3 | Google and GitHub sign-in, meter names, slant rhyme, target rhyme schemes, line notes, folders, export |
 | 4 | AI suggestions, checked by the local analysis |
 
 Writing without an account keeps working in every phase.
@@ -540,7 +540,8 @@ tab has already replaced.
 
 ### 9.1 Sign-in
 
-Anyone can sign in with Google, GitHub, email and password, or a passkey.
+Anyone can sign in with email and password, or a passkey. Google and GitHub
+follow in Phase 3; their rules stay here because they shape the account model.
 
 The reusable parts go into app-base as a Go module,
 `github.com/jwhumphries/app-base/auth`, tagged `auth/vX.Y.Z` as `attest` is. It
@@ -779,7 +780,7 @@ production. Passkeys are bound to the hostname, so it must not change after
 launch. The owner adds the Cloudflare DNS record.
 
 Config, prefix `LILT_`: `BASE_URL`, `COOKIE_KEY` (32 random bytes, base64,
-required when `SECURE_COOKIES` is true), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+required when `SECURE_COOKIES` is true and Google or GitHub is set up), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PORT` (587),
 `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
 `SIGNUPS_OPEN` (default false) allows new accounts, by email or through a
@@ -896,10 +897,9 @@ The scaffold already contains every Phase 1 package, so no task changes
 | 2.2 | app-base: Litestream in the release image (9.6) | | An image replicates and restores |
 | 2.3 | Schema and repositories (9.2) | 1.1 | Tests on real SQLite |
 | 2.4 | Sessions, email sign-in, mail, `/api/me` | 2.1, 2.3 | Every row in 9.3 tested through the router |
-| 2.5 | Google and GitHub | 2.4 | All six callback cases tested |
 | 2.6 | Passkeys | 2.4 | Works in Chrome and Safari |
 | 2.7 | Documents and tags API | 2.3 | Conflict, ownership and limits tested |
-| 2.8 | Account pages and Settings | 2.4 to 2.6 | |
+| 2.8 | Account pages and Settings | 2.4, 2.6 | |
 | 2.9 | Autosave, conflicts, draft adoption (9.4) | 2.7, 1.10 | No text lost offline, on 409 or on reload |
 | 2.10 | Documents page and tags (9.5) | 2.7 | |
 | 2.11 | Deploy, backup restore test, load test | all | A restore has been done for real |
@@ -907,6 +907,7 @@ The scaffold already contains every Phase 1 package, so no task changes
 ### Phases 3 and 4
 
 3.1 meter, 3.2 slant rhyme, 3.3 target scheme, 3.4 line notes, 3.5 folders,
-3.6 export. 4.1 local rhymes, 4.2 AI client and limits, 4.3 lines and
+3.6 export, 3.7 Google and GitHub sign-in (9.1; all six callback cases tested).
+4.1 local rhymes, 4.2 AI client and limits, 4.3 lines and
 completion, 4.4 mood. Each is described in sections 10 and 11; expand them
 into tasks like the above when the phase begins.

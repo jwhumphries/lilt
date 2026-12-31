@@ -76,9 +76,16 @@ func TestLoad(t *testing.T) {
 			wantErr: "base_url",
 		},
 		{
-			name:    "secure cookies without a key",
-			env:     map[string]string{"LILT_SECURE_COOKIES": "true"},
+			name: "provider without a cookie key",
+			env: map[string]string{
+				"LILT_SECURE_COOKIES": "true", "LILT_GITHUB_CLIENT_ID": "id", "LILT_GITHUB_CLIENT_SECRET": "secret",
+			},
 			wantErr: "cookie_key is required",
+		},
+		{
+			name: "secure cookies without providers need no key",
+			env:  map[string]string{"LILT_SECURE_COOKIES": "true"},
+			want: defaults(func(c *Config) { c.SecureCookies = true }),
 		},
 		{
 			name:    "short cookie key",
