@@ -364,7 +364,9 @@ CodeMirror extensions, in this order: vim (in a `Compartment`, first),
 app keys, `history()`, `drawSelection()`, `EditorView.lineWrapping`,
 `placeholder('Start writing')`, `keymap.of([...defaultKeymap,
 ...historyKeymap])`, the analysis field, overlay marks, both gutters. Spell
-check on, autocorrect and autocapitalise off, `aria-label="Lyrics"`.
+check on, autocorrect and autocapitalise off, `aria-label="Lyrics"`. The vim
+plugin reads keydown before any keymap, so app keys are DOM handlers at
+`Prec.highest`; that is what lets them win (8.3).
 
 - **Analysis field.** A `StateField` holds `LineAnalysis[]`. It recomputes on
   document changes and on a `lexiconReady` effect sent from `onReady` (6.8).
@@ -378,6 +380,8 @@ check on, autocorrect and autocapitalise off, `aria-label="Lyrics"`.
   `GutterMarker`s whose `eq` compares values.
 - **Title.** Enter or Down moves into the text. Up on the first line of the
   text goes to the title. An empty title shows "Untitled".
+- **Limits.** A change that would pass a limit (9.2) is refused whole, paste
+  included, and the bar says so. Never add part of it.
 
 ### 8.2 Overlays
 
@@ -391,7 +395,9 @@ check on, autocorrect and autocapitalise off, `aria-label="Lyrics"`.
 | Stress | Alt+6 | off |
 | Zen: hide all, and the bar except the mode name and a save warning | Alt+0 | off |
 
-Leaving zen restores the previous overlays. Zen is not remembered.
+Leaving zen restores the previous overlays. An overlay key pressed in zen
+leaves it with that overlay on. Zen is not remembered. With vim on, the bar
+shows vim's mode, in zen too.
 
 ### 8.3 Keys
 
@@ -492,7 +498,8 @@ is hidden. Validate on read; keep an unreadable draft under
 `lilt:draft:corrupt` rather than discarding it. If saving throws, the bar says
 "Not saved in this browser. Copy your text to keep it." If another tab saves,
 load its text when this tab has no unsaved change; otherwise the last writer
-wins.
+wins. Loading it clears undo history, so undo cannot bring back text the other
+tab has already replaced.
 
 ## 9. Phase 2: accounts and documents
 
@@ -793,7 +800,8 @@ provider before Phase 4 starts.
 - Every feature is tried in a real browser, by keyboard alone and by mouse, in
   both themes, at 1280px and 390px wide.
 - Visible focus everywhere; dialogs trap and return focus; text contrast 4.5:1.
-- Initial JavaScript under 250 KB gzipped, not counting the dictionary, which
+- Initial JavaScript under 250 KB gzipped, with the vim plugin loaded only when
+  vim is on, and not counting the dictionary, which
   loads after first paint.
 - One commit per coherent change, subject of 80 characters or less, no body
   beyond attribution. Pull requests target `dev`, 300 words or less, and are
