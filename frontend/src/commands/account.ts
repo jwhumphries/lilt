@@ -7,6 +7,7 @@ export const accountCommands: Command[] = [
   {
     id: 'account.signIn',
     label: 'Sign in',
+    bar: 'pinned',
     when: isSignedOut,
     run: ({nav}) => nav?.open('/login'),
   },

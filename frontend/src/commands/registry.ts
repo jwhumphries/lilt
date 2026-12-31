@@ -125,6 +125,7 @@ export const commands: Command[] = [
   {
     id: 'documents',
     label: 'Documents',
+    bar: 'pinned',
     when: isSignedIn,
     run: ({nav}) => nav?.open('/documents'),
   },
