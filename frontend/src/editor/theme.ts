@@ -117,7 +117,7 @@ export const lyricsTheme = EditorView.theme({
     fontVariantNumeric: 'lining-nums tabular-nums',
   },
   '.cm-counts': {display: 'flex', gap: '10px'},
-  '.cm-word-count': {opacity: '0.7'},
+  '.cm-word-count': {opacity: '0.88'},
   '.cm-syllable-count': {
     position: 'relative',
     minWidth: '1.2em',
