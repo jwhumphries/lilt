@@ -842,6 +842,8 @@ writing (`/`). With none, it says "No documents yet. Press N to start one."
   answers. If it refuses, they are undone and the page says so.
 
 **Account pages** look like Documents, with a way back to writing in the bar.
+Signed out, they are one centred column as wide as a form, a little above the
+middle.
 They are one lazy chunk, fetched when the browser is idle. Each is a plain
 controlled form. Say what went wrong and what to do: one problem at a time, at
 its field, which gets the focus. What was typed stays.
