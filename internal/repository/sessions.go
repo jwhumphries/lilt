@@ -59,11 +59,13 @@ func (r *Repo) DeleteUserSessions(ctx context.Context, userID, keepSessionID uin
 	return nil
 }
 
-// CreateEmailToken stores a token about to be mailed to token.Email.
+// CreateEmailToken stores a token about to be mailed to token.Email. A verify
+// token replaces the user's earlier ones.
 func (r *Repo) CreateEmailToken(ctx context.Context, token model.EmailToken) (model.EmailToken, error) {
-	token.Email = normalizeEmail(token.Email)
-	token.ExpiresAt = token.ExpiresAt.UTC()
-	if err := create(r.db.WithContext(ctx), &token); err != nil {
+	err := r.transaction(ctx, func(tx *gorm.DB) error {
+		return createEmailToken(tx, &token)
+	})
+	if err != nil {
 		return model.EmailToken{}, fmt.Errorf("create email token: %w", err)
 	}
 	return token, nil
@@ -117,6 +119,21 @@ func (r *Repo) PurgeExpired(ctx context.Context) error {
 		return fmt.Errorf("purge expired rows: %w", err)
 	}
 	return nil
+}
+
+func createEmailToken(tx *gorm.DB, token *model.EmailToken) error {
+	token.Email = NormalizeEmail(token.Email)
+	token.ExpiresAt = token.ExpiresAt.UTC()
+	if token.Purpose == model.PurposeVerify {
+		if err := verifyTokens(tx, token.UserID).Delete(&model.EmailToken{}).Error; err != nil {
+			return err
+		}
+	}
+	return create(tx, token)
+}
+
+func verifyTokens(tx *gorm.DB, userID uint) *gorm.DB {
+	return tx.Where("user_id = ? AND purpose = ?", userID, model.PurposeVerify)
 }
 
 func consumeEmailToken(db *gorm.DB, tokenHash string, purpose model.EmailPurpose) (model.EmailToken, error) {

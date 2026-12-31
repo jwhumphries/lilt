@@ -15,7 +15,11 @@ const webAuthnIDBytes = 64
 // UserUpdate holds the profile fields to change; nil leaves a field alone.
 type UserUpdate struct {
 	DisplayName *string
-	Email       *string
+	// Email changes at once and becomes unverified. The current email leaves
+	// it verified and cancels a change that waits for its link.
+	Email *string
+	// VerifyToken changes the email to VerifyToken.Email once it is opened.
+	VerifyToken *model.EmailToken
 }
 
 // CreateUser stores a user who signs in with a password. The email starts
@@ -61,14 +65,14 @@ func (r *Repo) UserByID(ctx context.Context, id uint) (model.User, error) {
 // ErrNotFound.
 func (r *Repo) UserByEmail(ctx context.Context, email string) (model.User, error) {
 	var user model.User
-	if err := r.db.WithContext(ctx).Where("email = ?", normalizeEmail(email)).First(&user).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("email = ?", NormalizeEmail(email)).First(&user).Error; err != nil {
 		return model.User{}, fmt.Errorf("get user by email: %w", mapError(err))
 	}
 	return user, nil
 }
 
-// UpdateUser changes a user's profile. A different email becomes unverified.
-// It returns ErrConflict if the email is taken.
+// UpdateUser changes a user's profile. It returns ErrConflict if the new email
+// is taken, also when the change waits for its link.
 func (r *Repo) UpdateUser(ctx context.Context, id uint, update UserUpdate) (model.User, error) {
 	var user model.User
 	err := r.transaction(ctx, func(tx *gorm.DB) error {
@@ -80,9 +84,20 @@ func (r *Repo) UpdateUser(ctx context.Context, id uint, update UserUpdate) (mode
 			user.DisplayName = *update.DisplayName
 		}
 		if update.Email != nil {
-			if email := normalizeEmail(*update.Email); email != user.Email {
+			stale := verifyTokens(tx, id)
+			if email := NormalizeEmail(*update.Email); email == user.Email {
+				stale = stale.Where("email <> ?", email)
+			} else {
 				user.Email = email
 				user.EmailVerifiedAt = nil
+			}
+			if err := stale.Delete(&model.EmailToken{}).Error; err != nil {
+				return err
+			}
+		}
+		if update.VerifyToken != nil {
+			if err := holdEmail(tx, id, *update.VerifyToken); err != nil {
+				return err
 			}
 		}
 		return mapError(tx.Select("DisplayName", "Email", "EmailVerifiedAt", "UpdatedAt").Updates(&user).Error)
@@ -114,8 +129,10 @@ func (r *Repo) SetPassword(ctx context.Context, userID uint, passwordHash string
 }
 
 // ResetPassword uses up a reset token, sets the password and ends every
-// session. It returns ErrNotFound if the token is not valid or was sent to an
-// address the user no longer has.
+// session. The token proves who owns the email, so if that was unverified,
+// every other way in may be someone else's: they go, and it becomes verified.
+// It returns ErrNotFound if the token is not valid or was sent to an address
+// the user no longer has.
 func (r *Repo) ResetPassword(ctx context.Context, tokenHash, passwordHash string) error {
 	err := r.transaction(ctx, func(tx *gorm.DB) error {
 		token, err := consumeEmailToken(tx, tokenHash, model.PurposeReset)
@@ -129,6 +146,14 @@ func (r *Repo) ResetPassword(ctx context.Context, tokenHash, passwordHash string
 		if user.Email != token.Email {
 			return ErrNotFound
 		}
+		if user.EmailVerifiedAt == nil {
+			if err := deleteLogins(tx, user.ID); err != nil {
+				return err
+			}
+			if err := setVerifiedEmail(tx, user.ID, user.Email); err != nil {
+				return err
+			}
+		}
 		return setPassword(tx, user.ID, passwordHash, 0)
 	})
 	if err != nil {
@@ -137,18 +162,16 @@ func (r *Repo) ResetPassword(ctx context.Context, tokenHash, passwordHash string
 	return nil
 }
 
-// VerifyEmail uses up a verification token and marks the email verified. It
-// returns ErrNotFound if the token is not valid or was sent to an address the
-// user no longer has.
+// VerifyEmail uses up a verification token and makes the address it was sent to
+// the user's verified email. It returns ErrNotFound if the token is not valid,
+// and ErrConflict if someone else has taken the address.
 func (r *Repo) VerifyEmail(ctx context.Context, tokenHash string) error {
 	err := r.transaction(ctx, func(tx *gorm.DB) error {
 		token, err := consumeEmailToken(tx, tokenHash, model.PurposeVerify)
 		if err != nil {
 			return err
 		}
-		return affected(tx.Model(&model.User{}).
-			Where("id = ? AND email = ?", token.UserID, token.Email).
-			Update("email_verified_at", now()))
+		return setVerifiedEmail(tx, token.UserID, token.Email)
 	})
 	if err != nil {
 		return fmt.Errorf("verify email: %w", err)
@@ -159,13 +182,31 @@ func (r *Repo) VerifyEmail(ctx context.Context, tokenHash string) error {
 func newUser(email, displayName string) model.User {
 	webAuthnID := make([]byte, webAuthnIDBytes)
 	_, _ = rand.Read(webAuthnID)
-	return model.User{Email: normalizeEmail(email), DisplayName: displayName, WebAuthnID: webAuthnID}
+	return model.User{Email: NormalizeEmail(email), DisplayName: displayName, WebAuthnID: webAuthnID}
 }
 
 func userByID(db *gorm.DB, id uint) (model.User, error) {
 	var user model.User
 	err := db.Where("id = ?", id).First(&user).Error
 	return user, mapError(err)
+}
+
+func holdEmail(tx *gorm.DB, userID uint, token model.EmailToken) error {
+	token.UserID, token.Purpose = userID, model.PurposeVerify
+	if err := createEmailToken(tx, &token); err != nil {
+		return err
+	}
+	var taken int64
+	err := tx.Model(&model.User{}).Where("email = ? AND id <> ?", token.Email, userID).Count(&taken).Error
+	if err == nil && taken > 0 {
+		return ErrConflict
+	}
+	return err
+}
+
+func setVerifiedEmail(tx *gorm.DB, userID uint, email string) error {
+	return affected(tx.Model(&model.User{}).Where("id = ?", userID).
+		Updates(map[string]any{"email": email, "email_verified_at": now()}))
 }
 
 func setPassword(tx *gorm.DB, userID uint, passwordHash string, keepSessionID uint) error {

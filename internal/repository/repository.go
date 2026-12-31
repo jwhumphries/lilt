@@ -127,7 +127,8 @@ func now() time.Time {
 	return time.Now().UTC()
 }
 
-func normalizeEmail(email string) string {
+// NormalizeEmail is how emails are stored and compared.
+func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 

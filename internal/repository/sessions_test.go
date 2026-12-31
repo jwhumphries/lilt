@@ -71,18 +71,18 @@ func TestConsumeEmailToken(t *testing.T) {
 	repo := testRepo(t)
 	ctx := t.Context()
 	user := seedUser(t, repo, "a@example.com")
-	seedToken(t, repo, user, model.PurposeVerify, "v", time.Hour)
-	seedToken(t, repo, user, model.PurposeVerify, "old", -time.Millisecond)
+	seedToken(t, repo, user, model.PurposeReset, "r", time.Hour)
+	seedToken(t, repo, user, model.PurposeReset, "old", -time.Millisecond)
 
-	_, err := repo.ConsumeEmailToken(ctx, "v", model.PurposeReset)
+	_, err := repo.ConsumeEmailToken(ctx, "r", model.PurposeVerify)
 	wantErr(t, "ConsumeEmailToken for another purpose", err, ErrNotFound)
-	token, err := repo.ConsumeEmailToken(ctx, "v", model.PurposeVerify)
+	token, err := repo.ConsumeEmailToken(ctx, "r", model.PurposeReset)
 	noErr(t, "ConsumeEmailToken", err)
 	if token.UserID != user.ID || token.Email != user.Email || token.UsedAt == nil {
 		t.Errorf("token = %+v, want the user, the email and a use time", token)
 	}
-	for _, hash := range []string{"v", "old", "unknown"} {
-		_, err = repo.ConsumeEmailToken(ctx, hash, model.PurposeVerify)
+	for _, hash := range []string{"r", "old", "unknown"} {
+		_, err = repo.ConsumeEmailToken(ctx, hash, model.PurposeReset)
 		wantErr(t, "ConsumeEmailToken "+hash, err, ErrNotFound)
 	}
 }

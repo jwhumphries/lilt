@@ -153,6 +153,103 @@ func TestResetPassword(t *testing.T) {
 	}
 }
 
+func TestResetPasswordOfAnUnverifiedEmailRemovesOtherLogins(t *testing.T) {
+	repo := testRepo(t)
+	ctx := t.Context()
+	user := seedEverything(t, repo, "victim@example.com")
+	seedEverything(t, repo, "b@example.com")
+	seedToken(t, repo, user, model.PurposeReset, "r", time.Hour)
+
+	noErr(t, "ResetPassword", repo.ResetPassword(ctx, "r", "new"))
+	user, err := repo.UserByID(ctx, user.ID)
+	noErr(t, "UserByID", err)
+	if user.EmailVerifiedAt == nil || user.PasswordHash == nil || *user.PasswordHash != "new" {
+		t.Errorf("user = %+v, want a verified email and the new password", user)
+	}
+	for _, table := range []string{"passkeys", "identities", "sessions", "email_tokens", "ceremonies"} {
+		if n := countRows(t, repo, table); n != 1 {
+			t.Errorf("%s has %d rows, want only the other user's", table, n)
+		}
+	}
+	if n := countRows(t, repo, "documents"); n != 2 {
+		t.Errorf("%d documents, want both kept", n)
+	}
+}
+
+func TestResetPasswordOfAVerifiedEmailKeepsOtherLogins(t *testing.T) {
+	repo := testRepo(t)
+	ctx := t.Context()
+	user := seedUser(t, repo, "a@example.com")
+	seedToken(t, repo, user, model.PurposeVerify, "v", time.Hour)
+	noErr(t, "VerifyEmail", repo.VerifyEmail(ctx, "v"))
+	seedPasskey(t, repo, user.ID, "cred")
+	seedIdentity(t, repo, user.ID, "1")
+	seedSession(t, repo, user.ID, "s", time.Hour)
+	seedToken(t, repo, user, model.PurposeReset, "r", time.Hour)
+
+	noErr(t, "ResetPassword", repo.ResetPassword(ctx, "r", "new"))
+	for table, want := range map[string]int{"passkeys": 1, "identities": 1, "sessions": 0} {
+		if n := countRows(t, repo, table); n != want {
+			t.Errorf("%s has %d rows, want %d", table, n, want)
+		}
+	}
+}
+
+func TestHeldEmailChange(t *testing.T) {
+	repo := testRepo(t)
+	ctx := t.Context()
+	user := seedUser(t, repo, "old@example.com")
+	seedUser(t, repo, "taken@example.com")
+	seedToken(t, repo, user, model.PurposeVerify, "signup", time.Hour)
+	hold := func(hash, email string) error {
+		_, err := repo.UpdateUser(ctx, user.ID, UserUpdate{VerifyToken: &model.EmailToken{
+			TokenHash: hash, Email: email, ExpiresAt: time.Now().Add(time.Hour),
+		}})
+		return err
+	}
+	wantEmail := func(email string, verified bool) {
+		t.Helper()
+		got, err := repo.UserByID(ctx, user.ID)
+		noErr(t, "UserByID", err)
+		if got.Email != email || (got.EmailVerifiedAt != nil) != verified {
+			t.Errorf("user = %+v, want %s, verified %v", got, email, verified)
+		}
+	}
+
+	wantErr(t, "UpdateUser with a taken email", hold("t", "Taken@example.com"), ErrConflict)
+	noErr(t, "UpdateUser", hold("first", "first@example.com"))
+	noErr(t, "UpdateUser", hold("second", "Second@example.com"))
+	wantEmail("old@example.com", false)
+	for _, hash := range []string{"t", "signup", "first"} {
+		wantErr(t, "VerifyEmail "+hash, repo.VerifyEmail(ctx, hash), ErrNotFound)
+	}
+	noErr(t, "VerifyEmail", repo.VerifyEmail(ctx, "second"))
+	wantErr(t, "VerifyEmail again", repo.VerifyEmail(ctx, "second"), ErrNotFound)
+	wantEmail("second@example.com", true)
+
+	noErr(t, "UpdateUser", hold("raced", "raced@example.com"))
+	seedUser(t, repo, "raced@example.com")
+	wantErr(t, "VerifyEmail with an email taken since", repo.VerifyEmail(ctx, "raced"), ErrConflict)
+	wantEmail("second@example.com", true)
+
+	noErr(t, "UpdateUser", hold("undone", "undone@example.com"))
+	current := "second@example.com"
+	_, err := repo.UpdateUser(ctx, user.ID, UserUpdate{Email: &current})
+	noErr(t, "UpdateUser", err)
+	wantErr(t, "VerifyEmail after keeping the email", repo.VerifyEmail(ctx, "undone"), ErrNotFound)
+	wantEmail("second@example.com", true)
+}
+
+func TestKeepingTheEmailKeepsItsVerifyLink(t *testing.T) {
+	repo := testRepo(t)
+	ctx := t.Context()
+	user := seedUser(t, repo, "a@example.com")
+	seedToken(t, repo, user, model.PurposeVerify, "v", time.Hour)
+	_, err := repo.UpdateUser(ctx, user.ID, UserUpdate{Email: &user.Email})
+	noErr(t, "UpdateUser", err)
+	noErr(t, "VerifyEmail", repo.VerifyEmail(ctx, "v"))
+}
+
 func TestEmailedLinksDieWithTheAddress(t *testing.T) {
 	repo := testRepo(t)
 	ctx := t.Context()
