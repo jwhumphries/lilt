@@ -380,7 +380,7 @@ plugin reads keydown before any keymap, so app keys are DOM handlers at
   `GutterMarker`s whose `eq` compares values.
 - **Title.** Enter or Down moves into the text. Up on the first line of the
   text goes to the title. An empty title shows "Untitled".
-- **Limits.** A change that would pass a limit (9.2) is refused whole, paste
+- **Limits.** A change that would pass a limit (5) is refused whole, paste
   included, and the bar says so. Never add part of it.
 
 ### 8.2 Overlays
