@@ -50,8 +50,8 @@ async function openTab(document = server.documents.get(1)!, userId = 1) {
       });
       for (const spy of spies) spy.mockRestore();
     },
-    reopen: (latest: Document) =>
-      openDocumentStore({...options, document: latest}),
+    reopen: (latest: Document, page = {}) =>
+      openDocumentStore({...options, document: latest, ...page}),
     type(content: string) {
       tab.screen = content;
       store.update({...store.text, content});
@@ -470,6 +470,26 @@ describe('leaving and coming back', () => {
     await wait(3000);
     expect(content()).toBe('one two three');
     expect(again.state).toMatchObject({needs: null, progress: 'Saved'});
+  });
+
+  it('tells the page that opened it last, not the one before', async () => {
+    const tab = await openTab();
+    server.user = null;
+    tab.type('one two');
+    await wait(2000);
+    expect(tab.onSignedOut).toHaveBeenCalledOnce();
+    tab.stop();
+
+    const later = {onSaved: vi.fn(), onSignedOut: vi.fn(), onCreated: vi.fn()};
+    const again = tab.reopen(server.documents.get(1)!, later);
+    expect(again).toBe(tab.store);
+    tab.start(again);
+    await wait(0);
+    expect(later.onSignedOut).toHaveBeenCalledOnce();
+    server.user = {id: 1};
+    await wait(30_000);
+    expect(later.onSaved).toHaveBeenCalledOnce();
+    expect(tab.onSignedOut).toHaveBeenCalledOnce();
   });
 
   it('restores unsaved text on a reload and saves it', async () => {

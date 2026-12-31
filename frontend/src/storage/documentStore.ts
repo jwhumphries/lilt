@@ -37,9 +37,13 @@ const messages = {
   copyFailed: 'The copy could not be saved, so nothing was replaced.',
 };
 
-interface DocumentStoreOptions {
+interface DocumentStoreOptions extends PageEvents {
   userId: number;
   document: Document;
+}
+
+/** What the page does about it. They belong to one session. */
+interface PageEvents {
   onSaved: (id: number, saved: SavedText) => void;
   onCreated: (document: Document) => void;
   onSignedOut: () => void;
@@ -48,6 +52,8 @@ interface DocumentStoreOptions {
 export interface DocumentStore extends TextStore {
   kind: 'document';
   readonly unsaved: boolean;
+  /** For a page that opens this store again. */
+  attach: (page: PageEvents) => void;
   /** What the server has now, from a refetch. */
   receive: (document: Document) => void;
   /** In a conflict: saves this text over the other, which becomes a copy. */
@@ -64,7 +70,9 @@ const running = new Map<string, DocumentStore>();
 
 export function openDocumentStore(options: DocumentStoreOptions) {
   const key = storeKey(options.userId, options.document.id);
-  return running.get(key) ?? createDocumentStore(options);
+  const store = running.get(key);
+  store?.attach(options);
+  return store ?? createDocumentStore(options);
 }
 
 /** Whether signing out now would leave text that is not on the server. */
@@ -83,10 +91,9 @@ function storeKey(userId: number, id: number) {
 function createDocumentStore({
   userId,
   document: opened,
-  onSaved,
-  onCreated,
-  onSignedOut,
+  ...options
 }: DocumentStoreOptions): DocumentStore {
+  let page: PageEvents = options;
   const {id} = opened;
   const sharedKey = heldKey(id);
   const strayKey = `${sharedKey}:${randomKey()}`;
@@ -264,7 +271,7 @@ function createDocumentStore({
       sending = false;
       // Another tab may have told us of a later save in the meantime.
       if (saved.revision >= server.revision) rebase(saved);
-      onSaved(id, saved);
+      page.onSaved(id, saved);
     } catch (error) {
       sending = false;
       fail(error, text);
@@ -299,7 +306,7 @@ function createDocumentStore({
     if (isStatus(error, 401)) {
       problem = 'signedOut';
       // Once left, this must not disturb someone who is signing in.
-      if (events) onSignedOut();
+      if (events) page.onSignedOut();
     } else if (error instanceof ApiError && !isPassing(error)) {
       if (sameText(text, current)) refusal = error.message;
       return;
@@ -407,7 +414,7 @@ function createDocumentStore({
       copyFailed = true;
       if (isStatus(error, 401)) {
         problem = 'signedOut';
-        onSignedOut();
+        page.onSignedOut();
       }
       return null;
     } finally {
@@ -420,7 +427,7 @@ function createDocumentStore({
     const theirs = other;
     if (!theirs) return;
     await choose(async () => {
-      onCreated(await createCopy(theirs, copyTitle(theirs.title)));
+      page.onCreated(await createCopy(theirs, copyTitle(theirs.title)));
       if (other !== theirs) return;
       other = null;
       rebase(theirs);
@@ -457,7 +464,7 @@ function createDocumentStore({
       const text = {...moved, title: newTitle(moved.title)};
       copy = {...copy, ...(await saveDocument(copy.id, text, copy.revision))};
     }
-    onCreated(copy);
+    page.onCreated(copy);
     return copy;
   }
 
@@ -598,7 +605,7 @@ function createDocumentStore({
       if (!held) continue;
       try {
         if (!sameText(held, server)) {
-          onCreated(await createCopy(held, copyTitle(held.title)));
+          page.onCreated(await createCopy(held, copyTitle(held.title)));
         }
         const now = readHeld(key, userId);
         if (now && sameText(now, held)) dropHeld(key);
@@ -620,6 +627,9 @@ function createDocumentStore({
       return state;
     },
     start,
+    attach: next => {
+      page = next;
+    },
     update,
     saveNow,
     receive,
