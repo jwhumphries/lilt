@@ -115,8 +115,10 @@ Convention traps in this stack:
 
 A document is a title, a content string and a scratchpad string. Content is
 plain text with `\n` line ends. On load and paste, convert `\r\n` and `\r` to
-`\n`. Limits: title 200 characters, content 200,000 bytes of UTF-8, scratchpad
-100,000 bytes.
+`\n`. A title is one line: each run of line ends in it becomes a space. Limits:
+title 200 characters, content 200,000 bytes of UTF-8, scratchpad 100,000 bytes,
+description 2,000 characters, rhyme scheme 100, tag name 50, `clientKey` 100.
+A character is a Unicode code point. Limits apply after line ends are converted.
 
 A line is one of:
 
@@ -721,7 +723,9 @@ Sign-in, signup, reset and verify share a rate limit of 1 per second with a
 burst of 5 per IP. The content PUT updates `WHERE id = ? AND user_id = ? AND
 revision = ?` and adds one; zero rows means 409 or 404. The server counts words
 and lyric lines with the rules in 5 and 6.1; a shared fixture keeps Go and
-TypeScript in agreement. Over-limit text is 422.
+TypeScript in agreement. Over-limit text is 422, as is a content PUT without
+all four fields. In a PATCH an absent field stays as it is, and a tag's `color`
+of null clears it. Tag names are trimmed and unique in any case.
 
 ### 9.4 Saving
 
