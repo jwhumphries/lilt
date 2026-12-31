@@ -17,7 +17,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: jwhumphries/app-base/.github/workflows/release.yml@76dd65e4cc33b76bc7ce84a2e6b48997f8237abe # v0.6.0
+    uses: jwhumphries/app-base/.github/workflows/release.yml@259e186e5efefcfa5f4512f7b67dc69460965028 # v0.7.0
     with:
       # Set to true after the one-time fly.io setup in app-base docs/deploy-fly.md.
       fly: false
