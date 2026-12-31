@@ -109,8 +109,10 @@ func (r *Repo) ConsumeCeremony(ctx context.Context, tokenHash string) (model.Cer
 	return ceremony, nil
 }
 
+const userDaysKept = 400
+
 // PurgeExpired deletes sessions, email tokens and ceremonies that can no
-// longer be used.
+// longer be used, and old active days.
 func (r *Repo) PurgeExpired(ctx context.Context) error {
 	err := r.transaction(ctx, func(tx *gorm.DB) error {
 		at := now()
@@ -118,6 +120,9 @@ func (r *Repo) PurgeExpired(ctx context.Context) error {
 			return err
 		}
 		if err := tx.Where("expires_at <= ? OR used_at IS NOT NULL", at).Delete(&model.EmailToken{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("day < ?", daysAgo(userDaysKept)).Delete(&model.UserDay{}).Error; err != nil {
 			return err
 		}
 		return deleteExpiredCeremonies(tx)

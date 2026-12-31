@@ -42,6 +42,8 @@ const dsnOptions = "?_txlock=immediate" +
 // Repo provides all database operations.
 type Repo struct {
 	db *gorm.DB
+	// Limits may be changed before the first use.
+	Limits Limits
 }
 
 // Open opens the SQLite database at path, creating it if needed, and migrates
@@ -72,7 +74,7 @@ func Open(path string) (*Repo, error) {
 		_ = sqlDB.Close()
 		return nil, fmt.Errorf("migrate database: %w", err)
 	}
-	return &Repo{db: db}, nil
+	return &Repo{db: db, Limits: DefaultLimits}, nil
 }
 
 // Close releases the database connections.
@@ -105,15 +107,22 @@ func migrate(db *gorm.DB) error {
 			&model.Document{},
 			&model.Tag{},
 			&model.DocumentTag{},
+			&model.SiteDay{},
+			&model.UserDay{},
+			&model.Setting{},
 		); err != nil {
 			return err
 		}
-		for _, index := range []string{
+		for _, statement := range []string{
 			"CREATE INDEX IF NOT EXISTS idx_documents_user_updated ON documents (user_id, updated_at DESC)",
 			"CREATE UNIQUE INDEX IF NOT EXISTS idx_documents_user_client_key ON documents (user_id, client_key) WHERE client_key IS NOT NULL",
 			"CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_user_name ON tags (user_id, lower(name))",
+			"CREATE INDEX IF NOT EXISTS idx_documents_user_size ON documents (user_id, size)",
+			// Documents from before there was a size.
+			`UPDATE documents SET size = octet_length(title) + octet_length(content) + octet_length(scratchpad) + octet_length(description)
+				WHERE size = 0 AND (title <> '' OR content <> '' OR scratchpad <> '' OR description <> '')`,
 		} {
-			if err := tx.Exec(index).Error; err != nil {
+			if err := tx.Exec(statement).Error; err != nil {
 				return err
 			}
 		}
