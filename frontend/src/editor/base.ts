@@ -1,4 +1,9 @@
-import {defaultKeymap, history, historyKeymap} from '@codemirror/commands';
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  redo,
+} from '@codemirror/commands';
 import {Compartment, EditorState} from '@codemirror/state';
 import type {Extension} from '@codemirror/state';
 import {drawSelection, EditorView, keymap, placeholder} from '@codemirror/view';
@@ -32,7 +37,12 @@ export function baseExtensions(options: BaseOptions): Extension {
     drawSelection(),
     EditorView.lineWrapping,
     placeholder(options.placeholder ?? ''),
-    keymap.of([...defaultKeymap, ...historyKeymap]),
+    keymap.of([
+      ...defaultKeymap,
+      ...historyKeymap,
+      // CodeMirror leaves this out on Windows.
+      {key: 'Mod-Shift-z', run: redo, preventDefault: true},
+    ]),
     EditorView.contentAttributes.of({
       'aria-label': options.label,
       spellcheck: 'true',
