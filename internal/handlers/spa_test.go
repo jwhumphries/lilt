@@ -50,6 +50,46 @@ func TestSPA(t *testing.T) {
 	}
 }
 
+func TestSPACompression(t *testing.T) {
+	text := strings.Repeat("console.log('hi')\n", 200)
+	e := echo.New()
+	RegisterSPA(e, fstest.MapFS{
+		"index.html":         {Data: []byte("<html></html>")},
+		"assets/app-1.js":    {Data: []byte(text)},
+		"assets/words-1.gz":  {Data: []byte(text)},
+		"assets/lora.woff2":  {Data: []byte(text)},
+		"assets/short-1.css": {Data: []byte("a{}")},
+	})
+
+	tests := []struct {
+		name   string
+		path   string
+		accept string
+		want   string
+	}{
+		{name: "script", path: "/assets/app-1.js", accept: "gzip, br", want: "gzip"},
+		{name: "client without gzip", path: "/assets/app-1.js"},
+		{name: "dictionary is sent as it is", path: "/assets/words-1.gz", accept: "gzip"},
+		{name: "font", path: "/assets/lora.woff2", accept: "gzip"},
+		{name: "short file", path: "/assets/short-1.css", accept: "gzip"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tt.path, nil)
+			req.Header.Set(echo.HeaderAcceptEncoding, tt.accept)
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, req)
+
+			if got := rec.Header().Get(echo.HeaderContentEncoding); got != tt.want {
+				t.Fatalf("Content-Encoding = %q, want %q", got, tt.want)
+			}
+			if tt.want == "gzip" && rec.Body.Len() >= len(text) {
+				t.Fatalf("body is %d bytes, want fewer than %d", rec.Body.Len(), len(text))
+			}
+		})
+	}
+}
+
 func TestSPAAnswersHead(t *testing.T) {
 	e := echo.New()
 	RegisterSPA(e, fstest.MapFS{"index.html": {Data: []byte("<html></html>")}})

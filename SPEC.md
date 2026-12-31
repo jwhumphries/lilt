@@ -829,9 +829,9 @@ provider before Phase 4 starts.
 - Every feature is tried in a real browser, by keyboard alone and by mouse, in
   both themes, at 1280px and 390px wide.
 - Visible focus everywhere; dialogs trap and return focus; text contrast 4.5:1.
-- Initial JavaScript under 250 KB gzipped, with the vim plugin loaded only when
-  vim is on, and not counting the dictionary, which
-  loads after first paint.
+- Initial JavaScript under 250 KB gzipped, which the server sends gzipped, with
+  the vim plugin loaded only when vim is on, and not counting the dictionary,
+  which loads after first paint.
 - One commit per coherent change, subject of 80 characters or less, no body
   beyond attribution. Pull requests target `dev`, 300 words or less, and are
   pushed through the hook that `task setup` installs, so CI verifies the signed
