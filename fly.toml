@@ -2,10 +2,14 @@
 # workflow, or task deploy:fly DIGEST=...).
 app = "lilt"
 primary_region = "iad"
+# Requests get 10 seconds to finish, then mail in flight gets 15.
+kill_timeout = "30s"
 
 [env]
   LILT_DB_PATH = "/data/lilt.db"
   LILT_LOG_LEVEL = "info"
+  # Password hashes use 64 MB each; collect them before the machine runs out.
+  GOMEMLIMIT = "200MiB"
   LILT_SECURE_COOKIES = "true"
   LILT_BASE_URL = "https://lilt.jwhlabs.dev"
   LILT_CLIENT_IP_HEADER = "Fly-Client-IP"
