@@ -571,7 +571,7 @@ type Provider interface { // Google and GitHub implement it
 ```
 
 plus a thin wrapper over `github.com/go-webauthn/webauthn` v0.18.2. The hash
-limit matters: argon2id's defaults use 64 MB each and the machine has 256 MB.
+limit matters: argon2id's defaults use 64 MB each and the machine has 512 MB.
 BandWidth's `internal/auth` and `internal/mail` are the starting point.
 
 | Provider | How |
