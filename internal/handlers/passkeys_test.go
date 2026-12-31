@@ -311,8 +311,11 @@ func TestRemovePasskeys(t *testing.T) {
 func TestPasskeyLimit(t *testing.T) {
 	app := newAccountApp(t, false)
 	ann, _ := app.signup(t, "ann@lilt.test")
-	for range repository.MaxPasskeys - 1 {
-		app.addPasskey(t, ann, "")
+	for i := range repository.MaxPasskeys - 1 {
+		_, err := app.api.Repo.AddPasskey(t.Context(), model.Passkey{UserID: 1, CredentialID: []byte{byte(i)}, Name: "Key", Data: []byte("{}")})
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 	late := app.beginAdd(t, ann)
 	app.addPasskey(t, ann, "")

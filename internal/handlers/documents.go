@@ -27,20 +27,23 @@ const (
 
 // RegisterDocuments adds the document and tag routes to the /api group.
 func (a *API) RegisterDocuments(g *echo.Group) {
+	// One limit for all changes. Autosave needs far less, also for several
+	// documents that were edited offline.
+	changes := rateLimit(2, 30, userKey, tooManyTries)
 	documents := g.Group("/documents", a.RequireUser)
 	documents.GET("", a.listDocuments)
-	documents.POST("", a.createDocument)
+	documents.POST("", a.createDocument, changes)
 	documents.GET("/:id", a.getDocument)
-	documents.PUT("/:id/content", a.saveDocument)
-	documents.PATCH("/:id", a.patchDocument)
-	documents.DELETE("/:id", a.deleteDocument)
-	documents.POST("/:id/duplicate", a.duplicateDocument)
+	documents.PUT("/:id/content", a.saveDocument, changes)
+	documents.PATCH("/:id", a.patchDocument, changes)
+	documents.DELETE("/:id", a.deleteDocument, changes)
+	documents.POST("/:id/duplicate", a.duplicateDocument, changes)
 
 	tags := g.Group("/tags", a.RequireUser)
 	tags.GET("", a.listTags)
-	tags.POST("", a.createTag)
-	tags.PATCH("/:id", a.updateTag)
-	tags.DELETE("/:id", a.deleteTag)
+	tags.POST("", a.createTag, changes)
+	tags.PATCH("/:id", a.updateTag, changes)
+	tags.DELETE("/:id", a.deleteTag, changes)
 }
 
 func (a *API) listDocuments(c *echo.Context) error {

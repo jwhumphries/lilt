@@ -12,7 +12,7 @@ func TestSignup(t *testing.T) {
 	app := newAccountApp(t, true)
 	rec := app.want(t, http.StatusCreated, http.MethodPost, "/api/auth/signup", nil,
 		object{"email": " Ann@Lilt.test ", "password": "pässword", "displayName": " Ann "})
-	want := `{"id":1,"email":"ann@lilt.test","emailVerified":false,"displayName":"Ann"}`
+	want := `{"id":1,"email":"ann@lilt.test","emailVerified":false,"displayName":"Ann","admin":false}`
 	if got := strings.TrimSpace(rec.Body.String()); got != want {
 		t.Errorf("signup = %s, want %s", got, want)
 	}

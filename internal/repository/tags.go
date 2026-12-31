@@ -36,7 +36,10 @@ func (r *Repo) CreateTag(ctx context.Context, userID uint, name string, color *i
 		if err := checkTagName(tx, tag); err != nil {
 			return err
 		}
-		return create(tx, &tag)
+		if err := create(tx, &tag); err != nil {
+			return err
+		}
+		return r.spend(tx, userID, change{newTag: true})
 	})
 	if err != nil {
 		return model.Tag{}, fmt.Errorf("create tag: %w", err)
@@ -60,7 +63,10 @@ func (r *Repo) UpdateTag(ctx context.Context, userID, id uint, patch TagPatch) (
 		if patch.SetColor {
 			tag.Color = patch.Color
 		}
-		return mapError(tx.Select("Name", "Color").Updates(&tag).Error)
+		if err := tx.Select("Name", "Color").Updates(&tag).Error; err != nil {
+			return mapError(err)
+		}
+		return r.spend(tx, userID, change{})
 	})
 	if err != nil {
 		return model.Tag{}, fmt.Errorf("update tag: %w", err)

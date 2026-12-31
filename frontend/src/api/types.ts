@@ -4,6 +4,7 @@ export interface User {
   email: string;
   emailVerified: boolean;
   displayName: string;
+  admin: boolean;
 }
 
 export interface Features {

@@ -53,8 +53,12 @@ func (r *Repo) CreateDocument(ctx context.Context, userID uint, input NewDocumen
 		doc.Revision = 1
 		doc.WordCount, doc.LineCount = lyrics.Count(input.Content)
 		doc.Tags = []model.Tag{}
+		doc.Size = textSize(input.Title, input.Content, input.Scratchpad)
 		created = true
-		return create(tx, &doc)
+		if err := create(tx, &doc); err != nil {
+			return err
+		}
+		return r.spend(tx, userID, change{newDocument: true, grows: doc.Size > 0, size: doc.Size})
 	})
 	if err != nil {
 		return model.Document{}, false, fmt.Errorf("create document: %w", err)
@@ -97,6 +101,11 @@ func (r *Repo) SaveDocument(ctx context.Context, userID, id uint, text DocumentT
 	words, lines := lyrics.Count(text.Content)
 	var doc model.Document
 	err := r.transaction(ctx, func(tx *gorm.DB) error {
+		before, err := sizeOf(tx, userID, id)
+		if err != nil {
+			return err
+		}
+		size := before.Description + textSize(text.Title, text.Content, text.Scratchpad)
 		saved := affected(tx.Model(&model.Document{}).
 			Where("id = ? AND user_id = ? AND revision = ?", id, userID, text.Revision).
 			Updates(map[string]any{
@@ -105,12 +114,17 @@ func (r *Repo) SaveDocument(ctx context.Context, userID, id uint, text DocumentT
 				"scratchpad": text.Scratchpad,
 				"word_count": words,
 				"line_count": lines,
+				"size":       size,
 				"revision":   gorm.Expr("revision + 1"),
 			}))
 		if saved != nil && !errors.Is(saved, ErrNotFound) {
 			return saved
 		}
-		var err error
+		if saved == nil {
+			if err := r.spend(tx, userID, change{grows: size > before.Size, size: size}); err != nil {
+				return err
+			}
+		}
 		if doc, err = findDocument(tx, userID, "id = ?", id); err != nil {
 			return err
 		}
@@ -130,9 +144,15 @@ func (r *Repo) SaveDocument(ctx context.Context, userID, id uint, text DocumentT
 func (r *Repo) PatchDocument(ctx context.Context, userID, id uint, patch DocumentPatch) (model.Document, error) {
 	var doc model.Document
 	err := r.transaction(ctx, func(tx *gorm.DB) error {
+		before, err := sizeOf(tx, userID, id)
+		if err != nil {
+			return err
+		}
+		size := before.Size
 		changes := map[string]any{}
 		if patch.Description != nil {
-			changes["description"] = *patch.Description
+			size += int64(len(*patch.Description)) - before.Description
+			changes["description"], changes["size"] = *patch.Description, size
 		}
 		if patch.RhymeScheme != nil {
 			changes["rhyme_scheme"] = *patch.RhymeScheme
@@ -151,7 +171,11 @@ func (r *Repo) PatchDocument(ctx context.Context, userID, id uint, patch Documen
 				return err
 			}
 		}
-		var err error
+		if len(changes) > 0 {
+			if err := r.spend(tx, userID, change{grows: size > before.Size, size: size}); err != nil {
+				return err
+			}
+		}
 		doc, err = findDocument(tx, userID, "id = ?", id)
 		return err
 	})
@@ -191,6 +215,7 @@ func (r *Repo) DuplicateDocument(ctx context.Context, userID, id uint) (model.Do
 			Revision:    1,
 			Content:     source.Content,
 			Scratchpad:  source.Scratchpad,
+			Size:        source.Size,
 		}
 		if err := create(tx, &doc); err != nil {
 			return err
@@ -199,12 +224,35 @@ func (r *Repo) DuplicateDocument(ctx context.Context, userID, id uint) (model.Do
 		for i, tag := range source.Tags {
 			tagIDs[i] = tag.ID
 		}
-		return addDocumentTags(tx, doc.ID, tagIDs)
+		if err := addDocumentTags(tx, doc.ID, tagIDs); err != nil {
+			return err
+		}
+		return r.spend(tx, userID, change{newDocument: true, grows: doc.Size > 0, size: doc.Size})
 	})
 	if err != nil {
 		return model.Document{}, fmt.Errorf("duplicate document: %w", err)
 	}
 	return doc, nil
+}
+
+type documentSize struct {
+	Size, Description int64
+}
+
+// sizeOf returns a user's document's sizes, or ErrNotFound.
+func sizeOf(tx *gorm.DB, userID, id uint) (documentSize, error) {
+	var size documentSize
+	err := affected(tx.Model(&model.Document{}).Select("size, octet_length(description) AS description").
+		Where("id = ? AND user_id = ?", id, userID).Scan(&size))
+	return size, err
+}
+
+func textSize(texts ...string) int64 {
+	size := 0
+	for _, text := range texts {
+		size += len(text)
+	}
+	return int64(size)
 }
 
 func findDocument(db *gorm.DB, userID uint, cond string, arg any) (model.Document, error) {

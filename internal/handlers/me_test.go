@@ -17,7 +17,7 @@ func (a accountApp) patchMe(t *testing.T, status int, cookie *http.Cookie, body 
 func TestUpdateName(t *testing.T) {
 	app := newAccountApp(t, true)
 	cookie, _ := app.signup(t, "ann@lilt.test")
-	want := `{"id":1,"email":"ann@lilt.test","emailVerified":false,"displayName":"Grace"}`
+	want := `{"id":1,"email":"ann@lilt.test","emailVerified":false,"displayName":"Grace","admin":false}`
 	if got := app.patchMe(t, http.StatusOK, cookie, object{"displayName": " Grace "}); got != want {
 		t.Errorf("PATCH = %s, want %s", got, want)
 	}
@@ -30,7 +30,7 @@ func TestEmailChangeWaitsForItsLink(t *testing.T) {
 	cookie, token := app.signup(t, "old@lilt.test")
 	app.verify(t, http.StatusNoContent, token)
 
-	kept := `{"id":1,"email":"old@lilt.test","emailVerified":true,"displayName":"Ann"}`
+	kept := `{"id":1,"email":"old@lilt.test","emailVerified":true,"displayName":"Ann","admin":false}`
 	if got := app.patchMe(t, http.StatusOK, cookie, object{"email": "typo@lilt.test"}); got != kept {
 		t.Errorf("PATCH = %s, want %s", got, kept)
 	}
@@ -42,7 +42,7 @@ func TestEmailChangeWaitsForItsLink(t *testing.T) {
 	app.login(t, http.StatusOK, "old@lilt.test", testPassword)
 	app.verify(t, http.StatusNoContent, token)
 	app.login(t, http.StatusUnauthorized, "old@lilt.test", testPassword)
-	changed := `{"id":1,"email":"new@lilt.test","emailVerified":true,"displayName":"Ann"}`
+	changed := `{"id":1,"email":"new@lilt.test","emailVerified":true,"displayName":"Ann","admin":false}`
 	app.wantBody(t, changed, "/api/me", cookie)
 
 	user := app.user(t, "new@lilt.test")
@@ -54,7 +54,7 @@ func TestEmailChangeToATakenAddress(t *testing.T) {
 	app := newAccountApp(t, true)
 	cookie, _ := app.signup(t, "ann@lilt.test")
 	app.signup(t, "bob@lilt.test")
-	unchanged := `{"id":1,"email":"ann@lilt.test","emailVerified":false,"displayName":"Ann"}`
+	unchanged := `{"id":1,"email":"ann@lilt.test","emailVerified":false,"displayName":"Ann","admin":false}`
 	app.patchMe(t, http.StatusConflict, cookie, object{"email": "bob@lilt.test", "displayName": "Grace"})
 	app.wantBody(t, unchanged, "/api/me", cookie)
 
@@ -69,7 +69,7 @@ func TestEmailChangeWithoutMail(t *testing.T) {
 	app := newAccountApp(t, false)
 	cookie, _ := app.signup(t, "old@lilt.test")
 	app.signup(t, "bob@lilt.test")
-	want := `{"id":1,"email":"new@lilt.test","emailVerified":false,"displayName":"Ann"}`
+	want := `{"id":1,"email":"new@lilt.test","emailVerified":false,"displayName":"Ann","admin":false}`
 	if got := app.patchMe(t, http.StatusOK, cookie, object{"email": "new@lilt.test"}); got != want {
 		t.Errorf("PATCH = %s, want %s", got, want)
 	}

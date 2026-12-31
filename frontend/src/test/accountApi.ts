@@ -7,6 +7,7 @@ export const ann: User = {
   email: 'ann@lilt.test',
   emailVerified: true,
   displayName: 'Ann',
+  admin: false,
 };
 
 type Answer = () => Response | Promise<Response>;

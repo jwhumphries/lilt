@@ -23,11 +23,15 @@ type UserUpdate struct {
 }
 
 // CreateUser stores a user who signs in with a password. The email starts
-// unverified. It returns ErrConflict if the email is taken.
+// unverified. It returns ErrConflict if the email is taken and ErrSignupsClosed
+// when no account can be made now.
 func (r *Repo) CreateUser(ctx context.Context, email, displayName, passwordHash string) (model.User, error) {
 	user := newUser(email, displayName)
 	user.PasswordHash = &passwordHash
-	if err := create(r.db.WithContext(ctx), &user); err != nil {
+	err := r.transaction(ctx, func(tx *gorm.DB) error {
+		return r.signUp(tx, &user)
+	})
+	if err != nil {
 		return model.User{}, fmt.Errorf("create user: %w", err)
 	}
 	return user, nil
@@ -35,13 +39,13 @@ func (r *Repo) CreateUser(ctx context.Context, email, displayName, passwordHash 
 
 // CreateUserWithIdentity stores a user who signs in through a provider that
 // has verified identity.Email. It returns ErrConflict if the email or the
-// provider account is taken.
+// provider account is taken and ErrSignupsClosed when no account can be made now.
 func (r *Repo) CreateUserWithIdentity(ctx context.Context, displayName string, identity model.Identity) (model.User, error) {
 	user := newUser(identity.Email, displayName)
 	verifiedAt := now()
 	user.EmailVerifiedAt = &verifiedAt
 	err := r.transaction(ctx, func(tx *gorm.DB) error {
-		if err := create(tx, &user); err != nil {
+		if err := r.signUp(tx, &user); err != nil {
 			return err
 		}
 		return linkIdentity(tx, user.ID, &identity)

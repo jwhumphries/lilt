@@ -10,7 +10,7 @@ import (
 )
 
 func (a *API) getMe(c *echo.Context) error {
-	return c.JSON(http.StatusOK, currentUser(c))
+	return a.sendUser(c, http.StatusOK, currentUser(c))
 }
 
 func (a *API) updateMe(c *echo.Context) error {
@@ -57,7 +57,7 @@ func (a *API) updateMe(c *echo.Context) error {
 			return err
 		}
 	}
-	return c.JSON(http.StatusOK, user)
+	return a.sendUser(c, http.StatusOK, user)
 }
 
 func (a *API) deleteMe(c *echo.Context) error {
