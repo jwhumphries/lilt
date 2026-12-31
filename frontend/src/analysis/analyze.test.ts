@@ -13,15 +13,29 @@ function partialLexicon(...words: string[]) {
 
 describe('analyze', () => {
   it('counts nothing on headings and blank lines, and keeps them unrhymed', () => {
-    const [love, heading, blank, above] = analyze(
-      'my love\n[Love]\n\nabove',
+    const [heading, , , blank] = analyze(
+      '[Love]\nlove\nabove\n\nlove',
       fullLexicon(),
     );
-    expect(love!.rhyme).toEqual({letter: 'A', color: 1});
-    expect(above!.rhyme).toEqual({letter: 'A', color: 1});
     const nothing = {words: [], syllables: 0, approximate: false, rhyme: null};
     expect(heading).toEqual({kind: 'heading', ...nothing});
     expect(blank).toEqual({kind: 'blank', ...nothing});
+  });
+
+  it('starts letters and colours again at each blank line and heading', () => {
+    const rhymes = (content: string) =>
+      analyze(content, fullLexicon()).map(line => line.rhyme);
+    const [a, b] = [
+      {letter: 'A', color: 1},
+      {letter: 'B', color: 2},
+    ];
+    for (const gap of ['', '[Chorus]']) {
+      const lines = ['love', 'moon', 'above', 'tune', gap, 'door', 'shore'];
+      expect(rhymes(lines.join('\n'))).toEqual([a, b, a, b, null, a, a]);
+    }
+    expect(rhymes('love\n\nabove')).toEqual([null, null, null]);
+    // A line with no words is still part of its stanza.
+    expect(rhymes('love\n...\nabove')).toEqual([a, null, a]);
   });
 
   it('marks a line with an unknown word as approximate', () => {

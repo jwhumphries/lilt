@@ -209,7 +209,8 @@ A pronunciation's **rhyme key** is its phonemes from the last vowel with
 stress 1 or 2 to the end, digits removed. With no stressed vowel, start at the
 last vowel.
 
-Take the last word of each lyric line, in document order:
+Each stanza (section 5) is rhymed on its own. Take the last word of each of its
+lyric lines, in order:
 
 1. Its keys are the keys of all its pronunciations. A `guess` or `unknown`
    word's only key is `=` plus the word, so it rhymes only with itself.
@@ -217,10 +218,11 @@ Take the last word of each lyric line, in document order:
    key, and remove that group's other keys. (Otherwise *live* would link
    *give* and *five*.) If not, start a group with all its keys.
 3. Groups with two or more lines get letters A, B, C and so on, by first
-   appearance across the whole document. After Z comes AA. Other lines get no
-   letter.
+   appearance in the stanza. After Z comes AA. Other lines get no letter.
 
-Colours cycle through the six rhyme colours by group number.
+Colours cycle through the six rhyme colours by group number, so letters and
+colours both start again at each stanza. Rhyming across the whole document may
+become an option later.
 
 ### 6.5 Alliteration
 
@@ -273,7 +275,7 @@ function analyze(content: string, lexicon: Lexicon): LineAnalysis[];
 
 Cache per-line results by line text, per lexicon, for lines whose words all
 have an answer. Answers never change once given, so the cache needs no reset.
-Rhyme groups are recomputed for the whole document on each change.
+Rhyme groups are recomputed for every stanza on each change.
 Budget: under 4 ms at the 95th percentile for one edit in a 500-line document.
 
 Before the dictionary is ready the lexicon answers `undefined` for every word,
@@ -342,14 +344,16 @@ gutter holds the word count (dimmer), then the syllable count, right aligned,
 22px from the text. Rhyme letters sit in a right gutter, bold, in their colour.
 The title is a plain input above the text. Counts never move while typing.
 
-**Bottom bar.** Always visible, 2px top rule. Left: the mode name. Then the
-overlay toggles with their keys. Right: Scratchpad, Reorder or Write,
-Commands. In vim, the mode name shows Normal, Insert, Visual, Visual line,
-Visual block or Replace. Below 760px, hide key hints and let the bar scroll
-sideways, with Commands, and in Reorder also Write, pinned at its right. In
-Reorder the overlays give way to a hint: its keys, or "Hold to drag." below
-760px and on a coarse pointer. The mode name is then Reorder, or Moving while
-something is held.
+**Bottom bar.** Always visible, 2px top rule across the window. Its contents
+are centred and at most 1200px wide, or 1320px where the keys are spelled out
+as Alt and Ctrl: room for one row. Left: the mode name. Then the overlay
+toggles with their keys. Right: Scratchpad, Reorder or Write, Commands. In vim,
+the mode name shows Normal, Insert, Visual, Visual line, Visual block or
+Replace. Below 760px, hide key hints and let the bar scroll sideways, with
+Commands, and in Reorder also Write, pinned at its right. In Reorder the
+overlays give way to a hint: its keys, or "Hold to drag." below 760px and on a
+coarse pointer. The mode name is then Reorder, or Moving while something is
+held.
 
 **Motion.** Switching Write and Reorder: view transition, 12px slide and fade,
 200ms. Changing pages: 30px, 350ms. Easing `cubic-bezier(0.4, 0, 0.2, 1)`; the

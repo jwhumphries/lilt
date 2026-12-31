@@ -105,17 +105,25 @@ describe('Reorder', () => {
   });
 
   it('hands out the rhyme letters again while a line is held', async () => {
-    const {editor, press} = open();
+    const {editor, press} = open(
+      '[Verse]\ndoor\ntune\nmoon\nshore\n\n[Chorus]\nlove',
+    );
     let stop = () => {};
     act(() => {
       stop = editor.start();
     });
-    expect(await screen.findByRole('button', {name: 'tune A'})).toBeVisible();
+    expect(await screen.findByRole('button', {name: 'door A'})).toBeVisible();
     await press('{Enter}j');
-    expect(item(/^door/)).toHaveTextContent('doorA');
-    expect(item(/^moon/)).toHaveTextContent('moonB');
+    expect(item(/^tune/)).toHaveTextContent('tuneA');
+    expect(item(/^door/)).toHaveTextContent('doorB');
+
+    // In the next stanza it has nothing to rhyme with.
+    await press('jjj');
+    const letters = () =>
+      [/^tune/, /^moon/, /^shore/, /^door/].map(name => item(name).textContent);
+    expect(letters()).toEqual(['tuneA', 'moonA', 'shore', 'door']);
     await press('{Enter}');
-    expect(item(/^door/)).toHaveTextContent('doorA');
+    expect(letters()).toEqual(['tuneA', 'moonA', 'shore', 'door']);
     stop();
   });
 

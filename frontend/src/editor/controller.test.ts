@@ -93,7 +93,7 @@ describe.each(['mounted', 'not mounted'])('EditorController, %s', where => {
   });
 
   it('keeps values stable between changes and tells subscribers', async () => {
-    const editor = start();
+    const editor = start('so much love\nthe moon\nstars above');
     const listener = vi.fn();
     const unsubscribe = editor.subscribe(listener);
     await vi.waitFor(() => expect(editor.analysis[0]?.syllables).toBe(3));
@@ -102,7 +102,6 @@ describe.each(['mounted', 'not mounted'])('EditorController, %s', where => {
     expect(editor.analysis).toBe(analysis);
     expect(analysis.map(line => line.rhyme?.letter)).toEqual([
       'A',
-      undefined,
       undefined,
       'A',
     ]);

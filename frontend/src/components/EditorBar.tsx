@@ -4,7 +4,7 @@ import {commands, isAvailable} from '../commands/registry';
 import type {Command} from '../commands/registry';
 import {useAppView} from '../commands/useAppView';
 import {useEditorValue} from '../editor/context';
-import {keyHint} from '../editor/keys';
+import {isMac, keyHint} from '../editor/keys';
 import {useSettings} from '../hooks/useSettings';
 import {holdHint, pickHint, touchHint} from '../reorder/hints';
 import {BottomBar} from './BottomBar';
@@ -40,8 +40,14 @@ export function EditorBar({app, scratchpadMode, holding}: EditorBarProps) {
   return (
     <div
       role="presentation"
-      // Room for vim's longest mode name, so the toggles hold still.
-      className={vim ? 'contents [&_.bar-mode]:min-w-[86px]' : 'contents'}
+      className={[
+        'contents',
+        // Room for vim's longest mode name, so the toggles hold still.
+        vim && '[&_.bar-mode]:min-w-[86px]',
+        isMac() && '[--bar-width:1200px]',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       onMouseDown={keepFocus}
     >
       <BottomBar

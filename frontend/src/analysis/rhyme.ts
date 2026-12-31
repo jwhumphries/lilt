@@ -19,8 +19,29 @@ interface Group {
   rhyme: LineAnalysis['rhyme'];
 }
 
-/** Takes each line's rhyme keys, or null for a line that cannot rhyme. */
-export function rhymeLines(
+/** A lyric line's rhyme keys, or null keys when it cannot rhyme. */
+interface RhymeLine {
+  keys: string[] | null;
+}
+
+/** Letters start again after each null, a line that is not a lyric. */
+export function rhymeStanzas(
+  lines: Array<RhymeLine | null>,
+): Array<LineAnalysis['rhyme']> {
+  const rhymes: Array<LineAnalysis['rhyme']> = [];
+  let stanza: Array<string[] | null> = [];
+  for (const line of lines) {
+    if (line) {
+      stanza.push(line.keys);
+      continue;
+    }
+    rhymes.push(...rhymeStanza(stanza), null);
+    stanza = [];
+  }
+  return [...rhymes, ...rhymeStanza(stanza)];
+}
+
+function rhymeStanza(
   lines: Array<string[] | null>,
 ): Array<LineAnalysis['rhyme']> {
   const byKey = new Map<string, Group>();

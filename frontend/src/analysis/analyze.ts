@@ -1,6 +1,6 @@
 import {FUNCTION_WORDS} from './functionWords';
 import {isVowel} from './phones';
-import {rhymeKeys, rhymeLines} from './rhyme';
+import {rhymeKeys, rhymeStanzas} from './rhyme';
 import {headingText} from './stanzas';
 import {readIambic, syllableCosts} from './stress';
 import type {Lexicon, LineAnalysis, Pronunciation, WordAnalysis} from './types';
@@ -90,6 +90,8 @@ export function analyze(content: string, lexicon: Lexicon): LineAnalysis[] {
   });
   caches.set(lexicon, cache);
 
-  const rhymes = rhymeLines(lines.map(({keys}) => keys));
+  const rhymes = rhymeStanzas(
+    lines.map(({line, keys}) => (line.kind === 'lyric' ? {keys} : null)),
+  );
   return lines.map(({line}, i) => ({...line, rhyme: rhymes[i] ?? null}));
 }
