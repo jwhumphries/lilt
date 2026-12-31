@@ -25,7 +25,7 @@ import {
   toEdit,
 } from './moves';
 import type {Arrangement, Spot, TextEdit} from './moves';
-import {reletter, toRows} from './rows';
+import {rhymeAgain, toRows} from './rows';
 
 /**
  * What is held is only a pair of places in `content`, and stops counting when
@@ -74,8 +74,13 @@ export function useReorder({onLeave, onSendLine}: ReorderOptions) {
   if (hold !== held) setHold(null);
   if (naming !== named) setNaming(null);
   const groups = useMemo(
-    () => (held ? reletter(move(rows, held.from, held.to)) : rows),
-    [rows, held],
+    () =>
+      held
+        ? rhymeAgain(move(rows, held.from, held.to), text =>
+            editor.analyze(text),
+          )
+        : rows,
+    [rows, held, editor],
   );
   const cursor = useMemo(
     () => spotAt(stanzas, cursorLine),

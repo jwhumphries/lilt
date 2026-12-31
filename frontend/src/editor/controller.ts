@@ -2,6 +2,7 @@ import {isolateHistory, redo, undo} from '@codemirror/commands';
 import {EditorSelection, EditorState, Transaction} from '@codemirror/state';
 import type {Extension, TransactionSpec} from '@codemirror/state';
 import {EditorView} from '@codemirror/view';
+import {analyze} from '../analysis';
 import type {Lexicon, LineAnalysis} from '../analysis';
 import type {Command} from '../commands/registry';
 import {createDictionary} from '../dictionary/client';
@@ -207,6 +208,11 @@ export class EditorController {
   /** One entry per line of `content`. */
   get analysis(): LineAnalysis[] {
     return this.state.field(analysisField);
+  }
+
+  /** What `analysis` would be for other text, such as a move not made yet. */
+  analyze(content: string): LineAnalysis[] {
+    return analyze(content, this.state.field(lexiconField));
   }
 
   /** Zero-based, like `Stanza.from` and the index in `analysis`. */
