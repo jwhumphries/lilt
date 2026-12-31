@@ -1,50 +1,47 @@
+# task dev: Vite on http://localhost:8080 proxies /api and /healthz to the Go
+# server, which air rebuilds on every .go change.
+name: lilt
+
 services:
-  db:
-    image: postgres:17-alpine
+  app:
+    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:1dad18b491c9dc9fdc39a33345bef6d7dcfbf0b16a2fbf1f46c9934796a3d5a4
+    working_dir: /app
+    command: air -c .air.toml
     environment:
-      POSTGRES_USER: lilt
-      POSTGRES_PASSWORD: lilt
+      LILT_DB_PATH: /data/lilt.db
+      LILT_LOG_LEVEL: debug
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - .:/app
+      - go-mod:/cache/go-mod
+      - go-build:/cache/go-build
+      - data:/data
+    expose:
+      - "8080"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U lilt -d postgres"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
       interval: 5s
-      timeout: 5s
-      retries: 5
+      start_period: 10m
+      start_interval: 2s
 
-  api:
-    build:
-      context: ./api
-      dockerfile: Dockerfile.dev
+  vite:
+    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:1dad18b491c9dc9fdc39a33345bef6d7dcfbf0b16a2fbf1f46c9934796a3d5a4
+    working_dir: /app/frontend
+    command: sh -c "bun install --frozen-lockfile && exec bun --bun vite"
     volumes:
-      - ./api:/app
-      - bundle_cache:/usr/local/bundle
+      - .:/app
+      - bun-cache:/cache/bun
+      - node-modules:/app/frontend/node_modules
     ports:
-      - "3000:3000"
-    environment:
-      DB_HOST: db
-      DB_USER: lilt
-      DB_PASSWORD: lilt
-      RAILS_ENV: development
-    depends_on:
-      db:
-        condition: service_healthy
-
-  client:
-    build:
-      context: ./client
-      dockerfile: Dockerfile.dev
-    volumes:
-      - ./client:/app
-      - client_node_modules:/app/node_modules
-    ports:
-      - "5173:5173"
-    environment:
-      API_TARGET: http://api:3000
-    depends_on:
-      - api
+      - "8080:5173"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5173/"]
+      interval: 5s
+      start_period: 10m
+      start_interval: 2s
 
 volumes:
-  postgres_data:
-  bundle_cache:
-  client_node_modules:
+  go-mod:
+  go-build:
+  bun-cache:
+  node-modules:
+  data:

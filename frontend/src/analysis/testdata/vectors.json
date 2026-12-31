@@ -1,0 +1,577 @@
+{
+  "words": [
+    {
+      "word": "the",
+      "source": "dict",
+      "syllables": 1,
+      "phones": "DH AH0"
+    },
+    {
+      "word": "i",
+      "source": "dict",
+      "syllables": 1,
+      "phones": "AY1"
+    },
+    {
+      "word": "love",
+      "source": "dict",
+      "syllables": 1,
+      "phones": "L AH1 V"
+    },
+    {
+      "word": "yellow",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "Y EH1 L OW0"
+    },
+    {
+      "word": "ghosted",
+      "source": "derived",
+      "syllables": 2,
+      "phones": "G OW1 S T IH0 D"
+    },
+    {
+      "word": "lovin'",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "L OW1 V IH0 N"
+    },
+    {
+      "word": "runnin'",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "R AH1 N IH0 N"
+    },
+    {
+      "word": "'cause",
+      "source": "dict",
+      "syllables": 1,
+      "phones": "K AH0 Z"
+    },
+    {
+      "word": "café",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "K AH0 F EY1"
+    },
+    {
+      "word": "fire",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "F AY1 ER0"
+    },
+    {
+      "word": "hour",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "AW1 ER0"
+    },
+    {
+      "word": "poem",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "P OW1 AH0 M"
+    },
+    {
+      "word": "every",
+      "source": "dict",
+      "syllables": 3,
+      "phones": "EH1 V ER0 IY0"
+    },
+    {
+      "word": "selfie",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "S EH1 L F IY2"
+    },
+    {
+      "word": "vibing",
+      "source": "derived",
+      "syllables": 2,
+      "phones": "V AY1 B IH0 NG"
+    },
+    {
+      "word": "yeeted",
+      "source": "guess",
+      "syllables": 2,
+      "phones": ""
+    },
+    {
+      "word": "bougie",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "B UW1 ZH IY2"
+    },
+    {
+      "word": "tiktok",
+      "source": "guess",
+      "syllables": 2,
+      "phones": ""
+    },
+    {
+      "word": "skrrt",
+      "source": "guess",
+      "syllables": 1,
+      "phones": ""
+    },
+    {
+      "word": "neighbour's",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "N EY1 B ER0 Z"
+    },
+    {
+      "word": "streetlights",
+      "source": "guess",
+      "syllables": 2,
+      "phones": ""
+    },
+    {
+      "word": "moonlit",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "M UW1 N L IH2 T"
+    },
+    {
+      "word": "rhythm",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "R IH1 DH AH0 M"
+    },
+    {
+      "word": "stopped",
+      "source": "dict",
+      "syllables": 1,
+      "phones": "S T AA1 P T"
+    },
+    {
+      "word": "cities’",
+      "source": "dict",
+      "syllables": 2,
+      "phones": "S IH1 T IY0 Z"
+    },
+    {
+      "word": "7",
+      "source": "derived",
+      "syllables": 2,
+      "phones": "S EH1 V AH0 N"
+    },
+    {
+      "word": "24",
+      "source": "derived",
+      "syllables": 3,
+      "phones": "T W EH1 N T IY0 F AO1 R"
+    },
+    {
+      "word": "100",
+      "source": "derived",
+      "syllables": 3,
+      "phones": "W AH1 N HH AH1 N D R AH0 D"
+    },
+    {
+      "word": "1905",
+      "source": "derived",
+      "syllables": 4,
+      "phones": "N AY1 N T IY1 N OW1 F AY1 V"
+    },
+    {
+      "word": "1999",
+      "source": "derived",
+      "syllables": 5,
+      "phones": "N AY1 N T IY1 N N AY1 N T IY0 N AY1 N"
+    },
+    {
+      "word": "2026",
+      "source": "derived",
+      "syllables": 6,
+      "phones": "T UW1 TH AW1 Z AH0 N D T W EH1 N T IY0 S IH1 K S"
+    },
+    {
+      "word": "12345",
+      "source": "unknown",
+      "syllables": null,
+      "phones": ""
+    },
+    {
+      "word": "1st",
+      "source": "unknown",
+      "syllables": null,
+      "phones": ""
+    }
+  ],
+  "lines": [
+    {
+      "text": "The porch light hums a yellow tune",
+      "words": ["the", "porch", "light", "hums", "a", "yellow", "tune"],
+      "syllables": 8,
+      "iambic": "w S w S w S w S",
+      "alliteration": [],
+      "meter": ["iambic", "tetrameter"]
+    },
+    {
+      "text": "Your coat still hanging by the door",
+      "words": ["your", "coat", "still", "hanging", "by", "the", "door"],
+      "syllables": 8,
+      "iambic": "w S w S w S w S",
+      "alliteration": [],
+      "meter": ["iambic", "tetrameter"]
+    },
+    {
+      "text": "I wrote your name across the moon",
+      "words": ["i", "wrote", "your", "name", "across", "the", "moon"],
+      "syllables": 8,
+      "iambic": "w S w S w S w S",
+      "alliteration": [],
+      "meter": ["iambic", "tetrameter"]
+    },
+    {
+      "text": "And watched it fade along the shore",
+      "words": ["and", "watched", "it", "fade", "along", "the", "shore"],
+      "syllables": 8,
+      "iambic": "w S w S w S w S",
+      "alliteration": [],
+      "meter": ["iambic", "tetrameter"]
+    },
+    {
+      "text": "So stay a little longer, love",
+      "words": ["so", "stay", "a", "little", "longer", "love"],
+      "syllables": 8,
+      "iambic": "w S w S w S w S",
+      "alliteration": ["little", "longer", "love"],
+      "meter": ["iambic", "tetrameter"]
+    },
+    {
+      "text": "The night is not as cold as it seems",
+      "words": ["the", "night", "is", "not", "as", "cold", "as", "it", "seems"],
+      "syllables": 9,
+      "iambic": "w S w S w S w w! S",
+      "alliteration": [],
+      "meter": ["anapestic", "trimeter"]
+    },
+    {
+      "text": "And I'll keep singing just above",
+      "words": ["and", "i'll", "keep", "singing", "just", "above"],
+      "syllables": 8,
+      "iambic": "w S w S w S w S",
+      "alliteration": [],
+      "meter": ["iambic", "tetrameter"]
+    },
+    {
+      "text": "The quiet edges of your dreams",
+      "words": ["the", "quiet", "edges", "of", "your", "dreams"],
+      "syllables": 8,
+      "iambic": "w S w S w S w S",
+      "alliteration": [],
+      "meter": ["iambic", "tetrameter"]
+    },
+    {
+      "text": "Shall I compare thee to a summer's day?",
+      "words": ["shall", "i", "compare", "thee", "to", "a", "summer's", "day"],
+      "syllables": 10,
+      "iambic": "w S w S w S w S w S",
+      "alliteration": [],
+      "meter": ["iambic", "pentameter"]
+    },
+    {
+      "text": "But, soft! what light through yonder window breaks?",
+      "words": [
+        "but",
+        "soft",
+        "what",
+        "light",
+        "through",
+        "yonder",
+        "window",
+        "breaks"
+      ],
+      "syllables": 10,
+      "iambic": "w S w S w S w S w S",
+      "alliteration": [],
+      "meter": ["iambic", "pentameter"]
+    },
+    {
+      "text": "Tyger Tyger, burning bright,",
+      "words": ["tyger", "tyger", "burning", "bright"],
+      "syllables": 7,
+      "iambic": "S! w S w S w S",
+      "alliteration": ["tyger", "tyger", "burning", "bright"],
+      "meter": ["trochaic", "tetrameter"]
+    },
+    {
+      "text": "Once upon a midnight dreary, while I pondered, weak and weary",
+      "words": [
+        "once",
+        "upon",
+        "a",
+        "midnight",
+        "dreary",
+        "while",
+        "i",
+        "pondered",
+        "weak",
+        "and",
+        "weary"
+      ],
+      "syllables": 16,
+      "iambic": "S! w S w S w S w S w S w S w S w",
+      "alliteration": ["once", "weak", "weary"],
+      "meter": ["trochaic", "octameter"]
+    },
+    {
+      "text": "'Twas the night before Christmas, when all through the house",
+      "words": [
+        "'twas",
+        "the",
+        "night",
+        "before",
+        "christmas",
+        "when",
+        "all",
+        "through",
+        "the",
+        "house"
+      ],
+      "syllables": 12,
+      "iambic": "S! w S w S S! w S w S w S",
+      "alliteration": [],
+      "meter": ["anapestic", "tetrameter"]
+    },
+    {
+      "text": "Because I could not stop for Death",
+      "words": ["because", "i", "could", "not", "stop", "for", "death"],
+      "syllables": 8,
+      "iambic": "w S w S w S w S",
+      "alliteration": [],
+      "meter": ["iambic", "tetrameter"]
+    },
+    {
+      "text": "To be, or not to be, that is the question",
+      "words": [
+        "to",
+        "be",
+        "or",
+        "not",
+        "to",
+        "be",
+        "that",
+        "is",
+        "the",
+        "question"
+      ],
+      "syllables": 11,
+      "iambic": "w S w S w S w S w S w",
+      "alliteration": [],
+      "meter": ["dactylic", "tetrameter"]
+    },
+    {
+      "text": "And the sheen of their spears was like stars on the sea",
+      "words": [
+        "and",
+        "the",
+        "sheen",
+        "of",
+        "their",
+        "spears",
+        "was",
+        "like",
+        "stars",
+        "on",
+        "the",
+        "sea"
+      ],
+      "syllables": 12,
+      "iambic": "w S w S w S w S w S w S",
+      "alliteration": ["spears", "stars", "sea"],
+      "meter": ["anapestic", "tetrameter"]
+    },
+    {
+      "text": "Picture yourself in a boat on a river",
+      "words": ["picture", "yourself", "in", "a", "boat", "on", "a", "river"],
+      "syllables": 11,
+      "iambic": "S! w w! S w S w S w S w",
+      "alliteration": [],
+      "meter": ["dactylic", "tetrameter"]
+    },
+    {
+      "text": "Peter Piper picked a peck",
+      "words": ["peter", "piper", "picked", "a", "peck"],
+      "syllables": 7,
+      "iambic": "S! w S w S w S",
+      "alliteration": ["peter", "piper", "picked", "peck"],
+      "meter": ["trochaic", "tetrameter"]
+    },
+    {
+      "text": "heart-broken, half-awake",
+      "words": ["heart", "broken", "half", "awake"],
+      "syllables": 6,
+      "iambic": "w S w S w S",
+      "alliteration": ["heart", "half"],
+      "meter": ["iambic", "trimeter"]
+    },
+    {
+      "text": "Yeah",
+      "words": ["yeah"],
+      "syllables": 1,
+      "iambic": "S!",
+      "alliteration": [],
+      "meter": null
+    },
+    {
+      "text": "",
+      "words": [],
+      "syllables": 0,
+      "iambic": "",
+      "alliteration": [],
+      "meter": null
+    },
+    {
+      "text": "   ",
+      "words": [],
+      "syllables": 0,
+      "iambic": "",
+      "alliteration": [],
+      "meter": null
+    }
+  ],
+  "schemes": [
+    {
+      "lines": [
+        "The porch light hums a yellow tune",
+        "Your coat still hanging by the door",
+        "I wrote your name across the moon",
+        "And watched it fade along the shore",
+        "",
+        "So stay a little longer, love",
+        "The night is not as cold as it seems",
+        "And I'll keep singing just above",
+        "The quiet edges of your dreams"
+      ],
+      "letters": "ABAB-ABAB"
+    },
+    {
+      "lines": ["time", "sometime", "bedtime", "heartbreak", "lake"],
+      "letters": "AAABB"
+    },
+    {
+      "lines": ["live", "give", "five"],
+      "letters": "AA-"
+    },
+    {
+      "lines": ["yellow", "mellow", "orange"],
+      "letters": "AA-"
+    },
+    {
+      "lines": ["love", "my love", "above"],
+      "letters": "AAA"
+    },
+    {
+      "lines": ["skrrt", "skrrt", "melody", "me"],
+      "letters": "AA--"
+    },
+    {
+      "lines": [
+        "love",
+        "moon",
+        "above",
+        "tune",
+        "",
+        "door",
+        "love",
+        "shore",
+        "dove"
+      ],
+      "letters": "ABAB-ABAB"
+    },
+    {
+      "lines": ["love", "...", "above", "[Chorus]", "moon", "love", "tune"],
+      "letters": "A-A-A-A"
+    }
+  ],
+  "slant": [
+    {
+      "a": "time",
+      "b": "mine",
+      "match": true
+    },
+    {
+      "a": "love",
+      "b": "enough",
+      "match": true
+    },
+    {
+      "a": "home",
+      "b": "alone",
+      "match": true
+    },
+    {
+      "a": "melody",
+      "b": "me",
+      "match": true
+    },
+    {
+      "a": "road",
+      "b": "rope",
+      "match": true
+    },
+    {
+      "a": "rain",
+      "b": "days",
+      "match": false
+    },
+    {
+      "a": "heart",
+      "b": "dark",
+      "match": true
+    },
+    {
+      "a": "day",
+      "b": "days",
+      "match": true
+    },
+    {
+      "a": "cold",
+      "b": "road",
+      "match": false
+    },
+    {
+      "a": "night",
+      "b": "light",
+      "match": true
+    },
+    {
+      "a": "love",
+      "b": "move",
+      "match": false
+    },
+    {
+      "a": "cat",
+      "b": "dog",
+      "match": false
+    },
+    {
+      "a": "time",
+      "b": "tune",
+      "match": false
+    },
+    {
+      "a": "orange",
+      "b": "door",
+      "match": false
+    },
+    {
+      "a": "running",
+      "b": "coming",
+      "match": true
+    },
+    {
+      "a": "table",
+      "b": "paper",
+      "match": false
+    },
+    {
+      "a": "fire",
+      "b": "higher",
+      "match": true
+    }
+  ]
+}

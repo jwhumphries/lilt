@@ -1,16 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "github>jwhumphries/renovate-config"
-  ],
-  "baseBranches": ["main"],
-  "ignorePaths": [".dagger/**"],
-  "platformAutomerge": true,
-  "packageRules": [
-    {
-      "description": "Automerge minor changes",
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "automerge": true
-    }
+    "github>jwhumphries/renovate-config:grouped",
+    "github>jwhumphries/renovate-config:dagger",
+    "github>jwhumphries/renovate-config:go"
   ]
 }

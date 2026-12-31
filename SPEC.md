@@ -1,366 +1,886 @@
-# Lilt — Project Specification
+# Lilt: project specification
 
-## Overview
+Lilt is a fast, plain editor for lyrics and poems. You type; syllables count
+themselves and rhymes light up. Nothing else gets in the way.
 
-A smart, web-based text editor designed specifically for writing lyrics and poetry. The app provides a clean, distraction-free writing environment with a powerful analysis layer that surfaces phonetic and structural information about the text in real time. Built as a Rails API backend with a React frontend.
+This document is written so that an agent can take one task from section 13
+and build it without further research. Where it names a value, use that value.
+Items marked **(call)** were decided while writing, not by the owner; they can
+change without redesign.
 
----
-
-## Tech Stack
-
-| Layer | Technology |
+| Read this | For |
 |---|---|
-| Backend | Ruby on Rails (API mode) |
-| Frontend | React (SPA) |
-| Database | PostgreSQL |
-| Authentication | Devise + OmniAuth (Google, GitHub) |
-| Auth tokens | JWT |
-| Drag and drop | dnd-kit |
-| Word phonetics | CMU Pronouncing Dictionary / Datamuse API |
-| Rhyme detection | Datamuse API |
-| Deployment target | Fly.io preferred |
+| `docs/design/mockup.html` | the approved look and the Reorder keys. Open it in a browser. Where it and this document differ, this document wins |
+| `docs/reference/analysis.py` | the tested reference for every analysis rule |
+| `docs/reference/vectors.json` | expected results; the TypeScript tests load this file |
+| [app-base docs](https://github.com/jwhumphries/app-base/tree/main/docs) (`~/code/git/app-base/docs`) | stack, conventions, CI, deploys. `conventions.md` is binding |
 
----
+## 1. Why, and what must stay true
 
-## Editor Modes
+Other editors are full of fluff. The first Lilt (Rails, in git history) became
+clunky: Enter waited for a server round trip before the cursor moved, and each
+line was its own text box, so the arrow keys, selection and undo stopped at
+line edges.
 
-The editor has three distinct modes. Only one mode is active at a time, toggled via a mode switcher in the UI.
+Rules that win when features compete:
 
-### Write Mode
-- Clean, distraction-free text editor
-- The **line** is the atomic unit of the editor (each line is its own discrete element/component)
-- Plain text only — no rich text formatting
-- Scratchpad sidebar for parking alternate lines or ideas without losing them
-- Auto-save with debounce (saves a few seconds after the user stops typing)
+1. **Typing never waits.** No keystroke waits on the network, a worker or
+   storage. Analysis of a keystroke finishes in the same frame.
+2. **Every action has a key.** A feature that needs the mouse is not finished.
+   The mouse must work just as smoothly.
+3. **The document is one text.** Selection, undo and cursor movement cross
+   lines and stanzas freely.
+4. **No fluff.** No text formatting, onboarding, badges or popups. Rhyme is
+   nearly the only colour on the page.
 
-### Reorder Mode
-- Lines are displayed as visually distinct draggable blocks
-- Drag and drop to reorder lines within a stanza (via dnd-kit)
-- Drag and drop to reorder entire stanzas within a document
-- Drag a line across stanza boundaries to move it to a different stanza
-- Toggling back to Write mode preserves the new order
+**Non-goals:** rich text, collaboration, public sharing, usernames, native
+apps, offline accounts, languages other than English.
 
-### Analyze Mode
-- A toggle panel allows the user to enable/disable individual overlays independently
-- Syllable counts per word displayed **below** each word inline
-- Syllable count per line displayed in the line gutter
-- Word count per line displayed in the line gutter
-- Rhyme detection on line-ending words (via Datamuse API)
-- Rhyme scheme display — color-coded by rhyme group (e.g. AABB, ABAB)
-- Alliteration highlighting — words in a line sharing the same starting phoneme are highlighted
+**Failure looks like:** visible lag while typing; a vim user reaching for the
+mouse; losing any text.
 
----
+## 2. Phases
 
-## Feature List
+| Phase | Result |
+|---|---|
+| 1 | The full editor with every overlay, vim, Reorder, scratchpad and commands. No login. One draft, kept in the browser |
+| 2 | Accounts (Google, GitHub, email and password, passkeys), saved documents, tags, Documents page, backups |
+| 3 | Meter names, slant rhyme, target rhyme schemes, line notes, folders, export |
+| 4 | AI suggestions, checked by the local analysis |
 
-### MVP
+Writing without an account keeps working in every phase.
 
-**Authentication**
-- Email/password registration and login via Devise
-- OAuth login via Google and GitHub via OmniAuth
-- JWT tokens for SPA session persistence
-- Basic account settings (update email, display name, username, password)
-- Account deletion
+## 3. Approaches considered
 
-**Document Management**
-- Create, read, update, delete documents
-- Document title (editable), optional description
-- Optional user-defined rhyme scheme field (e.g. "ABAB") for the document
-- Auto-save (debounced)
-- Document dashboard listing all user documents with title, tag(s), word count, line count, last updated
-- Tag documents with user-defined tags (many-to-many)
+| Approach | Trade-off | Verdict |
+|---|---|---|
+| **CodeMirror 6, documents as plain text** | Maintained vim plugin, undo, fast on long text. Lines have no permanent IDs, so line notes must be anchored by position and text | **Chosen by the owner** |
+| Lexical, lines as objects | Closer to the first draft of this spec, but vim would be ours to write | Rejected |
+| Hand-built text boxes | Full control; repeats the first version's problems | Rejected |
 
-**Stanzas**
-- Stanzas are first-class objects, not just visual separators
-- Each stanza has an optional title (e.g. "Verse 1", "Chorus", "Bridge")
-- Stanzas have an explicit position order within a document
-- Create, rename, delete, reorder stanzas
-- Duplicate a stanza (copies all lines, inserts immediately after original)
+Also decided: pronunciations ship with the app instead of Datamuse plus a
+`words` table; SQLite on one machine; app-base's `spa` flavor.
 
-**Lines**
-- Each line belongs to a stanza and has an explicit position
-- Create, edit, delete, reorder lines within a stanza
-- Move a line from one stanza to another
+Checked in a throwaway page on 2026-12-30 (CodeMirror view 6.44.5, vim 6.4.0,
+Chrome): `dap`, `{`, `}` and `u` act on stanzas; gutters work on both sides;
+word marks can carry counts and dots; a full redraw of all marks in a 500-line
+document costs 0.65 ms per keystroke; the dictionary unzips and indexes in
+about 45 ms.
 
-**Word Cache**
-- Global `words` table acting as a read-through cache for phonetic data
-- On cache miss: call Datamuse/CMU API, store result, return data
-- On cache hit: return stored data directly (fast local DB lookup)
-- Cache stores: syllable count, stress pattern, phonemes
-- `cached_at` timestamp allows stale entries to be refreshed
+## 4. Stack and layout
 
-**Analysis — MVP Overlays**
-- Syllable count per word (inline, below each word)
-- Syllable count per line (gutter)
-- Word count per line (gutter)
-- Rhyme detection on line endings
-- Rhyme scheme display (color-coded, auto-detected)
-- Alliteration highlighting
+Scaffold from app-base's `spa` flavor with `task new`. Versions come from the
+template. Added packages, pinned exactly:
 
----
+| Package | Version | Phase |
+|---|---|---|
+| `@codemirror/state` | 6.7.6 | 1 |
+| `@codemirror/view` | 6.44.5 | 1 |
+| `@codemirror/commands` | 6.11.2 | 1 |
+| `@codemirror/language` | 6.13.1 | 1 (peer of vim) |
+| `@codemirror/search` | 6.7.3 | 1 (peer of vim) |
+| `@replit/codemirror-vim` | 6.4.0 | 1 |
+| `@dnd-kit/core` / `@dnd-kit/sortable` | 6.3.1 / 10.0.0 | 1 |
+| `@fontsource-variable/fraunces` / `lora` | 6.0.3 / 6.0.2 | 1 |
+| `@simplewebauthn/browser` | 14.2.0 | 2 |
+
+Do not add the `codemirror` bundle, a state library, `motion` or `animate.css`.
+
+```
+frontend/src/
+  analysis/        pure functions; no React, DOM or CodeMirror imports
+  dictionary/      client.ts
+  editor/          CodeMirror extensions and EditorPane.tsx
+  reorder/         ReorderPane.tsx, moves.ts
+  commands/        registry.ts, CommandPalette.tsx, keys.ts
+  storage/         draft.ts, settings.ts
+  components/      BottomBar, Scratchpad, Layout, ErrorBoundary
+  pages/           EditorPage; Phase 2 adds the account and document pages
+  api/             fetch client and TanStack Query hooks
+  assets/cmudict.txt.gz
+```
+
+Convention traps in this stack:
+
+- `fetch` is allowed only in `src/api/`. The dictionary fetch lives in
+  `src/api/dictionary.ts` and `dictionary/client.ts` imports it.
+- No default exports; `interface` for object shapes; no enums.
+- React Router wraps navigation in `startTransition`, which breaks view
+  transitions. Use `<BrowserRouter useTransitions={false}>` with `flushSync`.
+- happy-dom has no layout. Test analysis and `EditorState` logic directly;
+  test views only for things that need no measurement.
+- bun runs only in containers. Use `task check`, `task lint`, `task test`.
+
+## 5. The document format
+
+A document is a title, a content string and a scratchpad string. Content is
+plain text with `\n` line ends. On load and paste, convert `\r\n` and `\r` to
+`\n`. Limits: title 200 characters, content 200,000 bytes of UTF-8, scratchpad
+100,000 bytes.
+
+A line is one of:
+
+- **blank**: only whitespace;
+- **heading**: its trimmed text matches `^\[[^\[\]]+\]$`, such as `[Chorus]`;
+- **lyric**: anything else.
+
+```ts
+interface Stanza {
+  heading: string | null; // text inside the brackets
+  lines: string[];        // lyric lines, verbatim
+  from: number;           // zero-based index of its first line in the document
+}
+function parseStanzas(content: string): Stanza[];
+function serializeStanzas(stanzas: Stanza[]): string;
+```
+
+A stanza is a run of non-blank lines. A heading always starts a new stanza,
+even with no blank line before it. A heading with no lyric lines under it is a
+stanza with no lines. `serializeStanzas` writes the heading, then the lines,
+with one blank line between stanzas and no trailing newline. Runs of blank
+lines collapse only when Reorder changes something.
+
+## 6. Analysis
+
+Everything here is pure TypeScript in `src/analysis/`, and must match
+`docs/reference/analysis.py`. When a rule below is unclear, the reference
+decides. The tests load `vectors.json` and check every entry.
+
+### 6.1 Words
+
+Tokenise with
+`/['’]?(?:[\p{L}\p{N}]\p{M}*)+(?:['’](?:[\p{L}\p{N}]\p{M}*)+)*['’]?/gu`. Combining
+marks stay with their letter; the reference lacks that detail. Hyphens separate
+words, so `heart-broken` is two. Keep each token's offsets for drawing.
+
+Normalise for lookup: curly apostrophes to `'`, lower case, NFKD, drop
+combining marks. `café` becomes `cafe`.
+
+### 6.2 Pronunciations
+
+Source: `cmusphinx/cmudict` at commit
+`74790861f652b15e4ac49015a90074ad62a27690`, file `cmudict.dict`, SHA-256
+`81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22`.
+126,052 words, 9,114 alternates, BSD-style licence. Commit it gzipped as
+`assets/cmudict.txt.gz` (about 915 KB) with its `LICENSE` beside it. Import it
+with `?url` so it is hashed and cached forever. The server sends it as gzip
+data with no `Content-Encoding`; `fetchDictionary` unzips it with
+`DecompressionStream('gzip')`. Vite's dev server does set the header, so skip
+the unzip when the bytes are not gzip.
+
+File format: `word PH ON EMES`, alternates as `word(2) ...`, comments after
+` #`. Vowel phonemes end in a stress digit: 1 primary, 2 secondary, 0 none.
+
+```ts
+type Source = 'dict' | 'derived' | 'guess' | 'unknown';
+interface Pronunciation {
+  source: Source;
+  phones: string[][];       // every pronunciation; empty for guess and unknown
+  syllables: number | null; // from phones[0]; null when unknown
+}
+```
+
+Look up a normalised word in this order and stop at the first hit:
+
+1. **Digits.** 1 to 4 digits: spell out (`24` is *twenty four*; 1100 to 1999
+   as years, `1905` is *nineteen oh five*) and join the first pronunciations;
+   `derived`. Any other token containing a digit is `unknown`.
+2. **The word itself**, then without outer apostrophes; `dict`.
+3. **`in'`**: look up the `ing` form and change the final `NG` to `N`.
+4. **Suffixes**, in the order `'s s' ed ing es s er est ly ness less`: strip,
+   then try the stem as is, plus `e`, with a doubled last letter undone, and
+   with final `i` as `y`. Add the suffix's sounds; `derived`.
+5. **Guess** the count from spelling; `guess`, with no sounds. The rules are
+   `guess()` in the reference. They match the dictionary's count for 90.5% of
+   its words and are within one for 99.7%.
+
+A word's syllable count is the number of vowel phonemes in its first
+pronunciation. Known limits: *fire* and *hour* count 2 and *every* counts 3.
+
+### 6.3 Line counts
+
+Syllables: the sum over the line's words. If any word is `unknown`, show the
+number followed by `+`. Words: the token count. Headings and blank lines show
+neither.
+
+### 6.4 Rhyme
+
+A pronunciation's **rhyme key** is its phonemes from the last vowel with
+stress 1 or 2 to the end, digits removed. With no stressed vowel, start at the
+last vowel.
+
+Each stanza (section 5) is rhymed on its own. Take the last word of each of its
+lyric lines, in order:
+
+1. Its keys are the keys of all its pronunciations. A `guess` or `unknown`
+   word's only key is `=` plus the word, so it rhymes only with itself.
+2. If a key belongs to an existing group, join the group of the first such
+   key, and remove that group's other keys. (Otherwise *live* would link
+   *give* and *five*.) If not, start a group with all its keys.
+3. Groups with two or more lines get letters A, B, C and so on, by first
+   appearance in the stanza. After Z comes AA. Other lines get no letter.
+
+Colours cycle through the six rhyme colours by group number, so letters and
+colours both start again at each stanza. Rhyming across the whole document may
+become an option later.
+
+### 6.5 Alliteration
+
+Within a line, skip function words (`FUNC` in the reference), words with no
+sounds and words that start with a vowel. Words sharing the same first phoneme
+are highlighted when there are two or more.
+
+### 6.6 Stress and the iambic pattern
+
+Each syllable has a cost for being read weak or strong:
+
+| Syllable | Weak | Strong |
+|---|---|---|
+| Stress 1 in a word of 2+ syllables | 8 | 0 |
+| Stress 0 in a word of 2+ syllables | 0 | 8 |
+| Stress 2 in a word of 2+ syllables | 2 | 0 |
+| One-syllable content word | 3 | 0 |
+| One-syllable function word | 0 | 1 |
+| Guessed word of 2+ syllables, or unknown | 0 | 0 |
+
+One-syllable words need this table because the dictionary marks *I*, *shall*
+and *to* as stressed. Find the cheapest reading with dynamic programming over
+"last syllable was weak / strong": repeating the previous value costs 4 and
+flags the repeated syllable; starting strong costs 2 and flags the first;
+ending weak costs 1 and flags nothing. Ties go to the alternating choice, then
+to ending strong.
+
+Filled dot: strong. Hollow dot: weak. Rose ring: flagged, meaning the line
+leaves the iambic pattern there.
+
+### 6.7 Output and speed
+
+```ts
+interface WordAnalysis {
+  from: number; to: number; // offsets in the line
+  text: string;
+  syllables: number | null; source: Source;
+  alliterates: boolean;
+  beats: Array<{strong: boolean; flagged: boolean}>;
+}
+interface LineAnalysis {
+  kind: 'blank' | 'heading' | 'lyric';
+  words: WordAnalysis[];
+  syllables: number; approximate: boolean; // approximate: any unknown word
+  rhyme: {letter: string; color: number} | null;
+}
+interface Lexicon { get(word: string): Pronunciation | undefined } // normalised word
+function analyze(content: string, lexicon: Lexicon): LineAnalysis[];
+```
+
+Cache per-line results by line text, per lexicon, for lines whose words all
+have an answer. Answers never change once given, so the cache needs no reset.
+Rhyme groups are recomputed for every stanza on each change.
+Budget: under 4 ms at the 95th percentile for one edit in a 500-line document.
+
+Before the dictionary is ready the lexicon answers `undefined` for every word,
+and there are no marks, rhymes or counts. `syllables === 0 && !approximate`
+means the line has no counts to show: draw nothing in its gutter.
+
+### 6.8 Loading the dictionary
+
+Lookups are synchronous, so a half-typed word never makes counts or rhyme
+colours blink. There is no worker.
+
+```ts
+function createDictionary(opts: {onReady: () => void; onError: () => void}): {
+  lexicon: Lexicon;
+  dispose(): void;
+};
+```
+
+`createDictionary` fetches the file and builds the map of 6.2 on the main
+thread, in slices of under 5 ms that yield between them, so typing during
+start-up is never blocked. Until it is done, `lexicon.get` returns `undefined`
+for every word. After that it answers every word at once and remembers the
+answer.
+
+`onReady` fires once, never from inside `createDictionary`. If the dictionary
+fails to load, `onError` fires first, every word is a `guess`, the bottom bar
+says "Rhymes unavailable. Reload to try again.", and typing is unaffected.
+`dispose` stops the build and silences both callbacks.
+
+## 7. Look
+
+From therefore's Brodie theme. Copy these values.
+
+| Token | Light | Dark |
+|---|---|---|
+| base-100 (page) | `oklch(99% 0.002 265)` | `oklch(15% 0.01 265)` |
+| raised (blocks, dialogs) | `oklch(100% 0 0)` | `oklch(20% 0.012 265)` |
+| wash (alliteration, pressed) | `oklch(95% 0.005 265)` | `oklch(25% 0.015 265)` |
+| base-300 (rules) | `oklch(90% 0.01 265)` | `oklch(30% 0.015 265)` |
+| base-content (ink) | `oklch(15% 0.01 265)` | `oklch(95% 0.005 265)` |
+| muted | `oklch(47% 0.06 267)` | `oklch(66% 0.04 267)` |
+| primary / its content | `oklch(45% 0.17 275)` / `oklch(98% 0.01 275)` | `oklch(55% 0.17 275)` / same |
+| rhyme 1 violet | `oklch(45% 0.17 275)` | `oklch(74% 0.13 280)` |
+| rhyme 2 amber | `oklch(50% 0.11 55)` | `oklch(76% 0.11 60)` |
+| rhyme 3 teal | `oklch(46% 0.085 195)` | `oklch(77% 0.09 195)` |
+| rhyme 4 rose (also flags) | `oklch(49% 0.17 0)` | `oklch(74% 0.14 0)` |
+| rhyme 5 green | `oklch(45% 0.12 142)` | `oklch(76% 0.12 142)` |
+| rhyme 6 blue | `oklch(46% 0.12 240)` | `oklch(76% 0.1 240)` |
+
+Every text pair measured 4.8:1 or better. Define DaisyUI themes `lilt` and
+`lilt-dark` with all radii `0rem`, `--border: 2px`, `--depth: 0`, `--noise: 0`.
+No shadows, no gradients. The stored setting is `light`, `dark` or `system`;
+apply it in `index.html` before first paint.
+
+**Type.** Fraunces: titles, buttons, bar, dialogs. Lora: lyrics, counts,
+scratchpad. Lyrics 21px (18px below 760px wide); headings 16px muted; counts
+14px, or 12px under words; document title 24px weight 600. Numbers use
+`lining-nums tabular-nums`. Rhyming words are weight 500 in their group colour.
+
+**Line height** by overlay: 1.75 normally, 2.25 with word syllables or stress,
+3 with both. Changing overlays must keep the cursor's line at the same height
+on screen.
+
+**Write layout.** A centred column of about 620px with a 62px left gutter. The
+gutter holds the word count (dimmer), then the syllable count, right aligned,
+22px from the text. Rhyme letters sit in a right gutter, bold, in their colour.
+The title is a plain input above the text. Counts never move while typing.
+
+**Bottom bar.** Always visible, 2px top rule across the window. Its contents
+are centred and at most 1200px wide, or 1320px where the keys are spelled out
+as Alt and Ctrl: room for one row. Left: the mode name. Then the overlay
+toggles with their keys. Right: Scratchpad, Reorder or Write, Commands. In vim,
+the mode name shows Normal, Insert, Visual, Visual line, Visual block or
+Replace. Below 760px, hide key hints and let the bar scroll sideways, with
+Commands, and in Reorder also Write, pinned at its right. In Reorder the
+overlays give way to a hint: its keys, or "Hold to drag." below 760px and on a
+coarse pointer. The mode name is then Reorder, or Moving while something is
+held.
+
+**Motion.** Switching Write and Reorder: view transition, 12px slide and fade,
+200ms. Changing pages: 30px, 350ms. Easing `cubic-bezier(0.4, 0, 0.2, 1)`; the
+bar holds still (`view-transition-name`). The new screen is mounted under the
+old one and focused before the transition starts, so keys pressed during it act
+on the new screen; the transition only brings it to the top (`runTransition`).
+Typing,
+overlays and the palette do not animate. With `prefers-reduced-motion`,
+nothing does.
+
+## 8. Phase 1 behaviour
+
+### 8.1 Write
+
+CodeMirror extensions, in this order: vim (in a `Compartment`, first),
+`history()`, `drawSelection()`, `EditorView.lineWrapping`,
+`placeholder('Start writing')`, `keymap.of([...defaultKeymap,
+...historyKeymap])`, the analysis field, overlay marks, both gutters. Spell
+check on, autocorrect and autocapitalise off, `aria-label="Lyrics"`. App
+keys are not CodeMirror's: one capturing `keydown` listener on `window` reads
+them before any editor or vim does, which is what lets them win (8.3).
+
+- **Analysis field.** A `StateField` holds `LineAnalysis[]`. It recomputes on
+  document changes and on a `lexiconReady` effect sent from `onReady` (6.8).
+  That effect must not enter undo history.
+- **Marks.** One `Decoration.mark` per word, `position: relative` and never
+  `inline-block`, which would break wrapping. The count is `::after` with
+  `content: attr(data-syllables)`, prefixed `~` when guessed. Stress dots are
+  `::before` with one `radial-gradient` per syllable centred at
+  `(k + 0.5) / n` of the width. Counts and dots do not take pointer events.
+- **Gutters.** `gutter({side: 'before'})` and `gutter({side: 'after'})` with
+  `GutterMarker`s whose `eq` compares values.
+- **Title.** Enter or Down moves into the text. Up on the first line of the
+  text goes to the title. An empty title shows "Untitled".
+- **Limits.** A change that would pass a limit (5) is refused whole, paste
+  included, and the bar says so. Never add part of it.
+
+### 8.2 Overlays
+
+| Overlay | Key | Default |
+|---|---|---|
+| Rhyme (colour and letters) | Alt+1 | on |
+| Line syllables | Alt+2 | on |
+| Word syllables | Alt+3 | off |
+| Words | Alt+4 | off |
+| Alliteration | Alt+5 | off |
+| Stress | Alt+6 | off |
+| Zen: hide all, and the bar except the mode name and a save warning | Alt+0 | off |
+
+Leaving zen restores the previous overlays. An overlay key pressed in zen
+leaves it with that overlay on. Zen is not remembered. With vim on, the bar
+shows vim's mode, in zen too. Below 760px and on a coarse pointer, zen keeps
+one button, Leave zen. Overlays and zen belong to Write: in Reorder their keys
+and commands do nothing, and zen is back on returning.
+
+### 8.3 Keys
+
+Match digits and letters used with Alt by `event.code`, because macOS Option
+changes the character. Ignore them when `AltGraph` is active. `Mod` is Cmd on
+macOS and Ctrl elsewhere.
+
+| Key | Action |
+|---|---|
+| Mod+K | Commands |
+| Mod+E | Switch Write and Reorder |
+| Mod+/ | Show or hide the scratchpad; focus follows |
+| Alt+S | Send the current line, or the selected lines, to the scratchpad; inside it, bring back |
+| Alt+Up / Alt+Down | Move the line (CodeMirror default) |
+| Mod+Z / Mod+Shift+Z | Undo / redo |
+
+A key held down runs its command once. An open dialog blocks app keys. App
+keys win over vim's. On Windows and Linux, vim users lose Ctrl+E and
+Ctrl+K; everything else in vim is untouched.
+
+### 8.4 Vim
+
+A setting, off by default, changed from Commands ("Turn on vim keys") and
+applied live without losing text, cursor or undo. Use the plugin unmodified,
+with `drawSelection`. Read the mode from `getCM(view)` and its
+`vim-mode-change` event (`{mode, subMode}`). Ex commands: `:w` saves now,
+`:reorder`, `:zen`, `:scratch`, `:noh`. The scratchpad uses vim too.
+
+The plugin loads the first time vim is on. Until it has, the editors are read
+only and the bar says "Loading vim", so no command is typed as text. If it
+fails to load, the editors work without it and the bar says so.
+
+Required, because the plain-text format promises it: `dap`, `yap`, `{`, `}`,
+`dd`, `p`, `.`, counts, visual line and `u` work on lyrics and stanzas.
+
+### 8.5 Reorder
+
+Shows stanzas as groups of line blocks, with rhyme colours and letters updated
+live. The editor's state stays the only copy of the text: a drop or action
+becomes one CodeMirror transaction, so undo in either mode covers both.
+Opening Reorder selects the line the cursor was on; leaving puts the cursor on
+the selected line and focuses the lyrics. Leaving with something held puts it
+back. The lyrics stay mounted, hidden, underneath.
+
+| Key | Action |
+|---|---|
+| Up / Down, K / J | Pick a line, crossing stanzas. While holding, move it |
+| Left / H | Select the stanza |
+| Right / L | Back to its lines |
+| Enter | Grab, then drop |
+| Escape | Put it back; with nothing held, return to Write |
+| S | Send the line to the scratchpad |
+| D | Duplicate the line or stanza, directly after it |
+| X | Delete the line or stanza |
+| R | Rename the stanza inline; an empty name removes the heading |
+| O | New stanza after this one, ready to name |
+| U / Mod+Shift+Z | Undo / redo |
+
+A held line moving past the end of a stanza enters the next one: first
+position going down, last going up. A stanza emptied this way keeps its
+heading; with no heading it disappears on drop.
+
+Mouse and touch: drag lines and stanzas with dnd-kit (mouse sensor, 5px;
+touch sensor, 200ms hold; the pointer sensor would turn a swipe into a drag).
+The selected item shows a small menu button with the same actions, plus move
+up, move down and undo. The code loads on demand, fetched when the page is
+idle; if it fails, Write stays and the bar says so. While something is held the
+letters come from analysing the text as it would be. Announce moves in a live
+region: "Line 3 of 4, Chorus".
+`moves.ts` holds the pure functions over `Stanza[]`; test it on its own.
+
+### 8.6 Scratchpad
+
+A right panel, 290px, holding a second small CodeMirror with no overlays.
+Sending moves lines: they leave the lyrics and are added at its end, one per
+line. "Bring back" (Alt+S inside it) moves its current or selected lines below
+the lyrics cursor. Blank lines are not carried over. If the receiving side is
+full, neither side changes. Each side has its own undo. Sending opens the panel
+without focusing it; below 760px the panel covers the page, so there sending
+leaves it closed.
+
+### 8.7 Commands
+
+Every action in the app is one entry in `commands/registry.ts`; the palette,
+bar, keys and ex commands all call it.
+
+```ts
+interface Command {
+  id: string;              // 'reorder'
+  label: string;           // in the shortcuts list, and the default elsewhere
+  barLabel?: (app: AppContext) => string;
+  title?: (app: AppContext) => string;   // in the palette: 'Back to writing'
+  key?: string;            // 'Mod-e'
+  ex?: {name: string; prefix: string};   // ':reorder'
+  bar?: 'toggle' | 'action' | 'pinned';
+  pressed?: (app: AppContext) => boolean;
+  when?: (app: AppContext) => boolean;   // without it, always
+  run: (app: AppContext) => void;
+}
+```
+
+`AppContext` holds the editor controller and what is on screen: the dialog, the
+scratchpad and the mode. Palette titles are fixed when it opens, so "Send line"
+or "Bring back" follows where the focus was.
+
+The palette is a `<dialog>` opened with `showModal()`: a filter box, Up and
+Down, Enter, Escape. Match when every typed word is a substring of the title.
+Closing returns focus to where it was. Phase 1 commands: each overlay, zen,
+Reorder or Write, scratchpad, send line or bring back, new stanza, duplicate
+stanza, vim on or off, light, dark, system theme, save now, copy all text,
+start over (asks first),
+keyboard shortcuts (a dialog listing the registry).
+
+### 8.8 Draft storage
+
+`localStorage` keys: `lilt:draft` is `{v: 1, title, content, scratchpad,
+updatedAt}`; `lilt:settings` is `{v: 1, theme, vim, overlays}`.
+
+Save 300 ms after the last change, and at once on `pagehide` and when the page
+is hidden. Validate on read; keep an unreadable draft under
+`lilt:draft:corrupt` rather than discarding it. If saving throws, the bar says
+"Not saved in this browser. Copy your text to keep it." If another tab saves,
+load its text when this tab has no unsaved change; otherwise the last writer
+wins. Loading it clears undo history, so undo cannot bring back text the other
+tab has already replaced.
+
+## 9. Phase 2: accounts and documents
+
+### 9.1 Sign-in
+
+Anyone can sign in with Google, GitHub, email and password, or a passkey.
+
+The reusable parts go into app-base as a Go module,
+`github.com/jwhumphries/app-base/auth`, tagged `auth/vX.Y.Z` as `attest` is. It
+holds no storage and no handlers:
+
+```go
+type Hasher struct{ /* argon2id, at most 2 hashes at once */ }
+func (h *Hasher) Hash(ctx context.Context, password string) (string, error)
+func (h *Hasher) Verify(ctx context.Context, password, hash string) (bool, error)
+func NewToken() string
+func HashToken(token string) string
+
+type Identity struct {
+	Provider, Subject, Email, Name string
+	EmailVerified bool
+}
+type Provider interface { // Google and GitHub implement it
+	Name() string
+	AuthURL(state, nonce, verifier string) string
+	Exchange(ctx context.Context, code, nonce, verifier string) (Identity, error)
+}
+```
+
+plus a thin wrapper over `github.com/go-webauthn/webauthn` v0.18.2. The hash
+limit matters: argon2id's defaults use 64 MB each and the machine has 256 MB.
+BandWidth's `internal/auth` and `internal/mail` are the starting point.
+
+| Provider | How |
+|---|---|
+| Google | `coreos/go-oidc` v3.22.0 and `golang.org/x/oauth2` v0.38.0, issuer `https://accounts.google.com`, scopes `openid email profile`, PKCE S256, nonce. Subject is `sub` |
+| GitHub | OAuth app, scopes `read:user user:email`, PKCE S256. Subject is the numeric id from `GET /user`; email is the primary verified entry of `GET /user/emails` |
+
+A provider with no client id configured is hidden.
+
+**OAuth flow.** `/api/auth/oauth/:provider/start` stores state, nonce and
+verifier in a 10-minute `HttpOnly`, `SameSite=Lax` cookie signed with
+`LILT_COOKIE_KEY`, then redirects. The callback checks state, exchanges the
+code, then:
+
+1. A known (provider, subject): sign in.
+2. Signed in already: link it to this account. If case 1 also applies and the
+   identity belongs to someone else, change nothing and redirect to
+   `/settings?error=already_linked`.
+3. The provider's email is verified and matches a user whose email is
+   verified: link and sign in.
+4. It matches a user whose email is **not** verified: the provider has proved
+   who owns the address. Remove every way in that existed before (password,
+   passkeys, other identities, sessions, emailed tokens, ceremonies), mark
+   the email verified, then link and sign in. This stops someone from
+   registering another person's address in advance and keeping a way in.
+   Documents stay.
+5. No verified email: redirect to `/login?error=no_verified_email`.
+6. Otherwise create the user.
+
+Redirect targets are fixed paths; never redirect to a caller-supplied URL.
+
+**Email and password.** At least 8 characters, at most 200. Emails are
+trimmed and lower-cased. Signup sends a verification link; an unverified user
+can write, and sees one line in Settings. Reset links last one hour and work
+once; confirming one ends every session. Unknown addresses get the same answer
+in the same time: send mail in the background and verify against a dummy hash.
+With no SMTP configured, email signup still works and reset is hidden.
+
+**Passkeys.** Added in Settings after signing in. Require a resident key,
+prefer user verification, exclude existing credentials. Sign in with
+`BeginDiscoverableLogin` and `FinishPasskeyLogin`. The user handle is 64
+random bytes per user, not the id. The browser calls
+`startRegistration({optionsJSON})` and `startAuthentication({optionsJSON})`,
+passing the server's `publicKey` object. The relying-party id is the host of
+`LILT_BASE_URL`. Ceremony data is stored server-side for 5 minutes, used once.
+Update the sign count and flags after each sign-in; reject on a clone warning.
+
+A user must always keep one way in: refuse to remove the last of password,
+passkey or linked provider with 409.
+
+**Sessions.** `NewToken` in the cookie `lilt_session` (`HttpOnly`,
+`SameSite=Lax`, `Secure` in production), SHA-256 in the database, 30 days,
+renewed at most hourly. Two-factor codes are left out **(call)**: passkeys
+cover it.
+
+### 9.2 Schema
+
+SQLite through GORM, in `internal/model`; only `internal/repository` imports
+gorm. Every table has `id` as an integer primary key and `created_at` unless
+noted. Foreign keys cascade on delete. Times are UTC.
+
+**users**: `email` text unique not null; `email_verified_at` time null;
+`display_name` text not null; `password_hash` text null; `webauthn_id` blob
+unique not null; `updated_at`.
+
+**identities**: `user_id` fk indexed; `provider` text; `subject` text; `email`
+text. Unique (`provider`, `subject`).
+
+**passkeys**: `user_id` fk indexed; `credential_id` blob unique; `name` text;
+`data` blob (the library's `Credential` as JSON); `last_used_at` time null.
+
+**sessions**: `token_hash` text unique; `user_id` fk indexed; `expires_at`
+indexed.
+
+**email_tokens**: `token_hash` text unique; `user_id` fk indexed; `purpose`
+text (`verify`, `reset`); `email` text; `expires_at`; `used_at` null.
+
+**ceremonies**: `token_hash` text unique; `user_id` null; `data` blob;
+`expires_at`.
+
+**documents**: `user_id` fk; `title` text not null default ''; `description`
+text not null default ''; `content` text not null default ''; `scratchpad` text
+not null default ''; `rhyme_scheme` text not null default ''; `word_count` int;
+`line_count` int; `revision` int not null default 1; `client_key` text null;
+`updated_at`. Index (`user_id`, `updated_at` desc). Unique (`user_id`,
+`client_key`) where not null.
+
+**tags**: `user_id` fk; `name` text; `color` int null (1 to 6, a rhyme colour).
+Unique (`user_id`, `lower(name)`).
+
+**document_tags**: `document_id` fk, `tag_id` fk indexed; primary key both; no
+`id`.
+
+There are no `stanzas`, `lines` or `words` tables. Expression and partial
+indexes are created with raw SQL after `AutoMigrate`, using `IF NOT EXISTS`. A
+startup job deletes expired sessions, tokens and ceremonies, then daily.
+
+The first draft's `username` is dropped **(call)**: nothing is public, so it
+would only slow down sign-up.
+
+### 9.3 API
+
+JSON under `/api`. Errors are `{"message": "..."}`. Everything except the
+`/api/auth` sign-in routes and `/api/features` needs a session, else 401.
+Another user's object is 404. CSRF is Echo's `Sec-Fetch-Site` check. Raise
+`maxBodyBytes` to 1 MiB. Times are RFC 3339.
+
+| Method and path | Body | Answer |
+|---|---|---|
+| GET `/api/features` | | 200 `{google, github, email}` booleans; `email` means mail is on |
+| POST `/api/auth/signup` | `{email, password, displayName}` | 201 User; 409 if taken |
+| POST `/api/auth/login` | `{email, password}` | 200 User; 401 |
+| POST `/api/auth/logout` | | 204 |
+| GET `/api/auth/oauth/:provider/start` | | 302 |
+| GET `/api/auth/oauth/:provider/callback` | | 302 to `/documents` or `/login?error=code` |
+| POST `/api/auth/passkey/begin` | | 200 `{token, publicKey}` |
+| POST `/api/auth/passkey/finish?token=` | the browser's response | 200 User; 401 |
+| POST `/api/auth/reset` | `{email}` | 204 always; 404 when mail is off |
+| POST `/api/auth/reset/confirm` | `{token, password}` | 204; 400 |
+| POST `/api/auth/verify` | `{token}` | 204; 400 |
+| GET `/api/me` | | 200 User |
+| PATCH `/api/me` | `{displayName?, email?}` | 200 User; with mail on, a new email takes effect when its link is opened, so a typo cannot hand the account to a stranger; with mail off it changes at once, unverified |
+| DELETE `/api/me` | `{confirm: <email>}` | 204, deletes everything |
+| POST `/api/me/verify` | | 204, sends the link again |
+| PUT `/api/me/password` | `{current?, password}` | 204; `current` needed if one is set; ends other sessions |
+| DELETE `/api/me/password` | | 204; 409 if last way in |
+| GET `/api/me/logins` | | 200 `{hasPassword, identities[], passkeys[]}` |
+| DELETE `/api/me/identities/:id` | | 204; 409 |
+| POST `/api/me/passkeys/begin` | | 200 `{token, publicKey}` |
+| POST `/api/me/passkeys/finish?token=&name=` | the browser's response | 201 Passkey |
+| PATCH, DELETE `/api/me/passkeys/:id` | `{name}` | 200; 204; 409 |
+| GET `/api/documents` | | 200 DocumentSummary[], newest first |
+| POST `/api/documents` | `{title?, content?, scratchpad?, clientKey?}` | 201 Document; 200 with the existing one if `clientKey` repeats |
+| GET `/api/documents/:id` | | 200 Document |
+| PUT `/api/documents/:id/content` | `{title, content, scratchpad, revision}` | 200 `{revision, updatedAt}`; 409 Document |
+| PATCH `/api/documents/:id` | `{description?, rhymeScheme?, tagIds?}` | 200 Document |
+| DELETE `/api/documents/:id` | | 204 |
+| POST `/api/documents/:id/duplicate` | | 201 Document |
+| GET, POST `/api/tags` | `{name, color?}` | 200 Tag[]; 201 Tag; 409 |
+| PATCH, DELETE `/api/tags/:id` | `{name?, color?}` | 200 Tag; 204 |
+
+```ts
+interface User { id: number; email: string; emailVerified: boolean; displayName: string }
+interface Tag { id: number; name: string; color: number | null }
+interface DocumentSummary {
+  id: number; title: string; description: string; tags: Tag[];
+  wordCount: number; lineCount: number; createdAt: string; updatedAt: string;
+}
+interface Document extends DocumentSummary {
+  content: string; scratchpad: string; rhymeScheme: string; revision: number;
+}
+```
+
+Sign-in, signup, reset and verify share a rate limit of 1 per second with a
+burst of 5 per IP. The content PUT updates `WHERE id = ? AND user_id = ? AND
+revision = ?` and adds one; zero rows means 409 or 404. The server counts words
+and lyric lines with the rules in 5 and 6.1; a shared fixture keeps Go and
+TypeScript in agreement. Over-limit text is 422.
+
+### 9.4 Saving
+
+When signed in, save 2 seconds after the last change, at most every 10 seconds
+while typing, and on hide with `keepalive` when the body is under 64 KB. Also
+keep the text in `localStorage` under `lilt:doc:<id>` with its base revision
+until the server confirms, and restore it on load. One save runs at a time.
+
+The bar shows "Saving", "Saved", or "Offline. Kept in this browser." Retry
+after 2, 4, 8, then every 30 seconds. On 409 with unsaved changes, keep the
+text on screen and offer "Keep mine" (save over the newer revision) or "Load
+the other version". Whichever is not kept becomes a new document titled
+`<title> (other copy)`, so nothing is lost.
+
+### 9.5 Pages
+
+| Path | Page |
+|---|---|
+| `/` | The browser draft when signed out; when signed in, the last opened document |
+| `/documents` | Documents |
+| `/documents/:id` | The editor |
+| `/login`, `/signup`, `/reset`, `/reset/confirm`, `/verify` | Account pages |
+| `/settings` | Name, email, password, passkeys, linked accounts, delete account |
+
+The first sign-in with a non-empty browser draft creates a document from it
+with a random `clientKey` saved in the draft first, then clears the draft.
+
+**Documents** is a list, as in the mockup: title, tags, line count, updated.
+Keys: J, K and arrows; Enter opens; N new; / filters by title and tag; T edits
+tags; D duplicates; X deletes after a confirm. With none, it says "No
+documents yet. Press N to start one."
+
+Write each page as a plain controlled form. Say what went wrong and what to do.
+
+### 9.6 Running it
+
+Lilt lives at `https://lilt.jwhlabs.dev`; `LILT_BASE_URL` is that address in
+production. Passkeys are bound to the hostname, so it must not change after
+launch. The owner adds the Cloudflare DNS record.
+
+Config, prefix `LILT_`: `BASE_URL`, `COOKIE_KEY` (32 random bytes, base64,
+required when `SECURE_COOKIES` is true), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PORT` (587),
+`SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
+
+**Backups.** Litestream 0.5.21 or later copies the database to a Tigris bucket
+continuously (`endpoint=fly.storage.tigris.dev`, `region=auto`) and restores
+when the volume is empty. It wraps the server with `litestream replicate
+-exec`. app-base's release image cannot include it today, so that is an
+app-base task. **Do not open sign-ups before a restore has been tested.**
+
+SQLite fits: the server sees only autosaves. The limit is one machine, so
+deploys cause a short gap, which 9.4 hides. Before launch, load test 250 saves
+per second.
+
+## 10. Phase 3
+
+- **Meter names.** `meter()` in the reference: score each line against
+  iambic, trochaic, anapestic and dactylic patterns at each starting offset (3
+  extra for a non-zero offset) and show the cheapest, such as "iambic
+  pentameter", for lines of 4 or more syllables. The Stress overlay gains a
+  target pattern: automatic or one of the four. Known miss: "To be, or not to
+  be, that is the question" reads as dactylic.
+- **Slant rhyme.** `slant()` in the reference: same vowels with consonants
+  from the same family (*time*, *mine*), or one trailing S, Z, T or D
+  (*day*, *days*), tested from the last stressed vowel and from the last
+  vowel. After perfect groups form, lines still alone may join by slant; show
+  the letter in the colour with a dotted underline. Its own overlay, Alt+7,
+  off by default.
+- **Target scheme.** `rhyme_scheme` such as `ABAB`, letters A to Z, `X` for
+  unrhymed. It repeats per stanza. A line that breaks it shows the expected
+  letter in rose. Set from Commands.
+- **Line notes.** Table `notes`: `document_id` fk, `body`, `line_index`,
+  `line_text`, `detached` bool. Positions map through edits with
+  `mapPos`; Reorder carries them along. On load, match by index and text, then
+  by nearest equal text, else mark detached. Key Alt+N. GET, POST
+  `/api/documents/:id/notes`; PATCH, DELETE `/api/notes/:id`.
+- **Folders.** One level. Table `folders` (`user_id`, `name`);
+  `documents.folder_id` null, set null on delete. CRUD at `/api/folders`.
+- **Export.** Plain text download, and PDF through a print stylesheet and
+  `window.print()`.
+
+## 11. Phase 4
+
+The model proposes; the local analysis checks. Suggestions that fail the
+requested rhyme or syllable count are dropped before anyone sees them. Nothing
+is inserted without a keypress, and text is sent only when asked for.
+
+| Feature | Route | Notes |
+|---|---|---|
+| Rhymes for a word | none | From the dictionary, by rhyme key |
+| Ranked rhymes | POST `/api/ai/rhymes` | Ranks up to 100 local candidates by fit with the text |
+| Other versions of a line | POST `/api/ai/lines` | Asks for 12, shows up to 5 that pass |
+| Finish the line | POST `/api/ai/complete` | Given a target syllable count |
+| Mood and tone | POST `/api/ai/mood` | A short note on the whole text |
+
+Use the Claude API from Go (`anthropic-sdk-go`), model `claude-sonnet-5-6` from
+`LILT_AI_MODEL`, with `OutputConfig.Format` set to a JSON schema with
+`additionalProperties: false` on every object. Check array and string lengths
+in Go, since the schema cannot. Parse only when the stop reason is `end_turn`.
+Table `ai_usage` (`user_id`, `day`, `requests`, unique together) limits each
+user to `LILT_AI_DAILY_LIMIT` (50). With no key, the features are hidden. Read
+the current Claude docs before building this. The owner confirms cost and
+provider before Phase 4 starts.
+
+## 12. Quality
+
+- `task check` passes. New logic has tests; analysis passes every vector.
+- Every feature is tried in a real browser, by keyboard alone and by mouse, in
+  both themes, at 1280px and 390px wide.
+- Visible focus everywhere; dialogs trap and return focus; text contrast 4.5:1.
+- Initial JavaScript under 250 KB gzipped, which the server sends gzipped, with
+  the vim plugin loaded only when vim is on, and not counting the dictionary,
+  which loads after first paint.
+- One commit per coherent change, subject of 80 characters or less, no body
+  beyond attribution. Pull requests target `dev`, 300 words or less, and are
+  pushed through the hook that `task setup` installs, so CI verifies the signed
+  result instead of running the checks again.
+
+## 13. Tasks
+
+Each task owns the files named. Do not edit another task's files; ask instead.
+The scaffold already contains every Phase 1 package, so no task changes
+`package.json`. Tasks 1.2 and 1.5 are built together, as are 1.3 and 1.4.
+
+### Phase 1
+
+| # | Task | Owns | Needs | Done when |
+|---|---|---|---|---|
+| 1.1 | Scaffold: remove the Rails app, `task new` spa, attested pushes, CI | the repo | | `task check` passes; a push signs its tree; CI skips the checks |
+| 1.2 | Theme, fonts, layout, bottom bar shell, view transitions (7) | `index.css`, `index.html`, `components/` except Scratchpad, `lib/transition.ts` | 1.1 | Matches the mockup in both themes |
+| 1.3 | Analysis (5, 6.1 to 6.7) | `analysis/` | 1.1 | Every vector passes; speed budget measured |
+| 1.4 | Dictionary asset and client (6.2, 6.8) | `dictionary/`, `assets/`, `api/dictionary.ts` | 1.1, `lookup` from 1.3 | Real words resolve in a browser; failure path works |
+| 1.5 | Draft and settings storage (8.8), replacing the template's `useTheme` | `storage/`, `hooks/` | 1.1 | Survives reload, bad data and a full disk |
+| 1.6 | Editor, overlays, gutters, vim (8.1 to 8.4) | `editor/`, `pages/EditorPage.tsx` | 1.2, 1.3, 1.4, 1.5 | Vim list in 8.4 tested; no lag at 500 lines |
+| 1.7 | Commands and keys (8.3, 8.7) | `commands/` | 1.6 | Every action reachable by key and palette |
+| 1.8 | Reorder (8.5) | `reorder/` | 1.6 | Every key and drag works; undo crosses modes |
+| 1.9 | Scratchpad (8.6) | `components/Scratchpad.tsx` | 1.6 | Lines go both ways |
+| 1.10 | Full pass over section 12 in a browser | anywhere | all | Section 12 holds; the draft is ready for the owner |
 
 ### Phase 2
 
-**Enhanced Analysis**
-- Stressed syllable display per word (using CMU phoneme stress markers)
-- Meter detection per line (iambic, trochaic, etc.)
-- Near-rhyme / slant rhyme detection (Datamuse `rel_nry`)
-- Configurable rhyme scheme — user defines expected pattern, deviations are flagged
+| # | Task | Needs | Done when |
+|---|---|---|---|
+| 2.1 | app-base: `auth` module (9.1) | | Tagged; tests cover both providers with fakes |
+| 2.2 | app-base: Litestream in the release image (9.6) | | An image replicates and restores |
+| 2.3 | Schema and repositories (9.2) | 1.1 | Tests on real SQLite |
+| 2.4 | Sessions, email sign-in, mail, `/api/me` | 2.1, 2.3 | Every row in 9.3 tested through the router |
+| 2.5 | Google and GitHub | 2.4 | All six callback cases tested |
+| 2.6 | Passkeys | 2.4 | Works in Chrome and Safari |
+| 2.7 | Documents and tags API | 2.3 | Conflict, ownership and limits tested |
+| 2.8 | Account pages and Settings | 2.4 to 2.6 | |
+| 2.9 | Autosave, conflicts, draft adoption (9.4) | 2.7, 1.10 | No text lost offline, on 409 or on reload |
+| 2.10 | Documents page and tags (9.5) | 2.7 | |
+| 2.11 | Deploy, backup restore test, load test | all | A restore has been done for real |
 
-**Document Management**
-- Folders or collections for grouping documents
-- Line-level undo/redo history
-- Export to plain text and PDF
+### Phases 3 and 4
 
-**Editor**
-- Stanza-level drag and drop (reorder whole stanzas in Reorder mode — MVP has this, Phase 2 refines it)
-- Line annotations / inline notes
-
----
-
-### Phase 3 (AI Layer)
-
-Feed the empirical phonetic data gathered in earlier phases into an AI layer for assisted writing features.
-
-- Rhyme suggestions for a selected line ending (uses phoneme data + document context)
-- Alternate line suggestions based on current meter and rhyme scheme
-- Syllable-aware line completion
-- Mood/tone analysis of the full document
-
----
-
-## Database Schema
-
-### users
-| Column | Type | Notes |
-|---|---|---|
-| id | primary key | |
-| email | string | unique, indexed |
-| encrypted_password | string | Devise |
-| username | string | unique, indexed |
-| display_name | string | public-facing name |
-| provider | string | OAuth provider (e.g. "google") |
-| uid | string | OAuth user id |
-| created_at | datetime | |
-| updated_at | datetime | |
-
-### documents
-| Column | Type | Notes |
-|---|---|---|
-| id | primary key | |
-| user_id | foreign key → users | indexed |
-| title | string | default: "Untitled" |
-| description | text | optional |
-| rhyme_scheme | string | optional, user-defined (e.g. "ABAB") |
-| created_at | datetime | |
-| updated_at | datetime | |
-
-### stanzas
-| Column | Type | Notes |
-|---|---|---|
-| id | primary key | |
-| document_id | foreign key → documents | indexed |
-| title | string | optional (e.g. "Chorus") |
-| position | integer | indexed, order within document |
-| created_at | datetime | |
-| updated_at | datetime | |
-
-### lines
-| Column | Type | Notes |
-|---|---|---|
-| id | primary key | |
-| stanza_id | foreign key → stanzas | indexed |
-| content | text | raw text of the line |
-| position | integer | indexed, order within stanza |
-| created_at | datetime | |
-| updated_at | datetime | |
-
-### words (cache table)
-| Column | Type | Notes |
-|---|---|---|
-| id | primary key | |
-| word | string | unique, indexed, lowercase normalized |
-| syllable_count | integer | |
-| stress_pattern | string | e.g. "0 1 0" (1 = primary stress) |
-| phonemes | string | space-separated CMU phoneme string |
-| cached_at | datetime | for staleness checks |
-
-### tags
-| Column | Type | Notes |
-|---|---|---|
-| id | primary key | |
-| user_id | foreign key → users | indexed |
-| name | string | unique per user (scoped uniqueness) |
-| color | string | optional hex color for UI |
-| created_at | datetime | |
-| updated_at | datetime | |
-
-### document_tags (join table)
-| Column | Type | Notes |
-|---|---|---|
-| id | primary key | |
-| document_id | foreign key → documents | indexed |
-| tag_id | foreign key → tags | indexed |
-
-**Relationships summary:**
-- `User` has many `Documents`, has many `Tags`
-- `Document` belongs to `User`, has many `Stanzas`, has many `Tags` through `DocumentTags`
-- `Stanza` belongs to `Document`, has many `Lines`
-- `Line` belongs to `Stanza`
-- `Words` table is global (no user/document association) — shared cache
-
-**Note on position columns:** Use the `acts_as_list` gem on both `Stanza` and `Line` to manage position ordering automatically.
-
----
-
-## API Design
-
-All endpoints are prefixed with `/api/v1`. All protected endpoints require a `Bearer <JWT>` Authorization header.
-
-### Authentication
-
-| Method | Path | Description |
-|---|---|---|
-| POST | /auth/signup | Register with email/password, returns JWT |
-| POST | /auth/login | Login with email/password, returns JWT |
-| DELETE | /auth/logout | Invalidate token |
-| GET | /auth/:provider | Initiate OAuth flow |
-| GET | /auth/:provider/callback | OAuth callback, returns JWT |
-
-### Users
-
-| Method | Path | Description |
-|---|---|---|
-| GET | /users/me | Return current user profile |
-| PATCH | /users/me | Update username, display_name, email |
-| PATCH | /users/me/password | Change password |
-| DELETE | /users/me | Delete account |
-
-### Documents
-
-| Method | Path | Description |
-|---|---|---|
-| GET | /documents | List all documents (id, title, description, word count, line count, updated_at, tags) |
-| POST | /documents | Create a new document |
-| GET | /documents/:id | Fetch full document with stanzas, lines, and tags (single request) |
-| PATCH | /documents/:id | Update title, description, rhyme_scheme |
-| DELETE | /documents/:id | Delete document and cascade stanzas/lines |
-
-### Stanzas
-
-| Method | Path | Description |
-|---|---|---|
-| POST | /documents/:document_id/stanzas | Create a new stanza |
-| PATCH | /documents/:document_id/stanzas/:id | Update title or position |
-| DELETE | /documents/:document_id/stanzas/:id | Delete stanza and its lines |
-| PATCH | /documents/:document_id/stanzas/reorder | Bulk reorder — accepts ordered array of stanza ids |
-| POST | /documents/:document_id/stanzas/:id/duplicate | Duplicate stanza and all lines |
-
-### Lines
-
-| Method | Path | Description |
-|---|---|---|
-| POST | /documents/:document_id/stanzas/:stanza_id/lines | Create a new line |
-| PATCH | /documents/:document_id/stanzas/:stanza_id/lines/:id | Update content or position |
-| DELETE | /documents/:document_id/stanzas/:stanza_id/lines/:id | Delete a line |
-| PATCH | /documents/:document_id/stanzas/:stanza_id/lines/reorder | Bulk reorder lines within a stanza |
-| PATCH | /documents/:document_id/lines/:id/move | Move line to a different stanza |
-
-### Tags
-
-| Method | Path | Description |
-|---|---|---|
-| GET | /tags | List all tags for current user |
-| POST | /tags | Create a new tag |
-| PATCH | /tags/:id | Update tag name or color |
-| DELETE | /tags/:id | Delete tag and all associations |
-| POST | /documents/:document_id/tags | Apply a tag to a document |
-| DELETE | /documents/:document_id/tags/:tag_id | Remove a tag from a document |
-
-### Analysis
-
-| Method | Path | Description |
-|---|---|---|
-| GET | /analyze/words | Accepts `words` param (comma-separated). Returns phonetic data for each word. Triggers cache population for misses. |
-| GET | /analyze/rhymes | Accepts `word` param. Proxies to Datamuse `rel_rhy`. Returns rhyming words. |
-
-**Analysis endpoint notes:**
-- `/analyze/words` is designed for bulk calls. When entering Analyze mode, the frontend collects all unique words in the document and sends them in a single request. The response is a map of `word → { syllable_count, stress_pattern, phonemes }`.
-- Reorder endpoints (`/reorder`) accept a JSON body of `{ ids: [1, 3, 2, 4] }` representing the new order. Rails updates all positions in a single transaction.
-- `GET /documents/:id` returns the complete document tree (metadata + stanzas + lines + tags) in a single response to avoid cascading requests on editor load.
-
----
-
-## Key Implementation Notes
-
-### Word Cache Strategy
-1. Frontend enters Analyze mode → collects all unique words in document
-2. Single POST to `/analyze/words` with all words
-3. Rails checks `words` table for each word
-4. Cache hits → return stored data immediately
-5. Cache misses → call Datamuse/CMU API, store in `words` table, return data
-6. Frontend receives a complete word → phonetic data map and renders overlays
-
-### Rhyme Scheme Detection
-- Rhyme scheme analysis is on-demand (not real-time) due to API call cost
-- Extract the last word of each line across the document
-- Call `/analyze/rhymes` for each unique line-ending word
-- Group lines by rhyme family and assign scheme letters (A, B, C...)
-- Color-code lines by their assigned letter in the UI
-
-### Drag and Drop
-- Use `dnd-kit` for all drag and drop interactions
-- On drag end, send a single bulk reorder request (not one request per position change)
-- Optimistically update the UI before the API call resolves
-- Roll back on API error
-
-### Auto-save
-- Debounce save calls — fire 2 seconds after the user stops typing
-- Save at the line level (PATCH the individual line's content) rather than saving the whole document on every keystroke
-- Show a subtle "Saving..." / "Saved" indicator in the UI
-
-### JWT Auth with React SPA
-- Store JWT in memory (not localStorage) for security — use a React context/store
-- Use an httpOnly refresh token cookie for session persistence across page reloads
-- Axios interceptor handles attaching the Bearer token to every request
-
----
-
-## Suggested Rails Gems
-
-| Gem | Purpose |
-|---|---|
-| devise | Authentication |
-| omniauth-google-oauth2 | Google OAuth |
-| omniauth-github | GitHub OAuth |
-| jwt | JWT token generation/validation |
-| acts_as_list | Position management for stanzas and lines |
-| rack-cors | CORS for React SPA |
-| blueprinter or fast_jsonapi | JSON serialization |
-| faraday | HTTP client for Datamuse API calls |
-| pagy | Pagination for document list |
-
----
-
-## Suggested React Libraries
-
-| Library | Purpose |
-|---|---|
-| dnd-kit | Drag and drop (Reorder mode) |
-| axios | HTTP client |
-| zustand or redux toolkit | Global state management |
-| react-router-dom | Client-side routing |
-| tailwindcss | Styling |
-
----
-
-## Development Phases
-
-### Phase 1 — MVP
-Rails project setup → Database schema & migrations → Devise + OmniAuth auth → JWT integration → Documents/Stanzas/Lines CRUD → React project setup → Auth flow (login/signup) → Document dashboard → Write mode editor → Reorder mode with dnd-kit → Word cache + Datamuse integration → Analyze mode overlays → Tags
-
-### Phase 2
-Stressed syllable display → Meter detection → Near-rhyme detection → Configurable rhyme schemes → Folders/collections → Line-level undo/redo → Export (text, PDF)
-
-### Phase 3
-AI integration — rhyme suggestions, line completion, meter-aware suggestions using phonetic data from Phase 1/2 as grounding context for the AI layer
+3.1 meter, 3.2 slant rhyme, 3.3 target scheme, 3.4 line notes, 3.5 folders,
+3.6 export. 4.1 local rhymes, 4.2 AI client and limits, 4.3 lines and
+completion, 4.4 mood. Each is described in sections 10 and 11; expand them
+into tasks like the above when the phase begins.
