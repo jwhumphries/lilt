@@ -43,6 +43,12 @@ func status(err error) (int, string) {
 	if errors.Is(err, repository.ErrNotFound) {
 		return http.StatusNotFound, "not found"
 	}
+	if errors.Is(err, repository.ErrLastLogin) {
+		return http.StatusConflict, "this is your only way to sign in"
+	}
+	if errors.Is(err, repository.ErrConflict) {
+		return http.StatusConflict, "already exists"
+	}
 	var he *echo.HTTPError
 	if errors.As(err, &he) && he.Code != 0 {
 		if he.Message != "" {

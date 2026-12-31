@@ -766,6 +766,10 @@ Config, prefix `LILT_`: `BASE_URL`, `COOKIE_KEY` (32 random bytes, base64,
 required when `SECURE_COOKIES` is true), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PORT` (587),
 `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
+`CLIENT_IP_HEADER` names the header that holds the visitor's address, for the
+rate limits: `Fly-Client-IP` on fly.io, which is right only while Cloudflare
+does not proxy the site. `X-Forwarded-For` ends with the app's own address
+there, so using it would put every visitor in one limit.
 
 **Backups.** Litestream 0.5.21 or later copies the database to a Tigris bucket
 continuously (`endpoint=fly.storage.tigris.dev`, `region=auto`) and restores

@@ -3,10 +3,21 @@
 package handlers
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/labstack/echo/v5"
+
+	"github.com/jwhumphries/lilt/internal/repository"
 )
+
+// API holds what the JSON handlers share.
+type API struct {
+	Repo   *repository.Repo
+	Logger *slog.Logger
+	// SecureCookies limits cookies to HTTPS.
+	SecureCookies bool
+}
 
 // Healthz reports liveness only; it does not touch the database.
 func Healthz(c *echo.Context) error {

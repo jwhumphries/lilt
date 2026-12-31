@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"syscall"
@@ -21,7 +22,10 @@ import (
 	"github.com/jwhumphries/lilt/version"
 )
 
-const maxBodyBytes = 64 * 1024
+const (
+	maxBodyBytes  = 1024 * 1024
+	purgeInterval = 24 * time.Hour
+)
 
 func runServer(ctx context.Context, cfg config.Config) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
@@ -43,7 +47,9 @@ func runServer(ctx context.Context, cfg config.Config) error {
 	if err != nil {
 		return fmt.Errorf("open embedded frontend: %w", err)
 	}
-	e, err := newServer(logger, cfg, dist)
+	go purgeExpired(ctx, repo, logger)
+
+	e, err := newServer(logger, cfg, repo, dist)
 	if err != nil {
 		return err
 	}
@@ -63,11 +69,11 @@ func runServer(ctx context.Context, cfg config.Config) error {
 
 // newServer builds Echo with its middleware and the one route table. It has
 // no side effects, so tests build it too.
-func newServer(logger *slog.Logger, cfg config.Config, dist fs.FS) (*echo.Echo, error) {
+func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, dist fs.FS) (*echo.Echo, error) {
 	e := echo.NewWithConfig(echo.Config{
 		Logger:           logger,
 		HTTPErrorHandler: handlers.ErrorHandler(logger),
-		IPExtractor:      echo.ExtractIPFromXFFHeader(),
+		IPExtractor:      clientIP(cfg.ClientIPHeader),
 	})
 
 	requestID, err := middleware.RequestIDConfig{}.ToMiddleware()
@@ -105,10 +111,44 @@ func newServer(logger *slog.Logger, cfg config.Config, dist fs.FS) (*echo.Echo, 
 	e.GET("/healthz", handlers.Healthz)
 
 	apiGroup := e.Group("/api", csrf)
+	api := &handlers.API{Repo: repo, Logger: logger, SecureCookies: cfg.SecureCookies}
+	api.RegisterAccount(apiGroup)
+	api.RegisterDocuments(apiGroup)
 	apiGroup.RouteNotFound("/*", func(*echo.Context) error { return echo.ErrNotFound })
 
 	handlers.RegisterSPA(e, dist)
 	return e, nil
+}
+
+// clientIP reads the visitor's address from a header the hosting proxy sets.
+// X-Forwarded-For will not do: on fly.io its last entry is the app's own
+// address, so every visitor would share one rate limit.
+func clientIP(header string) echo.IPExtractor {
+	direct := echo.ExtractIPDirect()
+	return func(req *http.Request) string {
+		if header != "" {
+			if ip, err := netip.ParseAddr(req.Header.Get(header)); err == nil {
+				return ip.String()
+			}
+		}
+		return direct(req)
+	}
+}
+
+// purgeExpired deletes rows that can no longer be used, now and then daily.
+func purgeExpired(ctx context.Context, repo *repository.Repo, logger *slog.Logger) {
+	ticker := time.NewTicker(purgeInterval)
+	defer ticker.Stop()
+	for {
+		if err := repo.PurgeExpired(ctx); err != nil && ctx.Err() == nil {
+			logger.Error("purging expired rows", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }
 
 func requestLogger(logger *slog.Logger) echo.MiddlewareFunc {
