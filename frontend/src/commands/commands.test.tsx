@@ -20,7 +20,9 @@ const options = () => screen.getAllByRole('option').map(o => o.textContent);
 const picked = () => screen.getByRole('option', {selected: true}).textContent;
 const saved = () => localStorage.getItem('lilt:draft') ?? '';
 
-function open(text: {title?: string; content?: string} = {}) {
+function open(
+  text: {title?: string; content?: string; scratchpad?: string} = {},
+) {
   const draft = {v: 1, title: '', content: '', scratchpad: '', updatedAt: 'x'};
   localStorage.setItem('lilt:draft', JSON.stringify({...draft, ...text}));
   // userEvent.setup replaces the clipboard, so tests stub it after this.
@@ -195,6 +197,70 @@ describe('start over', () => {
   });
 });
 
+describe('the scratchpad', () => {
+  const pad = () => screen.getByRole('textbox', {name: 'Scratchpad'});
+  const toggle = () =>
+    fireEvent.keyDown(document.activeElement!, {
+      key: '/',
+      code: 'Slash',
+      metaKey: true,
+    });
+  const move = () =>
+    fireEvent.keyDown(document.activeElement!, {
+      key: 'ß',
+      code: 'KeyS',
+      altKey: true,
+    });
+
+  it('shows and hides by key and from the bar, and the focus follows', async () => {
+    const user = open();
+    toggle();
+    expect(pad()).toHaveFocus();
+    const button = screen.getByRole('button', {name: 'Scratchpad'});
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    toggle();
+    expect(lyrics()).toHaveFocus();
+    await user.click(button);
+    expect(pad()).toHaveFocus();
+    await user.click(screen.getByRole('button', {name: 'Close'}));
+    expect(lyrics()).toHaveFocus();
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('opens for a sent line without taking the focus', () => {
+    open({content: 'one\ntwo'});
+    move();
+    expect(lyrics()).toHaveFocus();
+    expect(pad()).toHaveTextContent('one');
+    expect(lyrics()).toHaveTextContent('two');
+  });
+
+  it('stays closed for a sent line on a narrow page, and says so', () => {
+    open({content: 'one\ntwo'});
+    vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: true,
+    } as MediaQueryList);
+    move();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Sent to the scratch');
+  });
+
+  it('brings a line back when the focus is there, from the palette too', async () => {
+    const user = open({content: 'one', scratchpad: 'spare\nother'});
+    toggle();
+    move();
+    expect(lyrics()).toHaveTextContent('onespare');
+    openPalette();
+    expect(options()).toContain('Bring line back from scratchpad⌥S');
+    await user.type(filter(), 'bring{Enter}');
+    expect(lyrics()).toHaveTextContent('onespareother');
+    expect(pad()).toHaveFocus();
+    toggle();
+    openPalette();
+    expect(options()).toContain('Send line to scratchpad⌥S');
+  });
+});
+
 it('lists every key in the shortcuts', async () => {
   const user = open();
   openPalette();
@@ -209,6 +275,8 @@ it('lists every key in the shortcuts', async () => {
     'Alliteration',
     'Stress',
     'Zen',
+    'Scratchpad',
+    'Send line to scratchpad, or bring it back',
     'Commands',
     'Move the line up',
     'Move the line down',

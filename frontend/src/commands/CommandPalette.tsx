@@ -16,7 +16,9 @@ export function CommandPalette({app, onClose}: CommandPaletteProps) {
   const listId = useId();
   const [filter, setFilter] = useState('');
   const [picked, setPicked] = useState(0);
-  const found = findCommands(filter, app);
+  // Named once, while the focus is still where the command will find it.
+  const [named] = useState(() => nameCommands(app));
+  const found = findCommands(named, filter);
   const pickedId = found[picked]?.command.id;
 
   function run(command: Command) {
@@ -99,14 +101,22 @@ export function CommandPalette({app, onClose}: CommandPaletteProps) {
   );
 }
 
-function findCommands(filter: string, app: AppContext) {
-  const words = filter.toLowerCase().split(/\s+/);
+interface NamedCommand {
+  command: Command;
+  title: string;
+}
+
+function nameCommands(app: AppContext): NamedCommand[] {
   return commands
     .filter(({id}) => id !== 'palette')
-    .map(command => ({command, title: commandTitle(command, app)}))
-    .filter(({title}) =>
-      words.every(word => title.toLowerCase().includes(word)),
-    );
+    .map(command => ({command, title: commandTitle(command, app)}));
+}
+
+function findCommands(named: NamedCommand[], filter: string) {
+  const words = filter.toLowerCase().split(/\s+/);
+  return named.filter(({title}) =>
+    words.every(word => title.toLowerCase().includes(word)),
+  );
 }
 
 function scrollIntoView(option: HTMLElement | null) {

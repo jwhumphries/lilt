@@ -23,7 +23,8 @@ for (const command of commands) {
   if (!command.ex) continue;
   Vim.defineEx(command.ex.name, command.ex.prefix, cm => {
     const {state} = cm.cm6 as EditorView;
-    state.facet(exRunner)[0]?.(command);
+    // Vim focuses the text once this returns; the command may focus elsewhere.
+    queueMicrotask(() => state.facet(exRunner)[0]?.(command));
   });
 }
 

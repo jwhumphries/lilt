@@ -2,16 +2,24 @@ import type {MouseEvent} from 'react';
 import type {AppContext} from '../commands/app';
 import {commands} from '../commands/registry';
 import type {Command} from '../commands/registry';
+import {useAppView} from '../commands/useAppView';
 import {useEditorValue} from '../editor/context';
 import {keyHint} from '../editor/keys';
 import {useSettings} from '../hooks/useSettings';
 import {BottomBar} from './BottomBar';
 
-export function EditorBar({app}: {app: AppContext}) {
+interface EditorBarProps {
+  app: AppContext;
+  /** Vim's mode in the scratchpad while that has the focus. */
+  scratchpadMode: string | null;
+}
+
+export function EditorBar({app, scratchpadMode}: EditorBarProps) {
   const mode = useEditorValue(({mode}) => mode);
   const zen = useEditorValue(({zen}) => zen);
   const status = useEditorValue(({status}) => status);
-  // `pressed` reads the settings, so they have to render this again.
+  // `pressed` reads both of these, so they have to render this again.
+  useAppView(app);
   const [{vim}] = useSettings();
 
   function run(id: string) {
@@ -26,9 +34,9 @@ export function EditorBar({app}: {app: AppContext}) {
       onMouseDown={keepFocus}
     >
       <BottomBar
-        mode={mode}
-        toggles={buttons('toggle')}
-        actions={buttons('action')}
+        mode={scratchpadMode ?? mode}
+        toggles={buttons('toggle', app)}
+        actions={buttons('action', app)}
         status={status}
         zen={zen}
         onPress={run}
@@ -37,14 +45,14 @@ export function EditorBar({app}: {app: AppContext}) {
   );
 }
 
-function buttons(place: Command['bar']) {
+function buttons(place: Command['bar'], app: AppContext) {
   return commands
     .filter(({bar}) => bar === place)
     .map(({id, label, key, pressed}) => ({
       id,
       label,
       keyHint: key && keyHint(key),
-      pressed: pressed?.(),
+      pressed: pressed?.(app),
     }));
 }
 

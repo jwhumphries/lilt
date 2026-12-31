@@ -2,6 +2,7 @@ import {getSettings, updateSettings} from '../storage/settings';
 import type {OverlayId, ThemeSetting} from '../storage/settings';
 import type {AppContext} from './app';
 import {copyAllText} from './copyAllText';
+import {inScratchpad, moveLines, toggleScratchpad} from './scratchpad';
 
 export interface Command {
   id: string;
@@ -15,7 +16,7 @@ export interface Command {
   ex?: {name: string; prefix: string};
   bar?: 'toggle' | 'action';
   /** Whether its button in the bar is on. */
-  pressed?: () => boolean;
+  pressed?: (app: AppContext) => boolean;
   run: (app: AppContext) => void;
 }
 
@@ -34,6 +35,26 @@ export const commands: Command[] = [
     key: 'Alt-0',
     ex: {name: 'zen', prefix: 'zen'},
     run: ({editor}) => editor.toggleZen(),
+  },
+  {
+    id: 'scratchpad',
+    label: 'Scratchpad',
+    title: ({view}) => `${view.scratchpad ? 'Hide' : 'Show'} scratchpad`,
+    key: 'Mod-/',
+    ex: {name: 'scratch', prefix: 'scratch'},
+    bar: 'action',
+    pressed: ({view}) => view.scratchpad,
+    run: toggleScratchpad,
+  },
+  {
+    id: 'moveLines',
+    label: 'Send line to scratchpad, or bring it back',
+    title: app =>
+      inScratchpad(app)
+        ? 'Bring line back from scratchpad'
+        : 'Send line to scratchpad',
+    key: 'Alt-s',
+    run: moveLines,
   },
   {
     id: 'copy',
@@ -58,19 +79,19 @@ export const commands: Command[] = [
   {
     id: 'shortcuts',
     label: 'Keyboard shortcuts',
-    run: ({openDialog}) => openDialog('shortcuts'),
+    run: app => app.show({dialog: 'shortcuts'}),
   },
   {
     id: 'startOver',
     label: 'Start over',
-    run: ({openDialog}) => openDialog('startOver'),
+    run: app => app.show({dialog: 'startOver'}),
   },
   {
     id: 'palette',
     label: 'Commands',
     key: 'Mod-k',
     bar: 'action',
-    run: ({openDialog}) => openDialog('palette'),
+    run: app => app.show({dialog: 'palette'}),
   },
 ];
 

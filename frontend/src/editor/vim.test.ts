@@ -2,7 +2,7 @@ import {EditorView} from '@codemirror/view';
 import {getCM, Vim} from '@replit/codemirror-vim';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {defaultSettings, updateSettings} from '../storage/settings';
-import {createApp} from '../commands/app';
+import {AppContext} from '../commands/app';
 import type {EditorController} from './controller';
 
 vi.mock('../api/dictionary', () => ({
@@ -28,7 +28,7 @@ function keys(typed: string) {
 beforeEach(async () => {
   localStorage.clear();
   updateSettings({...defaultSettings, vim: true});
-  ({editor} = createApp(() => {}));
+  ({editor} = new AppContext());
   const stop = editor.start();
   const parent = document.body.appendChild(document.createElement('div'));
   const unmount = editor.mount(parent, document.createElement('header'));
@@ -103,16 +103,17 @@ describe('vim on lyrics', () => {
     ]);
   });
 
-  it('runs :w, :zen and :noh on this document', () => {
-    const ex = (command: string) => {
+  it('runs :w, :zen and :noh on this document', async () => {
+    const ex = async (command: string) => {
       const cm = getCM(EditorView.findFromDOM(document.body)!)!;
       Vim.handleEx(cm as Parameters<typeof Vim.handleEx>[0], command);
+      await Promise.resolve();
     };
     localStorage.clear();
-    ex('w');
+    await ex('w');
     expect(localStorage.getItem('lilt:draft')).toContain('[Chorus]');
-    ex('zen');
+    await ex('zen');
     expect(editor.zen).toBe(true);
-    expect(() => ex('noh')).not.toThrow();
+    await expect(ex('noh')).resolves.toBeUndefined();
   });
 });
