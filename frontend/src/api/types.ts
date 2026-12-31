@@ -6,6 +6,27 @@ export interface User {
   displayName: string;
 }
 
+export interface Identity {
+  id: number;
+  createdAt: string;
+  provider: string;
+  email: string;
+}
+
+export interface Passkey {
+  id: number;
+  createdAt: string;
+  name: string;
+  lastUsedAt: string | null;
+}
+
+/** Every way the user can sign in. */
+export interface Logins {
+  hasPassword: boolean;
+  identities: Identity[];
+  passkeys: Passkey[];
+}
+
 export interface Tag {
   id: number;
   name: string;
