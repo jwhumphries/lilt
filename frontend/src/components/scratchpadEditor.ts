@@ -105,6 +105,10 @@ export class ScratchpadEditor {
     this.view?.focus();
   }
 
+  get hasFocus(): boolean {
+    return this.focused;
+  }
+
   /** Zero-based. */
   get selectedLines(): {first: number; last: number} {
     const {doc, selection} = this.state;

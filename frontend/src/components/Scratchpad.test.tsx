@@ -169,8 +169,10 @@ describe('Scratchpad', () => {
     expect(onMode).not.toHaveBeenCalledWith('Normal');
     act(() => scratchpadFor(editor).focus());
     expect(onMode).toHaveBeenLastCalledWith('Normal');
+    expect(scratchpadFor(editor).hasFocus).toBe(true);
     act(() => box().blur());
     expect(onMode).toHaveBeenLastCalledWith(null);
+    expect(scratchpadFor(editor).hasFocus).toBe(false);
 
     act(() => updateSettings(defaultSettings));
     press(undo);
