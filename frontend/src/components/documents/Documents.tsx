@@ -31,7 +31,13 @@ const documentItems = [
   {id: 'duplicate', label: 'Duplicate', keyHint: 'D'},
   {id: 'delete', label: 'Delete', keyHint: 'X'},
 ];
+const pageItems = [
+  {id: 'settings', label: 'Settings', keyHint: 'S'},
+  {id: 'write', label: 'Write', keyHint: 'W'},
+];
 const actionKeys: Record<string, string> = {
+  s: 'settings',
+  w: 'write',
   n: 'new',
   '/': 'filter',
   t: 'tags',
@@ -110,6 +116,8 @@ export function Documents() {
     setNotice('');
     if (action === 'new') create();
     else if (action === 'filter') enterFilter();
+    else if (action === 'settings') navigate('/settings');
+    else if (action === 'write') navigate('/');
     else if (!document) return;
     else if (action === 'duplicate') duplicate(document);
     else if (action === 'tags' || action === 'delete') {
@@ -187,8 +195,8 @@ export function Documents() {
   }
 
   const items = documents?.length
-    ? [filterItem, ...(selected ? documentItems : [])]
-    : [];
+    ? [filterItem, ...(selected ? documentItems : []), ...pageItems]
+    : pageItems;
 
   return (
     <>

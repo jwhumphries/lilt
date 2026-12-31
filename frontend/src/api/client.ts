@@ -59,5 +59,9 @@ export const api = {
     const keepalive = new TextEncoder().encode(body).length < maxKeepalive;
     return request<T>(path, {method: 'PUT', body, keepalive, signal});
   },
-  delete: <T = void>(path: string) => request<T>(path, {method: 'DELETE'}),
+  delete: <T = void>(path: string, data?: unknown) =>
+    request<T>(path, {
+      method: 'DELETE',
+      body: data === undefined ? undefined : JSON.stringify(data),
+    }),
 };

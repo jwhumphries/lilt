@@ -1,6 +1,7 @@
 import {getSettings, updateSettings} from '../storage/settings';
 import type {OverlayId, ThemeSetting} from '../storage/settings';
 import type {SaveState} from '../storage/store';
+import {accountCommands} from './account';
 import type {AppContext} from './app';
 import {copyAllText} from './copyAllText';
 import {newDocument, saveAsNew} from './documents';
@@ -139,6 +140,7 @@ export const commands: Command[] = [
     title: () => (getSettings().vim ? 'Turn off vim keys' : 'Turn on vim keys'),
     run: () => updateSettings({vim: !getSettings().vim}),
   },
+  ...accountCommands,
   theme('light', 'Light theme'),
   theme('dark', 'Dark theme'),
   theme('system', 'System theme'),
