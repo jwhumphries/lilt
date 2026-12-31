@@ -347,16 +347,18 @@ gutter holds the word count (dimmer), then the syllable count, right aligned,
 The title is a plain input above the text. Counts never move while typing.
 
 **Bottom bar.** Always visible, 2px top rule across the window. Its contents
-are centred and at most 1340px wide, or 1475px where the keys are spelled out
+are centred and at most 1240px wide, or 1370px where the keys are spelled out
 as Alt and Ctrl: room for one row. Left: the mode name, and for a document
 "Saving" or "Saved" (9.4). Then the overlay toggles with their keys. Right:
-Scratchpad, Reorder or Write, then Sign in or, signed in, Documents, then
-Commands. In vim, the mode name shows Normal, Insert, Visual, Visual line,
-Visual block or Replace. Below 760px, hide key hints and let the bar scroll
-sideways, with Commands, Sign in or Documents, and in Reorder also Write,
-pinned at its right. In Reorder the overlays give way to a hint: its keys, or
-"Hold to drag." below 760px and on a coarse pointer. The mode name is then
-Reorder, or Moving while something is held.
+Scratchpad, Reorder or Write, Commands. In vim, the mode name shows Normal,
+Insert, Visual, Visual line, Visual block or Replace. Below 760px, hide key
+hints and let the bar scroll sideways, with Commands, and in Reorder also
+Write, pinned at its right. In Reorder the overlays give way to a hint: its
+keys, or "Hold to drag." below 760px and on a coarse pointer. The mode name is
+then Reorder, or Moving while something is held.
+
+**Corner.** Top right, muted, with no bar behind it: Sign in or, signed in,
+Documents. Hidden in zen.
 
 **Motion.** Switching Write and Reorder: view transition, 12px slide and fade,
 200ms. Changing pages: 30px, 350ms. Easing `cubic-bezier(0.4, 0, 0.2, 1)`; the
@@ -505,7 +507,7 @@ interface Command {
   title?: (app: AppContext) => string;   // in the palette: 'Back to writing'
   key?: string;            // 'Mod-e'
   ex?: {name: string; prefix: string};   // ':reorder'
-  bar?: 'toggle' | 'action' | 'pinned' | 'choice'; // choice: beside a message
+  bar?: 'toggle' | 'action' | 'pinned' | 'choice' | 'corner'; // choice: by a message
   pressed?: (app: AppContext) => boolean;
   when?: (app: AppContext) => boolean;   // without it, always
   run: (app: AppContext) => void;

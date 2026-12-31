@@ -112,6 +112,18 @@ describe('signed in', () => {
   });
 });
 
+describe('the corner', () => {
+  it('is empty in zen', async () => {
+    server.user = null;
+    renderWithProviders(<App />);
+    await screen.findByRole('button', {name: 'Sign in'});
+    await run('Hide everything (zen)');
+    expect(screen.queryByRole('button', {name: 'Sign in'})).toBeNull();
+    await user.click(screen.getByRole('button', {name: 'Leave zen'}));
+    expect(screen.getByRole('button', {name: 'Sign in'})).toBeInTheDocument();
+  });
+});
+
 describe('signing out', () => {
   it('saves what was just typed and leaves for the sign-in page', async () => {
     await openAndType('Porch light');
