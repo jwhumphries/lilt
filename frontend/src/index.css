@@ -185,9 +185,36 @@
 
     @media (width < 760px) {
       flex-wrap: nowrap;
+      padding-right: 4px;
+      white-space: nowrap;
+    }
+  }
+
+  .bar-scroll {
+    display: contents;
+
+    @media (width < 760px) {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 2px;
+      min-width: 0;
       overflow-x: auto;
       scrollbar-width: none;
-      white-space: nowrap;
+    }
+  }
+
+  .bar-pinned {
+    @media (width < 760px) {
+      border-left: 2px solid var(--color-base-300);
+    }
+  }
+
+  .bar-touch {
+    visibility: hidden;
+
+    @media (width < 760px), (pointer: coarse) {
+      visibility: visible;
     }
   }
 

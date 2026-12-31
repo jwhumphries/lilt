@@ -11,8 +11,8 @@ const props = {
   ],
   actions: [
     {id: 'scratchpad', label: 'Scratchpad', keyHint: '⌘/', pressed: false},
-    {id: 'palette', label: 'Commands', keyHint: '⌘K'},
   ],
+  pinned: [{id: 'palette', label: 'Commands', keyHint: '⌘K'}],
   zen: false,
   onPress: () => {},
 };
@@ -51,7 +51,9 @@ describe('BottomBar', () => {
   });
 
   it('shows only the mode name and any warning in zen', () => {
-    render(<BottomBar {...props} mode="Zen" status="Not saved" zen />);
+    render(
+      <BottomBar {...props} pinned={[]} mode="Zen" status="Not saved" zen />,
+    );
     expect(screen.getByText('Zen')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Not saved');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

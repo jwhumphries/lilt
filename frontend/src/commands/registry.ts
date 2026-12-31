@@ -14,7 +14,7 @@ export interface Command {
   key?: string;
   /** Vim's `:name`. `prefix` is the shortest form that runs it. */
   ex?: {name: string; prefix: string};
-  bar?: 'toggle' | 'action';
+  bar?: 'toggle' | 'action' | 'pinned';
   /** Whether its button in the bar is on. */
   pressed?: (app: AppContext) => boolean;
   run: (app: AppContext) => void;
@@ -90,7 +90,7 @@ export const commands: Command[] = [
     id: 'palette',
     label: 'Commands',
     key: 'Mod-k',
-    bar: 'action',
+    bar: 'pinned',
     run: app => app.show({dialog: 'palette'}),
   },
 ];

@@ -83,6 +83,17 @@ describe('EditorPage', () => {
     expect(screen.getByRole('textbox', {name: 'Lyrics'})).toHaveFocus();
   });
 
+  it('leaves zen by touch, where there may be no keyboard', async () => {
+    const user = userEvent.setup();
+    open();
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh');
+    fireEvent.keyDown(document.body, {key: '0', code: 'Digit0', altKey: true});
+    expect(screen.queryByRole('button', {name: 'Commands'})).toBeNull();
+    await user.click(screen.getByRole('button', {name: 'Leave zen'}));
+    expect(screen.getByRole('button', {name: 'Commands'})).toBeVisible();
+    expect(screen.getByRole('textbox', {name: 'Lyrics'})).toHaveFocus();
+  });
+
   it('says why a long title was refused', () => {
     open();
     const title = screen.getByRole('textbox', {name: 'Title'});

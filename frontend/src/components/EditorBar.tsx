@@ -37,6 +37,7 @@ export function EditorBar({app, scratchpadMode}: EditorBarProps) {
         mode={scratchpadMode ?? mode}
         toggles={buttons('toggle', app)}
         actions={buttons('action', app)}
+        pinned={zen ? [leaveZen] : buttons('pinned', app)}
         status={status}
         zen={zen}
         onPress={run}
@@ -44,6 +45,9 @@ export function EditorBar({app, scratchpadMode}: EditorBarProps) {
     </div>
   );
 }
+
+// Zen has a key, but a phone does not.
+const leaveZen = {id: 'zen', label: 'Leave zen', touchOnly: true};
 
 function buttons(place: Command['bar'], app: AppContext) {
   return commands
