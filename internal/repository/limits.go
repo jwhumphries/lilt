@@ -37,15 +37,17 @@ type Limits struct {
 	MinWrite int64
 }
 
-// DefaultLimits are far from what someone writing songs needs.
-var DefaultLimits = Limits{
-	Confirmed:     AccountLimits{Documents: 1000, StoredBytes: 10_000_000, DayBytes: 300_000_000},
-	Unconfirmed:   AccountLimits{Documents: 20, StoredBytes: 1_000_000, DayBytes: 30_000_000},
-	Tags:          200,
-	DaySignups:    100,
-	DatabaseBytes: 700_000_000,
-	DayBytes:      5_000_000_000,
-	MinWrite:      8000,
+// DefaultLimits returns limits far from what someone writing songs needs.
+func DefaultLimits() Limits {
+	return Limits{
+		Confirmed:     AccountLimits{Documents: 1000, StoredBytes: 10_000_000, DayBytes: 300_000_000},
+		Unconfirmed:   AccountLimits{Documents: 20, StoredBytes: 1_000_000, DayBytes: 30_000_000},
+		Tags:          200,
+		DaySignups:    100,
+		DatabaseBytes: 700_000_000,
+		DayBytes:      5_000_000_000,
+		MinWrite:      8000,
+	}
 }
 
 // LimitReason says which limit was reached.

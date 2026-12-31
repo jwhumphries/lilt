@@ -112,10 +112,10 @@ func TestWithoutMailNobodyHasToConfirm(t *testing.T) {
 
 	outbox := mail.NewOutbox(logger, func(context.Context, mail.Message) error { return nil })
 	defer outbox.Close()
-	if _, _, err := newServer(logger, cfg, repo, outbox, fstest.MapFS{}); err != nil || repo.Limits != repository.DefaultLimits {
+	if _, _, err := newServer(logger, cfg, repo, outbox, fstest.MapFS{}); err != nil || repo.Limits != repository.DefaultLimits() {
 		t.Errorf("with mail, limits = %+v, %v; want the defaults", repo.Limits, err)
 	}
-	if _, _, err := newServer(logger, cfg, repo, nil, fstest.MapFS{}); err != nil || repo.Limits.Unconfirmed != repository.DefaultLimits.Confirmed {
+	if _, _, err := newServer(logger, cfg, repo, nil, fstest.MapFS{}); err != nil || repo.Limits.Unconfirmed != repository.DefaultLimits().Confirmed {
 		t.Errorf("without mail, limits = %+v, %v; want full room for everyone", repo.Limits, err)
 	}
 }

@@ -74,7 +74,7 @@ func Open(path string) (*Repo, error) {
 		_ = sqlDB.Close()
 		return nil, fmt.Errorf("migrate database: %w", err)
 	}
-	return &Repo{db: db, Limits: DefaultLimits}, nil
+	return &Repo{db: db, Limits: DefaultLimits()}, nil
 }
 
 // Close releases the database connections.

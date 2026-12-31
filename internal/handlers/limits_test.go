@@ -3,6 +3,7 @@ package handlers
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -49,7 +50,7 @@ func TestChangesAreRateLimited(t *testing.T) {
 	doc := addDocument(t, e, ann, object{})
 	refused := 0
 	for i := range 40 {
-		rec := sendJSON(t, e, http.MethodPost, "/api/tags", ann, object{"name": fmt.Sprint(i)})
+		rec := sendJSON(t, e, http.MethodPost, "/api/tags", ann, object{"name": strconv.Itoa(i)})
 		if rec.Code == http.StatusTooManyRequests {
 			refused++
 		}

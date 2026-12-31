@@ -68,8 +68,8 @@ func runServer(ctx context.Context, cfg config.Config) error {
 
 	go flushVisits(ctx, api, logger)
 	defer func() {
-		// ctx is over by now.
-		if err := api.FlushVisits(context.Background()); err != nil {
+		// ctx has been cancelled by now.
+		if err := api.FlushVisits(context.WithoutCancel(ctx)); err != nil {
 			logger.Error("writing visits", "error", err)
 		}
 	}()
