@@ -796,8 +796,8 @@ there, so using it would put every visitor in one limit.
 **Backups.** Litestream 0.5.21 or later copies the database to a Tigris bucket
 continuously (`endpoint=fly.storage.tigris.dev`, `region=auto`) and restores
 when the volume is empty. It wraps the server with `litestream replicate
--exec`. app-base's release image cannot include it today, so that is an
-app-base task. **Do not set `SIGNUPS_OPEN` in production before a restore has
+-exec`; app-base's release image includes it (`litestreamDbVar` in
+`dagger.toml`). **Do not set `SIGNUPS_OPEN` in production before a restore has
 been tested.**
 
 SQLite fits: the server sees only autosaves. The limit is one machine, so
