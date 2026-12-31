@@ -8,7 +8,7 @@ the writer, not the owner.
 Lilt is public with sign-ups open. The owner wants to see how much it is used,
 to be able to stop new sign-ups without a deploy, and to know that bots cannot
 run up the storage bill. An attack is not expected, so the limits should be
-simple and no real writer should ever meet one.
+simple and someone writing songs should not meet one.
 
 ## Goals
 
@@ -48,7 +48,10 @@ day have no limit. So the limits cover both what is stored and what is written.
 - `LILT_ADMIN_EMAIL`, empty by default, which means no admin. In production it
   is a fly secret, never in `fly.toml`: the repo is public. The owner sets it.
 - A user is the admin when their email is confirmed and equals it, compared as
-  `NormalizeEmail` stores it. It is checked on each request. After changing the
+  `NormalizeEmail` stores it. This holds without mail too: then nobody can confirm
+  an email, so there is no admin unless the database says it is confirmed, as in
+  development. Otherwise whoever signed up first with the address would be the
+  admin. It is checked on each request. After changing the
   account's email, the setting must be changed too.
 - `/api/me` gains `admin: boolean`.
 - `/api/admin/*` answers 404 to everyone else, signed in or not, the same as an
@@ -63,7 +66,7 @@ Its own lazy chunk, in the look of Documents and Settings, wide like Settings.
 Admin
 
 New sign-ups   [on]    3 of 100 today
-Storage        12 MB of 700 MB       Written today   4 MB
+Storage        12 MB of 700 MB       Written today   4 MB of 5 GB
 
 Users 42 (+6)    Active in 7 days 17    Visitors today 31     last 30 days
 
@@ -122,7 +125,8 @@ page opened earlier gets the existing "new accounts are closed for now".
 
 ## Limits
 
-All numbers are **(call)** and are constants in one Go file.
+The owner has seen and accepted these numbers, except the two marked **(new)**,
+which came out of the review. All are constants in one Go file.
 
 | Limit | Confirmed email | Not confirmed |
 |---|---|---|
@@ -136,14 +140,29 @@ All numbers are **(call)** and are constants in one Go file.
 | Changes to documents and tags, per user | 2 per second, burst of 30 |
 | New accounts, whole site | 100 per UTC day |
 | Database size, whole site | 700 MB |
+| Written per UTC day, whole site **(new)** | 5 GB |
+| Least a change counts as written **(new)** | 8 KB |
 
 - Stored text is the UTF-8 bytes of title, text, scratchpad and description.
-  Written bytes are the same, counted for each create, save, patch and
-  duplicate. Without mail set up, everyone counts as confirmed.
+  Without mail set up, everyone counts as confirmed for the limits (never for
+  the admin).
+- Written bytes are the size of the whole document after each create, save,
+  patch or duplicate, and at least 8 KB, because even a tiny change copies whole
+  database pages to the backup. Changes to tags count 8 KB. It is an estimate:
+  the load test compares it with what the backup really grows by, and the
+  numbers are corrected if it is far off.
 - Checks run in the transaction that writes, so parallel requests cannot pass
   them together.
-- Someone at or over a limit can always open, shorten and delete. Only a change
-  that makes the stored text larger is refused for size.
+- At a size limit (documents, stored text, site full), opening, shortening and
+  deleting still work: only a change that adds text is refused.
+- At a written-per-day limit every save waits for the next day, shorter ones too,
+  or saving a big document one letter shorter each time would get past it.
+  Opening and deleting still work. Deleting is held only to the per-second limit.
+- Autosave sends the whole document, so very large ones can meet the daily limit:
+  300 KB saved every 10 seconds reaches 300 MB in under 3 hours, and 200 KB in an
+  account that is not confirmed reaches 30 MB in about 25 minutes. A song of
+  usual size counts 8 KB, which allows about 37,000 saves a day, or 3,700 when
+  not confirmed. This is accepted.
 - When the database reaches 700 MB, new accounts, new documents and saves that
   add text are refused; the rest of the disk is room for SQLite and Litestream
   to work. Size means pages in use, so deleting frees room.
@@ -152,13 +171,14 @@ All numbers are **(call)** and are constants in one Go file.
 |---|---|---|
 | Documents or stored text | 422 | "You have reached 1,000 documents. Delete some to add more." and the like |
 | The same, not confirmed | 422 | As above, ending "or confirm your email for more room." |
+| Written today by the whole site | 503 | "Lilt cannot save more today. Your text is kept in this browser." |
 | Written today, or per second | 429 | "You have saved a lot today. Saving goes on tomorrow." / the existing "too many" text |
 | Accounts today | 403 | The existing "new accounts are closed for now" |
 | Site full | 503 | "Lilt is out of room for now. Your text is kept in this browser." |
 
 **In the editor.** Nothing is lost: a refused save already leaves the text held
-in the browser (SPEC 9.4). 422 is shown with its reason and waits for a change,
-as today. 429 and 503 are retried, as today, but the bar must show the server's
+in the browser (SPEC 9.4). 422 is shown with its reason and waits for an edit
+or a reload, as today; making room elsewhere does not restart it. 429 and 503 are retried, as today, but the bar must show the server's
 message for them and not "Offline". Making a document from the browser draft
 leaves the draft in place when refused, and says why. Documents shows the reason
 when New or Duplicate is refused.
@@ -180,8 +200,9 @@ when New or Duplicate is refused.
 - Each limit: just under passes, over is refused, shrinking and deleting pass,
   and parallel creates cannot exceed it.
 - Closing sign-ups stops them at once and still holds after a restart.
-- A save refused with 422, 429 and 503 keeps the text through a reload, and it is
-  saved once there is room.
+- A save refused with 422, 429 and 503 keeps the text through a reload. Once it is
+  allowed again, 429 and 503 save by themselves, and 422 after an edit or reload.
+- An account with the admin's email is not the admin when mail is off.
 - The load test (250 saves per second) is run again, spread over enough users to
   stay under the limits, because each save now also writes `user_days`.
 
@@ -190,8 +211,12 @@ when New or Duplicate is refused.
 File layout, exact JSON names, SQL, how the per-user totals are computed so that
 saving stays fast, and chart details. SPEC.md is updated in the same work.
 
-## Afterwards
+## What the limits do not stop
 
-What stays possible: many confirmed accounts made over many days. The page shows
-it (sign-ups, storage, written today), the switch stops it, and the owner can
-then ask for a clean-up.
+They bound the bill; they do not make the site immune. A patient attacker with
+many accounts can still fill the 700 MB (100 confirmed accounts in a day, or
+accounts that are not confirmed in about a week) or use up the day's 5 GB. Then
+other people cannot save new text to the server until there is room or the next
+day, though it stays in their browser. That is the trade for a bounded bill. The
+page shows it coming (sign-ups, storage, written today) and the switch stops new
+accounts. Removing the spam accounts is then done by hand.
