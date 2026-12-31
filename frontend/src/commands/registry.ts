@@ -23,8 +23,11 @@ export interface Command {
   key?: string;
   /** Vim's `:name`. `prefix` is the shortest form that runs it. */
   ex?: {name: string; prefix: string};
-  /** `choice` stands beside the message in the bar that asks for it. */
-  bar?: 'toggle' | 'action' | 'pinned' | 'choice';
+  /**
+   * `choice` stands beside the message in the bar that asks for it, `corner`
+   * at the top of the page, away from the tools for writing.
+   */
+  bar?: 'toggle' | 'action' | 'pinned' | 'choice' | 'corner';
   /** Whether its button in the bar is on. */
   pressed?: (app: AppContext) => boolean;
   run: (app: AppContext) => void;
@@ -125,7 +128,7 @@ export const commands: Command[] = [
   {
     id: 'documents',
     label: 'Documents',
-    bar: 'pinned',
+    bar: 'corner',
     when: isSignedIn,
     run: ({nav}) => nav?.open('/documents'),
   },
