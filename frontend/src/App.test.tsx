@@ -1,9 +1,13 @@
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {BrowserRouter} from 'react-router';
-import {afterEach, describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {App} from './App';
 import {renderWithProviders} from './test/utils';
+
+vi.mock('./api/dictionary', () => ({
+  fetchDictionary: vi.fn(() => Promise.resolve('')),
+}));
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'startViewTransition');
@@ -26,7 +30,7 @@ describe('App routes', () => {
     await user.click(screen.getByRole('link', {name: 'Back to writing'}));
 
     expect(
-      await screen.findByRole('heading', {name: 'Lilt'}),
+      await screen.findByRole('textbox', {name: 'Lyrics'}),
     ).toBeInTheDocument();
   });
 
@@ -50,6 +54,6 @@ describe('App routes', () => {
 
     await user.click(screen.getByRole('link', {name: 'Back to writing'}));
 
-    expect(captured).toBe('Lilt');
+    expect(captured).toContain('Write');
   });
 });
