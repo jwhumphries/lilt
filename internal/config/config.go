@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/mail"
 	"net/url"
 	"strings"
 
@@ -27,6 +28,8 @@ type Config struct {
 	LogLevel      string `mapstructure:"log_level"`
 	DBPath        string `mapstructure:"db_path"`
 	SecureCookies bool   `mapstructure:"secure_cookies"`
+	// SignupsOpen allows new accounts, by email or through a provider.
+	SignupsOpen bool `mapstructure:"signups_open"`
 	// BaseURL is the address people open, without a trailing slash.
 	BaseURL string `mapstructure:"base_url"`
 	// CookieKey is base64; use CookieKeyBytes.
@@ -42,7 +45,8 @@ type Config struct {
 	SMTPPort           int    `mapstructure:"smtp_port"`
 	SMTPUser           string `mapstructure:"smtp_user"`
 	SMTPPass           string `mapstructure:"smtp_pass"`
-	SMTPFrom           string `mapstructure:"smtp_from"`
+	// SMTPFrom may have a display name: Lilt <lilt@example.com>.
+	SMTPFrom string `mapstructure:"smtp_from"`
 }
 
 // Load reads the defaults, then lilt.yaml in the working directory or
@@ -55,6 +59,7 @@ func Load(fsys afero.Fs, file string) (Config, error) {
 	v.SetDefault("log_level", "info")
 	v.SetDefault("db_path", "/data/lilt.db")
 	v.SetDefault("secure_cookies", false)
+	v.SetDefault("signups_open", false)
 	v.SetDefault("base_url", "http://localhost:8080")
 	v.SetDefault("smtp_port", 587)
 	// Unmarshal sees an environment variable only if its key has a default.
@@ -120,6 +125,11 @@ func (c Config) Validate() error {
 	}
 	if c.SMTPHost != "" && c.SMTPFrom == "" {
 		return errors.New("smtp_from is required with smtp_host")
+	}
+	if c.SMTPFrom != "" {
+		if _, err := mail.ParseAddress(c.SMTPFrom); err != nil {
+			return fmt.Errorf("smtp_from %q: want an address like lilt@example.com", c.SMTPFrom)
+		}
 	}
 	return nil
 }

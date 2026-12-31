@@ -10,6 +10,7 @@ services:
     environment:
       LILT_DB_PATH: /data/lilt.db
       LILT_LOG_LEVEL: debug
+      LILT_SIGNUPS_OPEN: "true"
     volumes:
       - .:/app
       - go-mod:/cache/go-mod

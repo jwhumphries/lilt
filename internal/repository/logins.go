@@ -52,15 +52,11 @@ func (r *Repo) ClaimUser(ctx context.Context, userID uint, identity model.Identi
 		if user, err = userByID(tx, userID); err != nil {
 			return err
 		}
-		if user.EmailVerifiedAt != nil || user.Email != normalizeEmail(identity.Email) {
+		if user.EmailVerifiedAt != nil || user.Email != NormalizeEmail(identity.Email) {
 			return ErrConflict
 		}
-		for _, row := range []any{
-			&model.Passkey{}, &model.Identity{}, &model.Session{}, &model.EmailToken{}, &model.Ceremony{},
-		} {
-			if err := tx.Where("user_id = ?", userID).Delete(row).Error; err != nil {
-				return err
-			}
+		if err := deleteLogins(tx, userID); err != nil {
+			return err
 		}
 		verifiedAt := now()
 		user.PasswordHash = nil
@@ -162,9 +158,21 @@ func (r *Repo) RemovePassword(ctx context.Context, userID uint) error {
 	return nil
 }
 
+// deleteLogins removes every way into an account but its password.
+func deleteLogins(tx *gorm.DB, userID uint) error {
+	for _, row := range []any{
+		&model.Passkey{}, &model.Identity{}, &model.Session{}, &model.EmailToken{}, &model.Ceremony{},
+	} {
+		if err := tx.Where("user_id = ?", userID).Delete(row).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func linkIdentity(db *gorm.DB, userID uint, identity *model.Identity) error {
 	identity.UserID = userID
-	identity.Email = normalizeEmail(identity.Email)
+	identity.Email = NormalizeEmail(identity.Email)
 	return create(db, identity)
 }
 

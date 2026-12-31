@@ -598,10 +598,14 @@ code, then:
 Redirect targets are fixed paths; never redirect to a caller-supplied URL.
 
 **Email and password.** At least 8 characters, at most 200. Emails are
-trimmed and lower-cased. Signup sends a verification link; an unverified user
-can write, and sees one line in Settings. Reset links last one hour and work
-once; confirming one ends every session. Unknown addresses get the same answer
-in the same time: send mail in the background and verify against a dummy hash.
+trimmed and lower-cased. Signup sends a verification link, which lasts a day;
+an unverified user can write, and sees one line in Settings. Only the newest
+verification link works. Reset links last one hour and work once; confirming
+one ends every session. It also proves who owns the address, so if the email
+was unverified it becomes verified and the passkeys, identities, ceremonies and
+other emailed tokens go, as in case 4 above. Setting a password, by reset or in
+Settings, cancels an email change that waits for its link, since a thief may
+have asked for it. Unknown addresses get the same answer in the same time: send mail in the background and verify against a dummy hash.
 With no SMTP configured, email signup still works and reset is hidden.
 
 **Passkeys.** Added in Settings after signing in. Require a resident key,
@@ -675,22 +679,22 @@ Another user's object is 404. CSRF is Echo's `Sec-Fetch-Site` check. Raise
 
 | Method and path | Body | Answer |
 |---|---|---|
-| GET `/api/features` | | 200 `{google, github, email}` booleans; `email` means mail is on |
-| POST `/api/auth/signup` | `{email, password, displayName}` | 201 User; 409 if taken |
+| GET `/api/features` | | 200 `{google, github, email, signups}` booleans; `email` means mail is on, `signups` that new accounts are allowed |
+| POST `/api/auth/signup` | `{email, password, displayName}` | 201 User, signed in; 409 if taken; 403 while sign-ups are closed |
 | POST `/api/auth/login` | `{email, password}` | 200 User; 401 |
 | POST `/api/auth/logout` | | 204 |
 | GET `/api/auth/oauth/:provider/start` | | 302 |
 | GET `/api/auth/oauth/:provider/callback` | | 302 to `/documents` or `/login?error=code` |
 | POST `/api/auth/passkey/begin` | | 200 `{token, publicKey}` |
 | POST `/api/auth/passkey/finish?token=` | the browser's response | 200 User; 401 |
-| POST `/api/auth/reset` | `{email}` | 204 always; 404 when mail is off |
+| POST `/api/auth/reset` | `{email}` | 204 whether or not it has an account; 422 if malformed; 404 when mail is off |
 | POST `/api/auth/reset/confirm` | `{token, password}` | 204; 400 |
-| POST `/api/auth/verify` | `{token}` | 204; 400 |
+| POST `/api/auth/verify` | `{token}` | 204; 400; 409 if someone else has taken the new address |
 | GET `/api/me` | | 200 User |
-| PATCH `/api/me` | `{displayName?, email?}` | 200 User; with mail on, a new email takes effect when its link is opened, so a typo cannot hand the account to a stranger; with mail off it changes at once, unverified |
+| PATCH `/api/me` | `{displayName?, email?}` | 200 User; with mail on, a new email takes effect when its link is opened, so a typo cannot hand the account to a stranger; with mail off it changes at once, unverified; 409 if taken |
 | DELETE `/api/me` | `{confirm: <email>}` | 204, deletes everything |
-| POST `/api/me/verify` | | 204, sends the link again |
-| PUT `/api/me/password` | `{current?, password}` | 204; `current` needed if one is set; ends other sessions |
+| POST `/api/me/verify` | | 204, sends the link for the current email again; 409 if verified; 404 when mail is off |
+| PUT `/api/me/password` | `{current?, password}` | 204; `current` needed if one is set, else 403; ends other sessions |
 | DELETE `/api/me/password` | | 204; 409 if last way in |
 | GET `/api/me/logins` | | 200 `{hasPassword, identities[], passkeys[]}` |
 | DELETE `/api/me/identities/:id` | | 204; 409 |
@@ -720,12 +724,20 @@ interface Document extends DocumentSummary {
 ```
 
 Sign-in, signup, reset and verify share a rate limit of 1 per second with a
-burst of 5 per IP. The content PUT updates `WHERE id = ? AND user_id = ? AND
-revision = ?` and adds one; zero rows means 409 or 404. The server counts words
-and lyric lines with the rules in 5 and 6.1; a shared fixture keeps Go and
-TypeScript in agreement. Over-limit text is 422, as is a content PUT without
-all four fields. In a PATCH an absent field stays as it is, and a tag's `color`
-of null clears it. Tag names are trimmed and unique in any case.
+burst of 5 per IP, where an IPv6 /64 counts as one. The signed-in routes that
+hash a password or send mail (PATCH `/api/me`, POST `/api/me/verify`, PUT
+`/api/me/password`) share the same limit per user. Mail has its own limit, a
+burst of 5 and then 1 per minute: per recipient for a reset, which still answers
+204 and drops the mail, and per user for POST `/api/me/verify` and a PATCH
+`/api/me` that would send a link. Over a limit is otherwise 429; invalid input
+is 422.
+
+The content PUT updates `WHERE id = ? AND user_id = ? AND revision = ?` and adds
+one; zero rows means 409 or 404. The server counts words and lyric lines with
+the rules in 5 and 6.1; a shared fixture keeps Go and TypeScript in agreement.
+Over-limit text is 422, as is a content PUT without all four fields. In a PATCH
+an absent field stays as it is, and a tag's `color` of null clears it. Tag names
+are trimmed and unique in any case.
 
 ### 9.4 Saving
 
@@ -770,6 +782,11 @@ Config, prefix `LILT_`: `BASE_URL`, `COOKIE_KEY` (32 random bytes, base64,
 required when `SECURE_COOKIES` is true), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PORT` (587),
 `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
+`SIGNUPS_OPEN` (default false) allows new accounts, by email or through a
+provider; existing users can always sign in.
+Production mail goes through Resend: host `smtp.resend.com`, port 587, user
+`resend`, the API key as password. `SMTP_FROM` may have a display name, as in
+`Lilt <noreply@send.jwhlabs.dev>`. Mail is never sent without STARTTLS.
 `CLIENT_IP_HEADER` names the header that holds the visitor's address, for the
 rate limits: `Fly-Client-IP` on fly.io, which is right only while Cloudflare
 does not proxy the site. `X-Forwarded-For` ends with the app's own address
@@ -779,7 +796,8 @@ there, so using it would put every visitor in one limit.
 continuously (`endpoint=fly.storage.tigris.dev`, `region=auto`) and restores
 when the volume is empty. It wraps the server with `litestream replicate
 -exec`. app-base's release image cannot include it today, so that is an
-app-base task. **Do not open sign-ups before a restore has been tested.**
+app-base task. **Do not set `SIGNUPS_OPEN` in production before a restore has
+been tested.**
 
 SQLite fits: the server sees only autosaves. The limit is one machine, so
 deploys cause a short gap, which 9.4 hides. Before launch, load test 250 saves

@@ -32,7 +32,8 @@ func newTestApp(t *testing.T) testApp {
 		t.Fatalf("open repository: %v", err)
 	}
 	t.Cleanup(func() { _ = repo.Close() })
-	e, err := newServer(logger, config.Config{Addr: ":0", LogLevel: "info", DBPath: ":memory:"}, repo, dist)
+	cfg := config.Config{Addr: ":0", LogLevel: "info", DBPath: ":memory:", SignupsOpen: true, GitHubClientID: "id"}
+	e, err := newServer(logger, cfg, repo, nil, dist)
 	if err != nil {
 		t.Fatalf("newServer: %v", err)
 	}
@@ -82,6 +83,17 @@ func TestUnknownAPIPathIsJSON404(t *testing.T) {
 		if ct := rec.Header().Get(echo.HeaderContentType); !strings.HasPrefix(ct, echo.MIMEApplicationJSON) {
 			t.Fatalf("%s /api/nope Content-Type = %q, want JSON", method, ct)
 		}
+	}
+}
+
+func TestFeaturesFollowTheConfig(t *testing.T) {
+	app := newTestApp(t)
+
+	rec := app.do(http.MethodGet, "/api/features", "", nil)
+
+	want := `{"google":false,"github":true,"email":false,"signups":true}`
+	if got := strings.TrimSpace(rec.Body.String()); rec.Code != http.StatusOK || got != want {
+		t.Fatalf("features = %d %s, want 200 %s", rec.Code, got, want)
 	}
 }
 

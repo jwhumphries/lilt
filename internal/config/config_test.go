@@ -39,12 +39,14 @@ func TestLoad(t *testing.T) {
 			env: map[string]string{
 				"LILT_ADDR": ":9000", "LILT_SECURE_COOKIES": "true", "LILT_LOG_LEVEL": "debug",
 				"LILT_COOKIE_KEY": testKey, "LILT_BASE_URL": "https://lilt.test", "LILT_CLIENT_IP_HEADER": "Fly-Client-IP",
-				"LILT_SMTP_HOST": "mail.test", "LILT_SMTP_FROM": "lilt@lilt.test", "LILT_SMTP_PORT": "2525",
+				"LILT_SMTP_HOST": "mail.test", "LILT_SMTP_FROM": "Lilt <lilt@lilt.test>", "LILT_SMTP_PORT": "2525",
+				"LILT_SIGNUPS_OPEN": "true",
 			},
 			want: defaults(func(c *Config) {
 				c.Addr, c.SecureCookies, c.LogLevel = ":9000", true, "debug"
 				c.CookieKey, c.BaseURL, c.ClientIPHeader = testKey, "https://lilt.test", "Fly-Client-IP"
-				c.SMTPHost, c.SMTPFrom, c.SMTPPort = "mail.test", "lilt@lilt.test", 2525
+				c.SMTPHost, c.SMTPFrom, c.SMTPPort = "mail.test", "Lilt <lilt@lilt.test>", 2525
+				c.SignupsOpen = true
 			}),
 		},
 		{
@@ -92,6 +94,11 @@ func TestLoad(t *testing.T) {
 			name:    "mail without a sender",
 			env:     map[string]string{"LILT_SMTP_HOST": "mail.test"},
 			wantErr: "smtp_from is required",
+		},
+		{
+			name:    "mail from something else",
+			env:     map[string]string{"LILT_SMTP_HOST": "mail.test", "LILT_SMTP_FROM": "lilt"},
+			wantErr: `smtp_from "lilt"`,
 		},
 		{
 			name:    "malformed yaml",
