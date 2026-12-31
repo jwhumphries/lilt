@@ -125,8 +125,9 @@ page opened earlier gets the existing "new accounts are closed for now".
 
 ## Limits
 
-The owner has seen and accepted these numbers, except the two marked **(new)**,
-which came out of the review. All are constants in one Go file.
+The owner accepted the limits on documents, stored text, writing per account, new
+accounts and database size. The tag and per-second limits are **(call)**, and the
+two marked **(new)** came out of the review. All are constants in one Go file.
 
 | Limit | Confirmed email | Not confirmed |
 |---|---|---|
@@ -178,8 +179,9 @@ which came out of the review. All are constants in one Go file.
 
 **In the editor.** Nothing is lost: a refused save already leaves the text held
 in the browser (SPEC 9.4). 422 is shown with its reason and waits for an edit
-or a reload, as today; making room elsewhere does not restart it. 429 and 503 are retried, as today, but the bar must show the server's
-message for them and not "Offline". Making a document from the browser draft
+or a reload, as today; making room elsewhere does not restart it. 429 and 503
+are retried, as today, but the bar must show the server's message for them and
+not "Offline". Making a document from the browser draft
 leaves the draft in place when refused, and says why. Documents shows the reason
 when New or Duplicate is refused.
 
