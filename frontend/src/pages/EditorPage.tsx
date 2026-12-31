@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react';
+import {leave} from '../commands/account';
 import type {AppContext, Screen} from '../commands/app';
 import {CommandPalette} from '../commands/CommandPalette';
 import {sendFromReorder, toggleScratchpad} from '../commands/scratchpad';
@@ -7,6 +8,7 @@ import {ShortcutsDialog} from '../commands/ShortcutsDialog';
 import {StartOverDialog} from '../commands/StartOverDialog';
 import {useAppKeys} from '../commands/useAppKeys';
 import {useAppView} from '../commands/useAppView';
+import {SignOutDialog} from '../components/account/SignOutDialog';
 import {EditorBar} from '../components/EditorBar';
 import {Scratchpad} from '../components/Scratchpad';
 import {EditorContext} from '../editor/context';
@@ -78,6 +80,15 @@ export function EditorPage({app, notice}: EditorPageProps) {
         <CommandPalette app={app} onClose={closeDialog} />
       )}
       {dialog === 'shortcuts' && <ShortcutsDialog onClose={closeDialog} />}
+      {dialog === 'signOut' && (
+        <SignOutDialog
+          onClose={closeDialog}
+          onConfirm={() => {
+            closeDialog();
+            void leave(app);
+          }}
+        />
+      )}
       {dialog === 'startOver' && <StartOverDialog onClose={closeDialog} />}
     </EditorContext>
   );

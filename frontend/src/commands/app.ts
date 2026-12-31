@@ -1,11 +1,11 @@
-import type {Document} from '../api/types';
+import type {Document, User} from '../api/types';
 import {EditorController} from '../editor/controller';
 import type {Reorder, ReorderHandle} from '../reorder/Reorder';
 import type {DocumentStore} from '../storage/documentStore';
 import {createDraftStore} from '../storage/draft';
 import type {DraftStore} from '../storage/draft';
 
-export type DialogName = 'palette' | 'shortcuts' | 'startOver';
+export type DialogName = 'palette' | 'shortcuts' | 'startOver' | 'signOut';
 export type Screen = 'write' | 'reorder';
 
 export interface AppView {
@@ -20,6 +20,11 @@ export interface AppView {
 /** Leaving the page. It saves the open text on its way out. */
 export interface AppNavigation {
   signedIn: boolean;
+  /** Null when nobody is signed in, undefined while that is not known. */
+  user: User | null | undefined;
+  /** Whether new accounts are allowed. */
+  signups: boolean;
+  signOut: () => Promise<unknown>;
   open: (path: string) => void;
   createDocument: (clientKey: string) => Promise<Document>;
 }

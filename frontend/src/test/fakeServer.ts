@@ -29,6 +29,8 @@ export class FakeServer {
   readonly documents = new Map<number, Document>();
   readonly requests: Request[] = [];
   user: {id: number} | null = {id: 1};
+  /** Who the next sign-in is. */
+  signsIn: {id: number} = {id: 1};
   down = false;
   private readonly faults: Fault[] = [];
   private readonly clientKeys = new Map<string, number>();
@@ -103,6 +105,17 @@ export class FakeServer {
   }
 
   private handle({method, path, body}: Request): Response {
+    if (path === '/api/features') {
+      return jsonResponse({email: true, signups: true});
+    }
+    if (path === '/api/auth/login') {
+      this.user = this.signsIn;
+      return jsonResponse(this.user);
+    }
+    if (path === '/api/auth/logout') {
+      this.user = null;
+      return new Response(null, {status: 204});
+    }
     if (!this.user) return jsonResponse({message: 'sign in'}, 401);
     if (path === '/api/me') return jsonResponse(this.user);
     if (path === '/api/documents') {
