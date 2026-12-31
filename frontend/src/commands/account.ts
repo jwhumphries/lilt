@@ -24,6 +24,12 @@ export const accountCommands: Command[] = [
     run: ({nav}) => nav?.open('/settings'),
   },
   {
+    id: 'account.admin',
+    label: 'Admin',
+    when: ({nav}) => nav?.user?.admin ?? false,
+    run: ({nav}) => nav?.open('/admin'),
+  },
+  {
     id: 'account.signOut',
     label: 'Sign out',
     when: isSignedIn,

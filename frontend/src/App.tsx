@@ -3,6 +3,7 @@ import {Route, Routes} from 'react-router';
 import {Layout} from './components/Layout';
 import {whenIdle} from './lib/whenIdle';
 import {AccountRoute} from './pages/AccountRoute';
+import {AdminRoute} from './pages/AdminRoute';
 import {DocumentPage} from './pages/DocumentPage';
 import {DocumentsPage} from './pages/DocumentsPage';
 import {HomePage} from './pages/HomePage';
@@ -28,6 +29,7 @@ export function App() {
         />
         <Route path="verify" element={<AccountRoute page="VerifyPage" />} />
         <Route path="settings" element={<AccountRoute page="SettingsPage" />} />
+        <Route path="admin" element={<AdminRoute />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -13,7 +13,7 @@ let server: FakeServer;
 // A document left unsaved by one test goes on saving in the next.
 let userId = 1000;
 
-const accountCommands = ['Sign in', 'Sign up', 'Settings', 'Sign out'];
+const accountCommands = ['Sign in', 'Sign up', 'Settings', 'Admin', 'Sign out'];
 const user = userEvent.setup();
 const title = () => screen.findByRole('textbox', {name: 'Title'});
 const signInPage = () => screen.findByRole('heading', {name: 'Sign in'});
@@ -108,6 +108,32 @@ describe('signed in', () => {
     await user.click(documents);
     expect(
       await screen.findByRole('heading', {name: 'Documents'}),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('the admin page', () => {
+  it('is offered to the admin', async () => {
+    server.user = {id: userId, admin: true};
+    server.add({title: 'Porch'});
+    renderWithProviders(<App />, {route: '/documents/1'});
+    await title();
+    expect(await offers(['Settings', 'Admin', 'Sign out'])).toHaveLength(3);
+  });
+});
+
+describe('a new document', () => {
+  it('says why there is none', async () => {
+    server.add({title: 'Porch'});
+    renderWithProviders(<App />, {route: '/documents/1'});
+    await title();
+    const message = 'you have reached 1,000 documents: delete some to add more';
+    server.next({status: 422, message});
+    await run('New document');
+    expect(
+      await screen.findByText(
+        'A new document could not be made. You have reached 1,000 documents: delete some to add more.',
+      ),
     ).toBeInTheDocument();
   });
 });

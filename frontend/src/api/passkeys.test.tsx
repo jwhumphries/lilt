@@ -21,6 +21,7 @@ const user = {
   email: 'ann@lilt.test',
   emailVerified: true,
   displayName: 'Ann',
+  admin: false,
 };
 const passkey = {
   id: 7,
