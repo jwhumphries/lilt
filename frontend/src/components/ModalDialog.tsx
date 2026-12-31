@@ -1,6 +1,6 @@
-import {useLayoutEffect, useRef} from 'react';
+import {use, useLayoutEffect, useRef} from 'react';
 import type {MouseEvent, ReactNode} from 'react';
-import {useEditor} from '../editor/context';
+import {EditorContext} from '../editor/context';
 
 interface ModalDialogProps {
   label: string;
@@ -10,7 +10,7 @@ interface ModalDialogProps {
 
 /** Open while it is rendered. Then the focus goes back to where it was. */
 export function ModalDialog({label, onClose, children}: ModalDialogProps) {
-  const editor = useEditor();
+  const editor = use(EditorContext);
   const ref = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -24,7 +24,7 @@ export function ModalDialog({label, onClose, children}: ModalDialogProps) {
       opener.blur();
       // Vim's `:` prompt goes away when it loses the focus.
       if (opener.isConnected) opener.focus();
-      else editor.focus();
+      else editor?.focus();
     };
   }, [editor]);
 
