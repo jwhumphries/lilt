@@ -15,7 +15,7 @@ func (a *API) RegisterAccount(g *echo.Group) {
 	g.GET("/features", a.features)
 
 	// One limit for all of these, so that switching routes gains no tries.
-	byIP := rateLimit(visitor)
+	byIP := rateLimit(1, 5, visitor, tooManyTries)
 	g.POST("/auth/signup", a.signup, byIP)
 	g.POST("/auth/login", a.login, byIP)
 	g.POST("/auth/reset", a.requestReset, byIP)
@@ -25,7 +25,7 @@ func (a *API) RegisterAccount(g *echo.Group) {
 	g.POST("/auth/passkey/finish", a.finishPasskeySignIn, byIP)
 	g.POST("/auth/logout", a.logout)
 
-	byUser := rateLimit(userKey)
+	byUser := rateLimit(1, 5, userKey, tooManyTries)
 	a.mailLimit = middleware.NewRateLimiterMemoryStoreWithConfig(middleware.RateLimiterMemoryStoreConfig{
 		Rate: 1.0 / 60, Burst: 5, ExpiresIn: 10 * time.Minute,
 	})
@@ -45,12 +45,16 @@ func (a *API) RegisterAccount(g *echo.Group) {
 }
 
 func (a *API) features(c *echo.Context) error {
+	signups, err := a.signupsAllowed(c.Request().Context())
+	if err != nil {
+		return err
+	}
 	return c.JSON(http.StatusOK, struct {
 		Google  bool `json:"google"`
 		GitHub  bool `json:"github"`
 		Email   bool `json:"email"`
 		Signups bool `json:"signups"`
-	}{a.Google, a.GitHub, a.Mail != nil, a.SignupsOpen})
+	}{a.Google, a.GitHub, a.Mail != nil, signups})
 }
 
 // visitor is the address to limit. One person usually holds a whole IPv6 /64.
@@ -80,15 +84,20 @@ func errTooMuchMail() error {
 	return echo.NewHTTPError(http.StatusTooManyRequests, "too many emails: wait a few minutes, then try again")
 }
 
-// rateLimit allows each key 1 request per second with a burst of 5.
-func rateLimit(key func(c *echo.Context) string) echo.MiddlewareFunc {
+func tooManyTries(*echo.Context) error {
+	return echo.NewHTTPError(http.StatusTooManyRequests, "too many tries: wait a few seconds, then try again")
+}
+
+// rateLimit allows each key so many requests per second, with a burst. deny
+// answers the others.
+func rateLimit(perSecond float64, burst int, key func(c *echo.Context) string, deny echo.HandlerFunc) echo.MiddlewareFunc {
 	return middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
-		Store: middleware.NewRateLimiterMemoryStoreWithConfig(middleware.RateLimiterMemoryStoreConfig{Rate: 1, Burst: 5}),
+		Store: middleware.NewRateLimiterMemoryStoreWithConfig(middleware.RateLimiterMemoryStoreConfig{Rate: perSecond, Burst: burst}),
 		IdentifierExtractor: func(c *echo.Context) (string, error) {
 			return key(c), nil
 		},
-		DenyHandler: func(*echo.Context, string, error) error {
-			return echo.NewHTTPError(http.StatusTooManyRequests, "too many tries: wait a few seconds, then try again")
+		DenyHandler: func(c *echo.Context, _ string, _ error) error {
+			return deny(c)
 		},
 	})
 }

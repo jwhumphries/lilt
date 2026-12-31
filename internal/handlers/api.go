@@ -27,12 +27,16 @@ type API struct {
 	Mail *mail.Outbox
 	// BaseURL starts every emailed link.
 	BaseURL string
-	// SignupsOpen allows new accounts, however they are made.
+	// SignupsOpen lets the admin's switch decide about new accounts. Without
+	// it there are none.
 	SignupsOpen bool
+	// AdminEmail is the address of the one admin; empty for none.
+	AdminEmail string
 	// Google and GitHub say which providers are configured.
 	Google, GitHub bool
 
 	mailLimit *middleware.RateLimiterMemoryStore
+	visits    visitCounter
 }
 
 // Healthz reports liveness only; it does not touch the database.

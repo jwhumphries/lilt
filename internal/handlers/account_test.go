@@ -21,7 +21,7 @@ import (
 
 const (
 	testPassword = "correct horse"
-	tooManyTries = "too many tries: wait a few seconds, then try again"
+	tryLater     = "too many tries: wait a few seconds, then try again"
 )
 
 type accountApp struct {
@@ -195,7 +195,7 @@ func TestSignInRoutesShareALimitPerAddress(t *testing.T) {
 		}
 	}
 	for _, path := range append(routes, "/api/auth/login", "/api/auth/passkey/begin", "/api/auth/passkey/finish") {
-		wantMessage(t, path, sendJSON(t, app.e, http.MethodPost, path, nil, nil), http.StatusTooManyRequests, tooManyTries)
+		wantMessage(t, path, sendJSON(t, app.e, http.MethodPost, path, nil, nil), http.StatusTooManyRequests, tryLater)
 	}
 	app.want(t, http.StatusNoContent, http.MethodPost, "/api/auth/logout", nil, nil)
 	ip = "203.0.113.2"
@@ -249,7 +249,7 @@ func TestCostlyAccountRoutesShareALimitPerUser(t *testing.T) {
 	}
 	for _, route := range []string{"PATCH /api/me", "PUT /api/me/password", "POST /api/me/verify"} {
 		method, path, _ := strings.Cut(route, " ")
-		wantMessage(t, route, sendJSON(t, app.e, method, path, ann, nil), http.StatusTooManyRequests, tooManyTries)
+		wantMessage(t, route, sendJSON(t, app.e, method, path, ann, nil), http.StatusTooManyRequests, tryLater)
 	}
 	app.want(t, http.StatusOK, http.MethodGet, "/api/me", ann, nil)
 	app.want(t, http.StatusOK, http.MethodPatch, "/api/me", bob, nil)

@@ -88,7 +88,7 @@ func TestSession(t *testing.T) {
 		return c.NoContent(http.StatusNoContent)
 	})
 	e.GET("/me", func(c *echo.Context) error {
-		return c.JSON(http.StatusOK, currentUser(c))
+		return api.sendUser(c, http.StatusOK, currentUser(c))
 	}, api.RequireUser)
 
 	cookie := sessionSet(send(t, e, http.MethodPost, "/in", nil))
@@ -96,7 +96,7 @@ func TestSession(t *testing.T) {
 		t.Fatalf("session cookie = %+v, want HttpOnly, Secure, Lax, path /", cookie)
 	}
 	rec := send(t, e, http.MethodGet, "/me", cookie)
-	if want := `{"id":1,"email":"ann@lilt.test","emailVerified":false,"displayName":"Test"}` + "\n"; rec.Code != http.StatusOK || rec.Body.String() != want {
+	if want := `{"id":1,"email":"ann@lilt.test","emailVerified":false,"displayName":"Test","admin":false}` + "\n"; rec.Code != http.StatusOK || rec.Body.String() != want {
 		t.Fatalf("GET /me = %d %s, want 200 %s", rec.Code, rec.Body, want)
 	}
 	if set := sessionSet(rec); set != nil {

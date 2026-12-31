@@ -108,6 +108,16 @@ func TestLoad(t *testing.T) {
 			wantErr: `smtp_from "lilt"`,
 		},
 		{
+			name: "admin",
+			env:  map[string]string{"LILT_ADMIN_EMAIL": "ann@lilt.test"},
+			want: defaults(func(c *Config) { c.AdminEmail = "ann@lilt.test" }),
+		},
+		{
+			name:    "admin without an address",
+			env:     map[string]string{"LILT_ADMIN_EMAIL": "Ann <ann@lilt.test>"},
+			wantErr: "admin_email: want",
+		},
+		{
 			name:    "malformed yaml",
 			yaml:    "log_level: [\n",
 			wantErr: "read config",

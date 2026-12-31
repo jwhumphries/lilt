@@ -67,7 +67,7 @@ func TestResetOfAnUnverifiedEmailRemovesWhatWasThere(t *testing.T) {
 	}
 	cookie := app.login(t, http.StatusOK, "victim@lilt.test", "a new password")
 	app.wantBody(t, `{"hasPassword":true,"identities":[],"passkeys":[]}`, "/api/me/logins", cookie)
-	app.wantBody(t, `{"id":1,"email":"victim@lilt.test","emailVerified":true,"displayName":"Ann"}`, "/api/me", cookie)
+	app.wantBody(t, `{"id":1,"email":"victim@lilt.test","emailVerified":true,"displayName":"Ann","admin":false}`, "/api/me", cookie)
 }
 
 func TestResetDoesNotRevealAccounts(t *testing.T) {

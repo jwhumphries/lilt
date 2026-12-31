@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/spf13/afero"
 
 	"github.com/jwhumphries/lilt/internal/config"
+	"github.com/jwhumphries/lilt/internal/mail"
 	"github.com/jwhumphries/lilt/internal/repository"
 )
 
@@ -35,7 +37,7 @@ func newTestApp(t *testing.T) testApp {
 	cfg := config.Config{
 		Addr: ":0", LogLevel: "info", DBPath: ":memory:", BaseURL: "http://localhost:8080", SignupsOpen: true, GitHubClientID: "id",
 	}
-	e, err := newServer(logger, cfg, repo, nil, dist)
+	e, _, err := newServer(logger, cfg, repo, nil, dist)
 	if err != nil {
 		t.Fatalf("newServer: %v", err)
 	}
@@ -96,6 +98,36 @@ func TestFeaturesFollowTheConfig(t *testing.T) {
 	want := `{"google":false,"github":true,"email":false,"signups":true}`
 	if got := strings.TrimSpace(rec.Body.String()); rec.Code != http.StatusOK || got != want {
 		t.Fatalf("features = %d %s, want 200 %s", rec.Code, got, want)
+	}
+}
+
+func TestWithoutMailNobodyHasToConfirm(t *testing.T) {
+	repo, err := repository.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = repo.Close() })
+	logger := slog.New(slog.DiscardHandler)
+	cfg := config.Config{BaseURL: "http://localhost:8080"}
+
+	outbox := mail.NewOutbox(logger, func(context.Context, mail.Message) error { return nil })
+	defer outbox.Close()
+	if _, _, err := newServer(logger, cfg, repo, outbox, fstest.MapFS{}); err != nil || repo.Limits != repository.DefaultLimits {
+		t.Errorf("with mail, limits = %+v, %v; want the defaults", repo.Limits, err)
+	}
+	if _, _, err := newServer(logger, cfg, repo, nil, fstest.MapFS{}); err != nil || repo.Limits.Unconfirmed != repository.DefaultLimits.Confirmed {
+		t.Errorf("without mail, limits = %+v, %v; want full room for everyone", repo.Limits, err)
+	}
+}
+
+func TestVisitAndAdminRoutes(t *testing.T) {
+	app := newTestApp(t)
+	if rec := app.do(http.MethodPost, "/api/visit", `{"first":true}`, nil); rec.Code != http.StatusNoContent {
+		t.Errorf("visit = %d %s, want 204", rec.Code, rec.Body)
+	}
+	unknown := app.do(http.MethodGet, "/api/nope", "", nil).Body.String()
+	if rec := app.do(http.MethodGet, "/api/admin/stats", "", nil); rec.Code != http.StatusNotFound || rec.Body.String() != unknown {
+		t.Errorf("stats = %d %s, want the same as an unknown route", rec.Code, rec.Body)
 	}
 }
 

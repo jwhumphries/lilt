@@ -13,8 +13,11 @@ import (
 )
 
 func (a *API) signup(c *echo.Context) error {
-	if !a.SignupsOpen {
-		return echo.NewHTTPError(http.StatusForbidden, "new accounts are closed for now")
+	// Asked again when the account is stored; this saves hashing a password.
+	if allowed, err := a.signupsAllowed(c.Request().Context()); err != nil {
+		return err
+	} else if !allowed {
+		return repository.ErrSignupsClosed
 	}
 	var body struct {
 		Email       string `json:"email"`
@@ -56,7 +59,7 @@ func (a *API) signup(c *echo.Context) error {
 	if err := a.startSession(c, user.ID); err != nil {
 		return err
 	}
-	return c.JSON(http.StatusCreated, user)
+	return a.sendUser(c, http.StatusCreated, user)
 }
 
 func (a *API) login(c *echo.Context) error {
@@ -82,7 +85,7 @@ func (a *API) login(c *echo.Context) error {
 	if err := a.startSession(c, user.ID); err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, user)
+	return a.sendUser(c, http.StatusOK, user)
 }
 
 func (a *API) logout(c *echo.Context) error {

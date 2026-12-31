@@ -299,8 +299,10 @@ func TestDocumentRoutesNeedASession(t *testing.T) {
 }
 
 func TestMalformedIDs(t *testing.T) {
-	_, e, ann, _ := newDocumentsTest(t)
+	api, e, _, _ := newDocumentsTest(t)
 	for _, id := range []string{"x", "-1", "0", "1.5", "9223372036854775808", "99999999999999999999"} {
+		// Someone new each time, to stay below the rate limit.
+		ann := signIn(t, api, newTestUser(t, api, id+"@lilt.test").ID, sessionTTL)
 		for _, route := range itemRoutes(id, id) {
 			wantStatus(t, route.method+" "+route.path, sendJSON(t, e, route.method, route.path, ann, route.body), http.StatusNotFound)
 		}

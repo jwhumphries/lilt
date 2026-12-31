@@ -90,7 +90,7 @@ func (a *API) finishPasskeySignIn(c *echo.Context) error {
 	if err := a.startSession(c, user.ID); err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, user)
+	return a.sendUser(c, http.StatusOK, user)
 }
 
 func (a *API) beginPasskey(c *echo.Context) error {
