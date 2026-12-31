@@ -12,6 +12,7 @@ const (
 	minPasswordLength    = 8
 	maxPasswordLength    = 200
 	maxDisplayNameLength = 100
+	maxPasskeyNameLength = 100
 	maxEmailBytes        = 254
 )
 

@@ -615,8 +615,13 @@ prefer user verification, exclude existing credentials. Sign in with
 random bytes per user, not the id. The browser calls
 `startRegistration({optionsJSON})` and `startAuthentication({optionsJSON})`,
 passing the server's `publicKey` object. The relying-party id is the host of
-`LILT_BASE_URL`. Ceremony data is stored server-side for 5 minutes, used once.
-Update the sign count and flags after each sign-in; reject on a clone warning.
+`LILT_BASE_URL`, which therefore cannot be an IP address. Ceremony data is
+stored server-side for 5 minutes and used once, also when the finish fails; each
+new ceremony deletes the expired ones, since anyone can start a sign-in. Update
+the sign count and flags after each sign-in; reject on a clone warning, keep the
+stored credential and log the passkey's id. Every refused sign-in gets the same
+401. A user can have 20 passkeys. Names are trimmed, at most 100 characters; a
+new passkey without one is called "Passkey".
 
 A user must always keep one way in: refuse to remove the last of password,
 passkey or linked provider with 409.
@@ -649,7 +654,7 @@ indexed.
 text (`verify`, `reset`); `email` text; `expires_at`; `used_at` null.
 
 **ceremonies**: `token_hash` text unique; `user_id` null; `data` blob;
-`expires_at`.
+`expires_at` indexed.
 
 **documents**: `user_id` fk; `title` text not null default ''; `description`
 text not null default ''; `content` text not null default ''; `scratchpad` text
@@ -699,9 +704,9 @@ Another user's object is 404. CSRF is Echo's `Sec-Fetch-Site` check. Raise
 | DELETE `/api/me/password` | | 204; 409 if last way in |
 | GET `/api/me/logins` | | 200 `{hasPassword, identities[], passkeys[]}` |
 | DELETE `/api/me/identities/:id` | | 204; 409 |
-| POST `/api/me/passkeys/begin` | | 200 `{token, publicKey}` |
-| POST `/api/me/passkeys/finish?token=&name=` | the browser's response | 201 Passkey |
-| PATCH, DELETE `/api/me/passkeys/:id` | `{name}` | 200; 204; 409 |
+| POST `/api/me/passkeys/begin` | | 200 `{token, publicKey}`; 409 at 20 passkeys |
+| POST `/api/me/passkeys/finish?token=&name=` | the browser's response | 201 Passkey; 400 if the ceremony or response is refused; 409 if already added, or at 20 passkeys |
+| PATCH, DELETE `/api/me/passkeys/:id` | `{name}` | 200 Passkey; 204; 409 if last way in |
 | GET `/api/documents` | | 200 DocumentSummary[], newest first |
 | POST `/api/documents` | `{title?, content?, scratchpad?, clientKey?}` | 201 Document; 200 with the existing one if `clientKey` repeats |
 | GET `/api/documents/:id` | | 200 Document |
@@ -722,16 +727,20 @@ interface DocumentSummary {
 interface Document extends DocumentSummary {
   content: string; scratchpad: string; rhymeScheme: string; revision: number;
 }
+interface Identity { id: number; createdAt: string; provider: string; email: string }
+interface Passkey { id: number; createdAt: string; name: string; lastUsedAt: string | null }
 ```
 
-Sign-in, signup, reset and verify share a rate limit of 1 per second with a
-burst of 5 per IP, where an IPv6 /64 counts as one. The signed-in routes that
-hash a password or send mail (PATCH `/api/me`, POST `/api/me/verify`, PUT
-`/api/me/password`) share the same limit per user. Mail has its own limit, a
-burst of 5 and then 1 per minute: per recipient for a reset, which still answers
-204 and drops the mail, and per user for POST `/api/me/verify` and a PATCH
-`/api/me` that would send a link. Over a limit is otherwise 429; invalid input
-is 422.
+A passkey finish reads at most 16 KB; more is 413.
+
+Sign-in (both passkey routes too), signup, reset and verify share a rate limit
+of 1 per second with a burst of 5 per IP, where an IPv6 /64 counts as one. The
+signed-in routes that hash a password or send mail (PATCH `/api/me`, POST
+`/api/me/verify`, PUT `/api/me/password`) share the same limit per user. Mail
+has its own limit, a burst of 5 and then 1 per minute: per recipient for a
+reset, which still answers 204 and drops the mail, and per user for POST
+`/api/me/verify` and a PATCH `/api/me` that would send a link. Over a limit is
+otherwise 429; invalid input is 422.
 
 The content PUT updates `WHERE id = ? AND user_id = ? AND revision = ?` and adds
 one; zero rows means 409 or 404. The server counts words and lyric lines with

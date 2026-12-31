@@ -44,6 +44,11 @@ func newAccountApp(t *testing.T, mailOn bool) accountApp {
 	api.Hasher = auth.NewHasher(0)
 	api.BaseURL = "https://lilt.test"
 	api.SignupsOpen = true
+	passkeys, err := NewPasskeys(api.BaseURL)
+	if err != nil {
+		t.Fatalf("NewPasskeys: %v", err)
+	}
+	api.Passkeys = passkeys
 	if mailOn {
 		api.Mail = mail.NewOutbox(api.Logger, func(_ context.Context, msg mail.Message) error {
 			app.sent <- msg
@@ -172,6 +177,7 @@ func TestAccountRoutesNeedASession(t *testing.T) {
 	for _, route := range []string{
 		"GET /api/me", "PATCH /api/me", "DELETE /api/me", "POST /api/me/verify", "PUT /api/me/password",
 		"DELETE /api/me/password", "GET /api/me/logins", "DELETE /api/me/identities/1",
+		"POST /api/me/passkeys/begin", "POST /api/me/passkeys/finish", "PATCH /api/me/passkeys/1", "DELETE /api/me/passkeys/1",
 	} {
 		method, path, _ := strings.Cut(route, " ")
 		app.want(t, http.StatusUnauthorized, method, path, nil, nil)
@@ -188,7 +194,7 @@ func TestSignInRoutesShareALimitPerAddress(t *testing.T) {
 			t.Fatalf("%s was limited within the burst", path)
 		}
 	}
-	for _, path := range append(routes, "/api/auth/login") {
+	for _, path := range append(routes, "/api/auth/login", "/api/auth/passkey/begin", "/api/auth/passkey/finish") {
 		wantMessage(t, path, sendJSON(t, app.e, http.MethodPost, path, nil, nil), http.StatusTooManyRequests, tooManyTries)
 	}
 	app.want(t, http.StatusNoContent, http.MethodPost, "/api/auth/logout", nil, nil)

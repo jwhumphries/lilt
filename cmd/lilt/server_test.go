@@ -32,7 +32,9 @@ func newTestApp(t *testing.T) testApp {
 		t.Fatalf("open repository: %v", err)
 	}
 	t.Cleanup(func() { _ = repo.Close() })
-	cfg := config.Config{Addr: ":0", LogLevel: "info", DBPath: ":memory:", SignupsOpen: true, GitHubClientID: "id"}
+	cfg := config.Config{
+		Addr: ":0", LogLevel: "info", DBPath: ":memory:", BaseURL: "http://localhost:8080", SignupsOpen: true, GitHubClientID: "id",
+	}
 	e, err := newServer(logger, cfg, repo, nil, dist)
 	if err != nil {
 		t.Fatalf("newServer: %v", err)

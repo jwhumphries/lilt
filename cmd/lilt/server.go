@@ -113,6 +113,11 @@ func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, ou
 		return nil, err
 	}
 
+	passkeys, err := handlers.NewPasskeys(cfg.BaseURL)
+	if err != nil {
+		return nil, err
+	}
+
 	e.Use(middleware.Recover())
 	e.Use(requestID)
 	e.Use(requestLogger(logger))
@@ -127,6 +132,7 @@ func newServer(logger *slog.Logger, cfg config.Config, repo *repository.Repo, ou
 		Logger:        logger,
 		SecureCookies: cfg.SecureCookies,
 		Hasher:        auth.NewHasher(0),
+		Passkeys:      passkeys,
 		Mail:          outbox,
 		BaseURL:       cfg.BaseURL,
 		SignupsOpen:   cfg.SignupsOpen,

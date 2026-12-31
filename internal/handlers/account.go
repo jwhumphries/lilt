@@ -21,6 +21,8 @@ func (a *API) RegisterAccount(g *echo.Group) {
 	g.POST("/auth/reset", a.requestReset, byIP)
 	g.POST("/auth/reset/confirm", a.confirmReset, byIP)
 	g.POST("/auth/verify", a.verifyEmail, byIP)
+	g.POST("/auth/passkey/begin", a.beginPasskeySignIn, byIP)
+	g.POST("/auth/passkey/finish", a.finishPasskeySignIn, byIP)
 	g.POST("/auth/logout", a.logout)
 
 	byUser := rateLimit(userKey)
@@ -36,6 +38,10 @@ func (a *API) RegisterAccount(g *echo.Group) {
 	me.DELETE("/password", a.removePassword)
 	me.GET("/logins", a.listLogins)
 	me.DELETE("/identities/:id", a.unlinkIdentity)
+	me.POST("/passkeys/begin", a.beginPasskey)
+	me.POST("/passkeys/finish", a.finishPasskey)
+	me.PATCH("/passkeys/:id", a.renamePasskey)
+	me.DELETE("/passkeys/:id", a.deletePasskey)
 }
 
 func (a *API) features(c *echo.Context) error {
