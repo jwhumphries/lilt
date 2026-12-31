@@ -26,6 +26,8 @@ func (a *API) RegisterAccount(g *echo.Group) {
 	g.POST("/auth/logout", a.logout)
 
 	byUser := rateLimit(1, 5, userKey, tooManyTries)
+	// Cheap, but each still writes to the database.
+	changes := rateLimit(1, 30, userKey, tooManyTries)
 	a.mailLimit = middleware.NewRateLimiterMemoryStoreWithConfig(middleware.RateLimiterMemoryStoreConfig{
 		Rate: 1.0 / 60, Burst: 5, ExpiresIn: 10 * time.Minute,
 	})
@@ -35,13 +37,13 @@ func (a *API) RegisterAccount(g *echo.Group) {
 	me.DELETE("", a.deleteMe)
 	me.POST("/verify", a.resendVerification, byUser)
 	me.PUT("/password", a.setPassword, byUser)
-	me.DELETE("/password", a.removePassword)
+	me.DELETE("/password", a.removePassword, changes)
 	me.GET("/logins", a.listLogins)
-	me.DELETE("/identities/:id", a.unlinkIdentity)
-	me.POST("/passkeys/begin", a.beginPasskey)
-	me.POST("/passkeys/finish", a.finishPasskey)
-	me.PATCH("/passkeys/:id", a.renamePasskey)
-	me.DELETE("/passkeys/:id", a.deletePasskey)
+	me.DELETE("/identities/:id", a.unlinkIdentity, changes)
+	me.POST("/passkeys/begin", a.beginPasskey, changes)
+	me.POST("/passkeys/finish", a.finishPasskey, changes)
+	me.PATCH("/passkeys/:id", a.renamePasskey, changes)
+	me.DELETE("/passkeys/:id", a.deletePasskey, changes)
 }
 
 func (a *API) features(c *echo.Context) error {

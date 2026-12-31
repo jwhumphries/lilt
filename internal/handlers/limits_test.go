@@ -104,3 +104,22 @@ func markConfirmed(t *testing.T, api *API, user model.User) {
 		t.Fatal(err)
 	}
 }
+
+func TestAccountChangesAreRateLimited(t *testing.T) {
+	for _, r := range []struct{ method, path string }{
+		{http.MethodPost, "/api/me/passkeys/begin"},
+		{http.MethodPatch, "/api/me/passkeys/1"},
+		{http.MethodDelete, "/api/me/passkeys/1"},
+		{http.MethodDelete, "/api/me/password"},
+	} {
+		app := newAccountApp(t, false)
+		cookie := signIn(t, app.api, newTestUser(t, app.api, "ann@lilt.test").ID, sessionTTL)
+		var last int
+		for range 35 {
+			last = sendJSON(t, app.e, r.method, r.path, cookie, object{"name": "x"}).Code
+		}
+		if last != http.StatusTooManyRequests {
+			t.Errorf("35th quick %s %s = %d, want 429", r.method, r.path, last)
+		}
+	}
+}

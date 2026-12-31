@@ -37,7 +37,10 @@ func TestOnlyTheAdminGetsIn(t *testing.T) {
 
 func TestAdminNumbers(t *testing.T) {
 	_, e, ann, admin := newUsageApp(t)
-	addDocument(t, e, ann, object{"title": "Secret song", "content": "hold the light", "scratchpad": "ideas"})
+	doc := addDocument(t, e, ann, object{"title": "Secret song", "content": "hold the light", "scratchpad": "ideas"})
+	tag := decode[model.Tag](t, sendJSON(t, e, http.MethodPost, "/api/tags", ann, object{"name": "Folk"}), http.StatusCreated)
+	wantStatus(t, "patch", sendJSON(t, e, http.MethodPatch, documentPath(doc), ann,
+		object{"description": "About Ben", "tagIds": []uint{tag.ID}}), http.StatusOK)
 	addDocument(t, e, ann, object{"content": "two words"})
 	sendJSON(t, e, http.MethodPost, "/api/visit", nil, object{"first": true})
 
@@ -50,7 +53,7 @@ func TestAdminNumbers(t *testing.T) {
 	if stats.Users != (model.UserTotals{Total: 3, New: 3, Active: 1}) {
 		t.Errorf("users = %+v, want 3, 3 new and 1 active", stats.Users)
 	}
-	if stats.Storage.Used < 4096 || stats.Storage.Limit != 700_000_000 || stats.Written != (model.Usage{Used: 16_000, Limit: 5_000_000_000}) {
+	if stats.Storage.Used < 4096 || stats.Storage.Limit != 700_000_000 || stats.Written != (model.Usage{Used: 32_000, Limit: 5_000_000_000}) {
 		t.Errorf("storage = %+v, written = %+v", stats.Storage, stats.Written)
 	}
 	if stats.Signups != (model.SignupState{Open: true, Today: 3, Limit: 100}) {
@@ -61,13 +64,13 @@ func TestAdminNumbers(t *testing.T) {
 	users := decode[[]model.UserUsage](t, list, http.StatusOK)
 	first := users[0]
 	if len(users) != 3 || first.Email != "ann@lilt.test" || first.EmailVerified || first.CreatedAt.IsZero() || first.LastActive == nil ||
-		first.ActiveDays != 1 || first.Documents != 2 || first.Words != 5 || first.Bytes != 39 {
-		t.Errorf("users = %+v, want ann first with 2 documents, 5 words and 39 bytes", users)
+		first.ActiveDays != 1 || first.Documents != 2 || first.Words != 5 || first.Bytes != 48 {
+		t.Errorf("users = %+v, want ann first with 2 documents, 5 words and 48 bytes", users)
 	}
 	if last := users[2]; last.LastActive != nil || last.Documents != 0 || last.Bytes != 0 {
 		t.Errorf("last = %+v, want someone who never wrote", last)
 	}
-	for _, text := range []string{"Secret", "hold", "ideas"} {
+	for _, text := range []string{"Secret", "hold", "ideas", "Ben", "Folk"} {
 		if strings.Contains(rec.Body.String()+list.Body.String(), text) {
 			t.Errorf("an admin answer contains %q from a document", text)
 		}

@@ -268,6 +268,7 @@ func TestOldDocumentsGetASize(t *testing.T) {
 	_, _, err := repo.CreateDocument(t.Context(), user.ID, NewDocument{Title: "é", Content: "abc", Scratchpad: "de"})
 	noErr(t, "CreateDocument", err)
 	noErr(t, "drop index", repo.db.Exec("DROP INDEX idx_documents_user_size").Error)
+	noErr(t, "forget", repo.db.Exec("DELETE FROM settings").Error)
 	noErr(t, "drop column", repo.db.Exec("ALTER TABLE documents DROP COLUMN size").Error)
 
 	var size int64
@@ -275,6 +276,13 @@ func TestOldDocumentsGetASize(t *testing.T) {
 	noErr(t, "read size", again.db.Raw("SELECT size FROM documents").Scan(&size).Error)
 	if size != 7 {
 		t.Errorf("size = %d, want 7 bytes", size)
+	}
+
+	// Going through every document is for the first start only.
+	noErr(t, "clear size", again.db.Exec("UPDATE documents SET size = 0").Error)
+	noErr(t, "read size", openRepo(t, path).db.Raw("SELECT size FROM documents").Scan(&size).Error)
+	if size != 0 {
+		t.Errorf("size = %d, want no second count", size)
 	}
 }
 
