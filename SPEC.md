@@ -346,9 +346,10 @@ The title is a plain input above the text. Counts never move while typing.
 overlay toggles with their keys. Right: Scratchpad, Reorder or Write,
 Commands. In vim, the mode name shows Normal, Insert, Visual, Visual line,
 Visual block or Replace. Below 760px, hide key hints and let the bar scroll
-sideways, with Commands pinned at its right. In Reorder the overlays give way
-to a hint: its keys, or "Tap to pick. Hold to drag." below 760px and on a
-coarse pointer. The mode name is then Reorder, or Moving while something is held.
+sideways, with Commands, and in Reorder also Write, pinned at its right. In
+Reorder the overlays give way to a hint: its keys, or "Hold to drag." below
+760px and on a coarse pointer. The mode name is then Reorder, or Moving while
+something is held.
 
 **Motion.** Switching Write and Reorder: view transition, 12px slide and fade,
 200ms. Changing pages: 30px, 350ms. Easing `cubic-bezier(0.4, 0, 0.2, 1)`; the
@@ -828,9 +829,9 @@ provider before Phase 4 starts.
 - Every feature is tried in a real browser, by keyboard alone and by mouse, in
   both themes, at 1280px and 390px wide.
 - Visible focus everywhere; dialogs trap and return focus; text contrast 4.5:1.
-- Initial JavaScript under 250 KB gzipped, with the vim plugin loaded only when
-  vim is on, and not counting the dictionary, which
-  loads after first paint.
+- Initial JavaScript under 250 KB gzipped, which the server sends gzipped, with
+  the vim plugin loaded only when vim is on, and not counting the dictionary,
+  which loads after first paint.
 - One commit per coherent change, subject of 80 characters or less, no body
   beyond attribution. Pull requests target `dev`, 300 words or less, and are
   pushed through the hook that `task setup` installs, so CI verifies the signed
