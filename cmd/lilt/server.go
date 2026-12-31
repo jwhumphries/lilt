@@ -189,6 +189,9 @@ func requestLogger(logger *slog.Logger) echo.MiddlewareFunc {
 			method, path, start := req.Method, req.URL.Path, time.Now()
 			err := next(c)
 			_, status := echo.ResolveResponseStatus(c.Response(), err)
+			if err != nil {
+				status = handlers.StatusCode(c, err)
+			}
 			logger.Info("request",
 				"method", method,
 				"path", path,

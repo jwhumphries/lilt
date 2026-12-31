@@ -40,6 +40,15 @@ func ErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 	}
 }
 
+// StatusCode is the status the browser gets for err.
+func StatusCode(c *echo.Context, err error) int {
+	if resp, _ := echo.UnwrapResponse(c.Response()); resp != nil && resp.Committed {
+		return resp.Status
+	}
+	code, _ := status(err)
+	return code
+}
+
 func status(err error) (int, string) {
 	if errors.Is(err, repository.ErrNotFound) {
 		return http.StatusNotFound, "not found"
